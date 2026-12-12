@@ -77,6 +77,23 @@ npm run android      # = tauri android build --apk --target aarch64
 竖屏退化成窄栏 + 底部 mini 条。旋转不重建 Activity（`configChanges` 含
 `screenSize|smallestScreenSize|screenLayout`）。
 
+## 桌面端原生体验
+
+| 能力 | 做法 |
+| --- | --- |
+| 三大按钮（─ □ ✕） | 原生标题栏，`theme: "Dark"` 让标题栏跟应用同色。吸附、双击最大化、标题栏右键系统菜单都是系统的，不自己造 |
+| 任务栏后台 | 托盘图标常驻；点窗口 × 是 `prevent_close` + `hide()`，进程留在任务栏继续放歌 |
+| 托盘左键 | 显示 / 隐藏主窗口 |
+| 托盘右键菜单 | 显示主窗口 · 播放/暂停 · 上一首 · 下一首 · 退出 Milayer |
+
+托盘菜单的播放命令通过 `app.emit("milayer://tray", id)` 转给前端，
+`ui/js1/desktop-tray.js` 监听后调 `togglePlay()` / `step(±1)`；网页版没有
+`window.__TAURI__`，这个脚本什么都不做。真的退出只有托盘菜单的「退出」——
+`QUITTING` 原子量置位后 `app.exit(0)`，否则 `CloseRequested` 一律拦下来收进托盘。
+
+> 这部分需要重新编译才生效（旧 exe 没有托盘）。`tray-icon` feature 已开，
+> Linux 侧依赖 `libappindicator3-dev`，CI 里已装。
+
 ## 两个必须记住的补丁
 
 `ui/` 从主仓库同步，每次覆盖后必须重做这两处，否则桌面版会去请求公网地址：
@@ -116,6 +133,15 @@ git add .github/workflows/build.yml && git commit -m "ci: enable" && git push
 仓库不含 keystore。CI 出的是 **debug APK**（Android 自带 debug key 签名，可直接安装）。
 要正式包，本地放 `keystore.properties` 并让 `app/build.gradle.kts` 读，或用
 `--release` 配 `signingConfigs`。Windows / Linux 包默认不签名。
+
+同步前端用脚本，别手动 rsync：
+
+```bash
+scripts/sync-ui.sh /path/to/github-milayer
+```
+
+它会 `rsync --delete` 覆盖 `ui/`、重做两处补丁、并把 `js1/desktop-tray.js` 的
+`<script>` 标签重新插回 `index.html`（`--exclude js1/desktop-tray.js` 保护这个桌面专属文件）。
 
 ## 与主仓库的关系
 
