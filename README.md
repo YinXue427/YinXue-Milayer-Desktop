@@ -54,6 +54,8 @@ npm run build        # 出当前平台安装包
 ```
 
 **Windows**：WebView2（Win11 自带）、Rust stable、VS Build Tools（C++ 桌面负载）。
+装完直接双击 **`build-windows.bat`**，它会依次跑 `npm install` → `npx tauri build` 并打开产物目录；
+产物是 `bundle\nsis\Milayer_2.79.0_x64-setup.exe`（安装包）和 `target\release\milayer.exe`（免安装）。
 
 **Linux**：
 
