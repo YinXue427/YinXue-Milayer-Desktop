@@ -43,7 +43,7 @@ discovery / dj / login / mv / playlist / record / search / simi / song / toplist
 | `backend/` | `ncm-api-rs`，axum 0.8 服务，`Config::from_env()` 读环境变量 |
 | `src-tauri/` | Tauri 壳。`main.rs` 先 `backend::spawn()` 再起窗口 |
 | `src-tauri/gen/android/` | `tauri android init` 生成的 Gradle 工程，可直接用 Android Studio 打开 |
-| `.github/workflows/build.yml` | 三平台 CI：Windows NSIS / Linux deb+AppImage / Android APK |
+| `ci/build.yml` | 三平台 CI：Windows NSIS / Linux deb+AppImage / Android APK |
 
 ## 构建
 
@@ -95,6 +95,19 @@ npm run android      # = tauri android build --apk --target aarch64
 内置后端是 `http://127.0.0.1:17890`，Android 9+ 默认禁明文。
 `gen/android/app/src/main/res/xml/network_security_config.xml` 只对 `127.0.0.1` 与
 `localhost` 放开 cleartext，其余域名仍强制 TLS。
+
+## CI
+
+`ci/build.yml` 是三平台构建流水线（Windows NSIS、Linux deb+AppImage、Android arm64 APK），
+产物统一 upload-artifact。它没放在 `.github/workflows/`，是因为本仓库首次推送用的
+token 只有 `repo` scope、缺 `workflow`，被 GitHub 拒了。用你自己的凭据放过去即可：
+
+```bash
+mkdir -p .github/workflows && cp ci/build.yml .github/workflows/build.yml
+git add .github/workflows/build.yml && git commit -m "ci: enable" && git push
+```
+
+推上去后在 Actions 页点 **Run workflow**，三个平台的包会一起出来。
 
 ## 签名
 
