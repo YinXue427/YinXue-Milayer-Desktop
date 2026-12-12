@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>YinXue Milayer · 音乐播放器</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0a0c'/%3E%3Cpath d='M40 68a8 8 0 1 1-8-8V30l36-8v38a8 8 0 1 1-8-8V36L40 42z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/main.css?v=311">
+  <link rel="stylesheet" href="css/amll.css?v=248">
+  <style>
+  /* 首次启动开场动画：内联，保证首帧就是黑场，不等外部 CSS */
+  #intro{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:#040407;opacity:1;pointer-events:auto;transition:opacity .52s cubic-bezier(.4,0,.2,1)}
+  #intro.out{opacity:0;pointer-events:none}
+  .intro-stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .intro-glow{position:absolute;top:50%;left:50%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.24) 0%,rgba(255,255,255,.07) 34%,transparent 68%);filter:blur(9px);opacity:0}
+  .intro-ring{position:absolute;top:50%;left:50%;width:170px;height:170px;margin:-85px 0 0 -85px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.3);opacity:0}
+  .intro-mark{position:relative;width:86px;height:86px;color:#fff;opacity:0;transform:scale(.55);filter:blur(18px)}
+  .intro-mark svg{width:100%;height:100%;fill:currentColor}
+  .intro-name{margin-top:26px;padding-left:.18em;font-size:30px;font-weight:650;letter-spacing:.18em;color:#fff;opacity:0;transform:translateY(10px)}
+  .intro-sub{margin-top:14px;padding-left:.24em;font-size:13px;letter-spacing:.24em;color:rgba(255,255,255,.5);opacity:0;transform:translateY(8px)}
+  .intro-hint{position:absolute;bottom:44px;left:0;right:0;text-align:center;font-size:11.5px;letter-spacing:.1em;color:rgba(255,255,255,.28);opacity:0}
+  #intro.play .intro-glow{animation:introGlow 2.4s cubic-bezier(.22,1,.36,1) .1s forwards}
+  #intro.play .intro-ring{animation:introRing 2s cubic-bezier(.22,1,.36,1) .15s forwards}
+  #intro.play .intro-ring.r2{animation-delay:.5s}
+  #intro.play .intro-band{animation:introBand 1.35s cubic-bezier(.4,0,.2,1) .48s forwards}
+  #intro.play .intro-mark{animation:introMark 1.05s cubic-bezier(.22,1,.36,1) .15s forwards}
+  #intro.play .intro-name{animation:introName .95s cubic-bezier(.22,1,.36,1) .72s forwards}
+  #intro.play .intro-sub{animation:introSub .8s cubic-bezier(.22,1,.36,1) 1.18s forwards}
+  #intro.play .intro-hint{animation:introSub .8s ease 1.7s forwards}
+  @keyframes introMark{0%{opacity:0;transform:scale(.55);filter:blur(18px)}55%{opacity:1;transform:scale(1.045)}82%{transform:scale(.995)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
+  @keyframes introBand{0%{transform:scaleX(0);opacity:0}16%{opacity:1}50%{transform:scaleX(1);opacity:.95}100%{transform:scaleX(1);opacity:0}}
+  #intro.out .intro-stage{animation:introExit .55s cubic-bezier(.4,0,.2,1) forwards}
+  @keyframes introExit{0%{opacity:1;transform:scale(1);filter:blur(0)}100%{opacity:0;transform:scale(1.07);filter:blur(9px)}}
+  @keyframes introGlow{0%{opacity:0;transform:scale(.72)}38%{opacity:1}100%{opacity:.55;transform:scale(1)}}
+  @keyframes introRing{0%{opacity:0;transform:scale(.55)}22%{opacity:.85}100%{opacity:0;transform:scale(2.9)}}
+  @keyframes introName{0%{opacity:0;letter-spacing:.62em;transform:translateY(12px)}100%{opacity:1;letter-spacing:.18em;transform:none}}
+  @keyframes introSub{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){#intro .intro-glow,#intro .intro-ring,#intro .intro-mark,#intro .intro-name,#intro .intro-sub,#intro .intro-hint{animation-duration:.01s !important;animation-delay:0s !important}}
+  </style>
+</head>
+<body>
+<!-- 首次启动的开场动画 -->
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro-stage">
+    <span class="intro-glow"></span>
+    <span class="intro-ring"></span>
+    <span class="intro-ring r2"></span>
+    <span class="intro-band"></span>
+    <div class="intro-mark"><svg viewBox="0 0 100 100"><path d="M40 68a8 8 0 1 1-8-8V30l36-8v38a8 8 0 1 1-8-8V36L40 42z"/></svg></div>
+    <div class="intro-name">YinXue Milayer</div>
+    <div class="intro-sub">音乐，从这里开始</div>
+  </div>
+  <div class="intro-hint">点击任意处跳过</div>
+</div>
+<script>
+/* 解析到这里就开始播：不必等外部 JS 与 CSS，首帧即黑场。
+   老用户直接藏掉开场层，不会白等黑屏。 */
+try {
+  var bootIntro = document.getElementById('intro');
+  if (JSON.parse(localStorage.getItem('yin_onboarded') || 'false')) {
+    bootIntro.style.display = 'none';
+  } else {
+    bootIntro.classList.add('play');
+    window.__introStart = performance.now();
+  }
+} catch (e) {}
+</script>
+<div class="app">
+  <div class="bg-layer" id="bgLayer"></div>
+  <div class="bg-layer" id="bgGhost" aria-hidden="true" style="opacity:0;background-image:none;"></div>
+  <canvas id="fluidBg"></canvas>
+  <div class="bg-overlay"></div>
+
+    <!-- Apple Music 风格侧边栏（宽屏时显示，窄屏自动切回顶部导航） -->
+    <aside class="sidebar" id="appSidebar">
+      <div class="sb-brand">
+        <img src="https://i0.hdslb.com/bfs/face/90762b7ced599272975cdbdbc3822998680b3737.jpg@96w_96h_1c_1s_!web-avatar.webp" class="sb-brand-avatar" referrerpolicy="no-referrer" alt="">
+        <div class="sb-brand-text">
+          <div class="sb-brand-name">YinXue Milayer</div>
+          <div class="sb-brand-sub">音乐播放器</div>
+        </div>
+      </div>
+
+      <nav class="sb-nav" id="sbNav">
+        <button class="sb-nav-item active" data-index="0">
+          <svg viewBox="0 0 24 24"><path d="M3.5 11.2L12 4l8.5 7.2"/><path d="M5.5 9.6V20h13V9.6"/><path d="M9.8 20v-5.4h4.4V20"/></svg>
+          <span>主页</span>
+        </button>
+        <button class="sb-nav-item" data-index="1">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M6.4 6.4a8 8 0 0 0 0 11.2"/><path d="M17.6 6.4a8 8 0 0 1 0 11.2"/><path d="M3.5 3.5a12 12 0 0 0 0 17"/><path d="M20.5 3.5a12 12 0 0 1 0 17"/></svg>
+          <span>随心听</span>
+        </button>
+        <button class="sb-nav-item" data-index="2">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6"/><path d="M20.2 20.2l-4.3-4.3"/></svg>
+          <span>搜索</span>
+        </button>
+        <button class="sb-nav-item" data-index="3">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c0-4 3.4-6 7.5-6s7.5 2 7.5 6"/></svg>
+          <span>我的</span>
+        </button>
+      </nav>
+
+      <div class="sb-lists" id="sbLists">
+        <!-- 收藏的歌单 -->
+        <div class="sb-section" data-section="fav">
+          <button class="sb-section-head" data-toggle="fav">
+            <span class="sb-caret"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+            <span class="sb-section-title">收藏的歌单</span>
+            <span class="sb-section-count" id="sbFavCount"></span>
+          </button>
+          <div class="sb-section-body" id="sbFavBody"></div>
+        </div>
+
+        <!-- 我的歌单 -->
+        <div class="sb-section" data-section="mine">
+          <button class="sb-section-head" data-toggle="mine">
+            <span class="sb-caret"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+            <span class="sb-section-title">我的歌单</span>
+            <span class="sb-section-count" id="sbMineCount"></span>
+          </button>
+          <div class="sb-section-body" id="sbMineBody"></div>
+        </div>
+      </div>
+
+      <!-- 布局切换：侧边 / 顶部 -->
+      <div class="sb-mode-row">
+        <button class="sb-mode-btn" id="sbModeToggle" title="切换侧边 / 顶部导航">
+          <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9 4.5v15"/></svg>
+          <span>顶部导航</span>
+        </button>
+        <button class="sb-collapse-btn" id="sbCollapseBtn" title="折叠侧边栏">
+          <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/><path d="M15.5 10l-2.2 2 2.2 2"/></svg>
+        </button>
+      </div>
+
+      <!-- 底部账号 -->
+      <div class="sb-account" id="sbAccount">
+        <div class="sb-account-guest" id="sbGuest">
+          <div class="sb-guest-icon">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c0-4 3.4-6 7.5-6s7.5 2 7.5 6"/></svg>
+          </div>
+          <button class="sb-login-btn" id="sbLoginBtn">登录网易云</button>
+        </div>
+        <div class="sb-account-user" id="sbUser" style="display:none;">
+          <img class="sb-user-avatar" id="sbUserAvatar" referrerpolicy="no-referrer" alt="">
+          <div class="sb-user-info">
+            <div class="sb-user-name" id="sbUserName">—</div>
+            <div class="sb-user-sub" id="sbUserSub"></div>
+          </div>
+          <button class="sb-logout" id="sbLogoutBtn" title="退出登录">
+            <svg viewBox="0 0 24 24"><path d="M15 4.5h3.5a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H15"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+  <!-- 我的 → 设置 / 关于 子视图 -->
+  <div class="my-subview" id="mySubView">
+    <div class="my-subview-head">
+      <button class="subview-back" id="mySubBack" title="返回" aria-label="返回">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+      </button>
+      <div class="my-subview-title" id="mySubTitle">设置</div>
+    </div>
+    <div class="my-subview-body is-settings" id="mySubSettings">
+        <div class="settings-layout">
+          <div class="settings-sidebar">
+            <div class="sidebar-scroll">
+              <div class="settings-cols">
+              <div class="settings-col">
+                
+              <div class="section-title">音质</div>
+              <div class="setting-group">
+                <div class="audio-level-group" id="audioLevelGroup">
+                  <button class="audio-level-btn" data-level="standard"><span class="al-label">标准</span></button>
+                  <button class="audio-level-btn" data-level="higher"><span class="al-label">较高</span></button>
+                  <button class="audio-level-btn active" data-level="exhigh"><span class="al-label">极高</span></button>
+                  <button class="audio-level-btn" data-level="lossless"><span class="al-label">无损</span></button>
+                  <button class="audio-level-btn" data-level="hires"><span class="al-label">Hi-Res</span></button>
+                </div>
+                <div class="setting-hint" id="audioLevelDesc">当前：极高（无损/Hi-Res 需会员或该级别可用，否则自动回退）</div>
+              </div>
+
+              <div class="section-title">网络 / 接口</div>
+              <div class="setting-group">
+                <div class="setting-row">
+                  <label>自定义 API 地址</label>
+                  <button class="btn ghost tiny" id="resetApiBtn" style="padding: 4px 8px; font-size: 12px;">恢复默认</button>
+                </div>
+                <input type="text" id="apiBaseInput" class="setting-input" placeholder="https://api.replow.org">
+                <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">修改后重新搜索或刷新页面生效</div>
+              </div>
+
+              <div class="section-title">外观</div>
+              <div class="setting-group">
+                <div class="bg-mode-group" id="bgModeGroup">
+                  <div class="bg-mode-indicator" id="bgModeIndicator"></div>
+                  <div class="bg-mode-btn active" data-mode="cover">封面</div>
+                  <div class="bg-mode-btn" data-mode="fluid">流体</div>
+                  <div class="bg-mode-btn" data-mode="random">随机</div>
+                  <div class="bg-mode-btn" data-mode="custom">自定义</div>
+                </div>
+                <label class="btn-upload" id="customBgLabel" style="display:none;">
+                  <svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px;"><path d="M12 5v14M5 12h14"/></svg>
+                  上传本地背景图
+                  <input type="file" id="customBgInput" accept="image/*" hidden>
+                </label>
+              </div>
+              <div class="setting-group">
+                <div class="color-picker" id="colorPicker">
+                  <div class="color-dot active" data-color="#ffffff" style="background:#ffffff"></div>
+                  <div class="color-dot" data-color="#e0c2a8" style="background:#e0c2a8"></div>
+                  <div class="color-dot" data-color="#d3a3a3" style="background:#d3a3a3"></div>
+                  <div class="color-dot" data-color="#a9c4b1" style="background:#a9c4b1"></div>
+                  <div class="color-dot" data-color="#9fb4cf" style="background:#9fb4cf"></div>
+                  <div class="color-dot" data-color="#bcaecf" style="background:#bcaecf"></div>
+                  <div class="extract-btn" id="extractColor" title="提取封面主题色">
+                    <svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px;"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                  </div>
+                </div>
+              </div>
+              <div class="setting-group">
+                <div class="setting-row"><label>遥控器模式</label>
+                  <label class="switch"><input type="checkbox" id="toggleRemote"><span class="slider-sw"></span></label>
+                </div>
+                <div class="setting-hint">电视 / 大屏用：方向键在卡片与按钮之间移动，Enter 或空格确认，Esc 或退格返回。</div>
+              </div>
+              <div class="setting-group">
+                <div class="setting-row"><label>歌曲展示模式</label></div>
+                <div class="seg-control" id="viewModeSeg">
+                  <button class="seg-btn active" data-vm="grid">封面板块</button>
+                  <button class="seg-btn" data-vm="list">传统板块</button>
+                </div>
+                <div class="setting-hint">封面板块是卡片网格，传统板块是逐行的歌曲列表。</div>
+              </div>
+              <div class="setting-group">
+                <div class="setting-row"><label>界面缩放</label><span class="val-display" id="valScale">100%</span></div>
+                <input type="range" class="setting-slider" id="sliderScale" min="75" max="130" step="5" value="100">
+                <div class="setting-hint">整体放大或缩小界面，适合在不同尺寸的屏幕上看清内容。</div>
+              </div>
+              <div class="setting-group">
+                <div class="setting-row"><label>背景模糊度</label><span class="val-display" id="valBlur">50px</span></div>
+                <input type="range" class="setting-slider" id="sliderBlur" min="0" max="200" value="50">
+              </div>
+              <div class="setting-group">
+                <div class="setting-row"><label>黑色遮罩不透明度</label><span class="val-display" id="valDark">25%</span></div>
+                <input type="range" class="setting-slider" id="sliderDark" min="0" max="100" value="25">
+              </div>
+
+            <div class="section-title">其他</div>
+            <div class="setting-group">
+              <div class="setting-row">
+                <label>新手引导</label>
+                <button class="btn ghost tiny" id="btnReplayTour">重新观看</button>
+              </div>
+              <div class="setting-hint">第一次使用时的操作介绍，随时可以再看一遍。</div>
+              <div class="setting-divider"></div>
+              <div class="setting-row">
+                <label>重置播放器</label>
+                <button class="btn ghost tiny danger-btn" id="btnResetAll">重置</button>
+              </div>
+              <div class="setting-hint">清空全部设置、登录状态、歌单与收藏，恢复到第一次打开的样子。此操作不可撤销。</div>
+            </div>
+              </div>
+              <div class="settings-col">
+
+              <div class="section-title">播放</div>
+              <div class="setting-group">
+                <div class="setting-row"><label>点歌加入方式</label></div>
+                <div class="qm-tabs" id="queueModeTabs">
+                  <button class="qm-tab active" data-qmode="replace">替换队列</button>
+                  <button class="qm-tab" data-qmode="insert">插播下一首</button>
+                </div>
+                <div class="setting-hint">替换队列：点歌=接上整张列表。插播下一首：只塞一首到当前歌曲之后，播完自动回原列表（像 Apple Music 的「接下来播放」）。</div>
+                <div class="setting-row" style="margin-top:14px"><label>交叉淡化</label>
+                  <label class="switch"><input type="checkbox" id="toggleFade" checked><span class="slider-sw"></span></label>
+                </div>
+                <div class="setting-hint">当前歌曲最后几秒慢慢减弱，下一首同时慢慢加强，两首叠在一起过。设为 0 秒即关闭。开启后会提前后台预载下一首。</div>
+                <div class="setting-row"><label>交叉时长</label><span class="val-display" id="valFade">3.0s</span></div>
+                <input type="range" class="setting-slider" id="sliderFade" min="0" max="12" step="0.5" value="3">
+                <div class="setting-row"><label>启动时自动播放</label>
+                  <label class="switch"><input type="checkbox" id="toggleAutoplay"><span class="slider-sw"></span></label>
+                </div>
+                <div class="setting-hint">默认关闭。开启后打开播放器会自动接着上次的进度继续播放；关闭时仍会记住进度，点播放从上次位置继续。</div>
+                <div class="setting-row" style="margin-top:14px"><label>系统媒体信息显示歌词</label>
+                  <label class="switch"><input type="checkbox" id="toggleMediaLyric" checked><span class="slider-sw"></span></label>
+                </div>
+                <div class="setting-hint">默认开启。系统媒体控制 / 锁屏标题显示当前歌词，歌手栏显示「歌曲名-歌手」；关闭则恢复歌曲名。</div>
+              </div>
+
+              <div class="section-title">歌词</div>
+              <div class="setting-group">
+                <div class="setting-row"><label>歌词 3D 倾斜效果</label>
+                  <label class="switch"><input type="checkbox" id="toggle3D" checked><span class="slider-sw"></span></label>
+                </div>
+              </div>
+              <div class="setting-group">
+                <div class="setting-row"><label>YRC 逐字动画效果</label>
+                  <label class="switch"><input type="checkbox" id="toggleYrcChar" checked><span class="slider-sw"></span></label>
+                </div>
+              </div>
+              <div class="setting-group">
+                <div class="lo-tabs">
+                  <button class="lo-tab active" data-eng="amll">AMLL 动效</button>
+                  <button class="lo-tab" data-eng="classic">原版滚动</button>
+                </div>
+                <div class="setting-row" style="opacity:.55;font-size:12px;line-height:1.6;padding-top:0;padding-bottom:0">
+                  <label style="font-weight:400">两套参数各自独立保存，切换互不影响</label>
+                </div>
+              </div>
+
+              <div id="loPanelAmll">
+                <div class="setting-group">
+                  <div class="setting-row"><label>字号</label><span class="val-display" id="valLaSize">32px</span></div>
+                  <input type="range" class="setting-slider" min="18" max="56" step="1" data-opt-eng="amll" data-opt-key="size" data-opt-out="valLaSize" data-fmt="px" data-int="1">
+                </div>
+                <div class="setting-group">
+                  <div class="setting-row"><label>行距</label><span class="val-display" id="valLaGap">1.0</span></div>
+                  <input type="range" class="setting-slider" min="0.6" max="1.8" step="0.05" data-opt-eng="amll" data-opt-key="gap" data-opt-out="valLaGap" data-fmt="x">
+                </div>
+                <div class="setting-group">
+                  <div class="setting-row"><label>逐字淡入宽度</label><span class="val-display" id="valLaFade">0.5</span></div>
+                  <input type="range" class="setting-slider" min="0.1" max="0.9" step="0.05" data-opt-eng="amll" data-opt-key="fade" data-opt-out="valLaFade" data-fmt="x">
+                </div>
+                <div class="setting-group">
+                  <div class="setting-row"><label>弹簧过渡</label>
+                    <label class="switch"><input type="checkbox" data-opt-eng="amll" data-opt-key="spring"><span class="slider-sw"></span></label>
+                  </div>
+                  <div class="setting-row"><label>远处行模糊</label>
+                    <label class="switch"><input type="checkbox" data-opt-eng="amll" data-opt-key="blur"><span class="slider-sw"></span></label>
+                  </div>
+                  <div class="setting-row"><label>当前行放大</label>
+                    <label class="switch"><input type="checkbox" data-opt-eng="amll" data-opt-key="scale"><span class="slider-sw"></span></label>
+                  </div>
+                  <div class="setting-row"><label>隐藏已唱过的行</label>
+                    <label class="switch"><input type="checkbox" data-opt-eng="amll" data-opt-key="hide"><span class="slider-sw"></span></label>
+                  </div>
+                  <div class="setting-row"><label>显示翻译</label>
+                    <label class="switch"><input type="checkbox" data-opt-eng="amll" data-opt-key="trans"><span class="slider-sw"></span></label>
+                  </div>
+                  <div class="setting-row"><label>显示音译</label>
+                    <label class="switch"><input type="checkbox" data-opt-eng="amll" data-opt-key="roman"><span class="slider-sw"></span></label>
+                  </div>
+                  <div class="setting-row"><label>居中显示</label>
+                    <label class="switch"><input type="checkbox" data-opt-eng="amll" data-opt-key="center"><span class="slider-sw"></span></label>
+                  </div>
+                </div>
+                <button class="lo-reset" data-opt-reset="amll">恢复 AMLL 默认</button>
+              </div>
+
+              <div id="loPanelClassic" style="display:none">
+                <div class="setting-group">
+                  <div class="setting-row"><label>字号</label><span class="val-display" id="valLcSize">32px</span></div>
+                  <input type="range" class="setting-slider" min="16" max="48" step="1" data-opt-eng="classic" data-opt-key="size" data-opt-out="valLcSize" data-fmt="px" data-int="1">
+                </div>
+                <div class="setting-group">
+                  <div class="setting-row"><label>行间距</label><span class="val-display" id="valLcGap">1.5</span></div>
+                  <input type="range" class="setting-slider" min="1" max="2.5" step="0.05" data-opt-eng="classic" data-opt-key="gap" data-opt-out="valLcGap" data-fmt="x">
+                </div>
+                <div class="setting-group">
+                  <div class="setting-row"><label>高亮放大度</label><span class="val-display" id="valLcScale">1.05</span></div>
+                  <input type="range" class="setting-slider" min="100" max="150" step="1" data-opt-eng="classic" data-opt-key="scale" data-opt-out="valLcScale" data-scale="1" data-fmt="x">
+                </div>
+                <div class="setting-group">
+                  <div class="setting-row"><label>隐藏已唱过的行</label>
+                    <label class="switch"><input type="checkbox" data-opt-eng="classic" data-opt-key="hide"><span class="slider-sw"></span></label>
+                  </div>
+                  <div class="setting-row"><label>显示翻译</label>
+                    <label class="switch"><input type="checkbox" data-opt-eng="classic" data-opt-key="trans"><span class="slider-sw"></span></label>
+                  </div>
+                </div>
+                <button class="lo-reset" data-opt-reset="classic">恢复原版默认</button>
+              </div>
+
+
+              </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-preview">
+            <div class="preview-lyrics">
+              <div class="preview-hint">实时预览 · <span id="previewEngine">AMLL</span></div>
+              <div class="preview-stage" id="previewStage"></div>
+            </div>
+          </div>
+        </div>
+    </div>
+    <div class="my-subview-body" id="mySubAbout" style="display:none;">
+        <div class="about-content">
+          <img src="https://i0.hdslb.com/bfs/face/90762b7ced599272975cdbdbc3822998680b3737.jpg@96w_96h_1c_1s_!web-avatar.webp" class="about-avatar" id="aboutAvatar" referrerpolicy="no-referrer" alt="Avatar">
+          <h2 class="about-name">YinXue Milayer</h2>
+          <div class="about-version" id="aboutVersion">v2.79-1211</div>
+          <p class="about-desc">一款视觉唯美、功能强大的本地 + 网易云音乐播放器</p>
+          <div class="about-actions">
+            <a href="http://yinxue.wuaze.com" target="_blank" class="btn ghost about-link">作者主页: yinxue.wuaze.com</a>
+            <a href="https://replow.org" target="_blank" rel="noopener" class="btn ghost about-link">赞助支持: replow.org</a>
+            <a href="https://github.com/YinXue427/YinXue-Milayer" target="_blank" rel="noopener" class="btn ghost about-link about-repo">
+              <svg class="ic" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M9 19c-4 1.2-4-2-6-2.4M15 21v-3.4c0-1 .1-1.5-.5-2.1 2.3-.3 4.5-1.2 4.5-5a4 4 0 0 0-1.1-2.8 3.7 3.7 0 0 0-.1-2.8s-.9-.3-3 1.1a10.4 10.4 0 0 0-5.6 0C7.1 4.6 6.2 4.9 6.2 4.9a3.7 3.7 0 0 0-.1 2.8A4 4 0 0 0 5 10.5c0 3.8 2.2 4.7 4.5 5-.6.6-.6 1.2-.5 2.1V21"/></svg>
+              项目地址: YinXue427/YinXue-Milayer
+            </a>
+          </div>
+        </div>
+    </div>
+
+    <div class="my-subview-body" id="mySubDev" style="display:none;">
+      <div class="dev-wrap">
+        <div class="section-title">接口</div>
+        <div class="setting-group">
+          <div class="setting-row"><label>接口地址</label>
+            <button class="btn ghost tiny" id="devResetApi">恢复默认</button>
+          </div>
+          <input type="text" class="setting-input" id="devApiBase" placeholder="https://api.replow.org" spellcheck="false">
+          <div class="setting-hint">保存后立即生效，下一次请求就走新地址。</div>
+        </div>
+        <div class="setting-group">
+          <div class="setting-row"><label>接口类型</label></div>
+          <div class="audio-level-group" id="devApiKind">
+            <button class="audio-level-btn active" data-kind="auto"><span class="al-label">自动</span></button>
+            <button class="audio-level-btn" data-kind="legacy"><span class="al-label">旧版 Cookie</span></button>
+            <button class="audio-level-btn" data-kind="v2"><span class="al-label">v2 鉴权头</span></button>
+          </div>
+          <div class="setting-hint">自动：按地址判断。旧版 Cookie：cookie 拼在 query 上。v2：走 X-API-Token / X-Registered-Origin 请求头。</div>
+        </div>
+        <div class="setting-group">
+          <div class="setting-row"><label>额外请求头</label><span class="val-display" id="devHeadersState">未启用</span></div>
+          <textarea class="setting-input dev-textarea" id="devHeaders" rows="4" spellcheck="false" placeholder='{ "Referer": "https://music.163.com" }'></textarea>
+          <div class="dev-actions">
+            <button class="btn ghost tiny" id="devHeadersSave">保存请求头</button>
+            <button class="btn ghost tiny" id="devHeadersClear">清空</button>
+          </div>
+        </div>
+
+        <div class="section-title">Cookie</div>
+        <div class="setting-group">
+          <div class="setting-row"><label>使用 Cookie 登录</label><span class="val-display" id="devCookieState">未登录</span></div>
+          <textarea class="setting-input dev-textarea" id="devCookieInput" rows="3" spellcheck="false" placeholder="MUSIC_U=...; __csrf=..."></textarea>
+          <div class="dev-actions">
+            <button class="btn tiny" id="devCookieSave">保存并登录</button>
+            <button class="btn ghost tiny" id="devCookieClear">清除登录</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <div class="setting-row"><label>当前 Cookie</label>
+            <button class="btn ghost tiny" id="devCookieCopy">复制</button>
+          </div>
+          <textarea class="setting-input dev-textarea" id="devCookieShow" rows="3" readonly spellcheck="false"></textarea>
+          <div class="setting-hint">只在本机保存，不会上传到任何服务器。</div>
+        </div>
+
+        <div class="section-title">开发者模式</div>
+        <div class="setting-group">
+          <div class="setting-row"><label>保持开启</label>
+            <label class="switch"><input type="checkbox" id="devModeSwitch"><span class="slider-sw"></span></label>
+          </div>
+          <div class="setting-hint">关闭后「开发者」入口会隐藏；连续点击关于页的版本号 5 次可以重新打开。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 重置确认 -->
+  <div class="modal-mask" id="resetMask">
+    <div class="modal" style="max-width:430px">
+      <div class="modal-head"><h2>重置播放器</h2></div>
+      <div class="modal-body">
+        <p class="reset-warn">这会清空本机的全部数据：</p>
+        <ul class="reset-list">
+          <li>所有外观与歌词设置</li>
+          <li>网易云登录状态</li>
+          <li>歌单、收藏、播放进度</li>
+        </ul>
+        <p class="reset-warn">恢复后将重新显示新手引导，且无法撤销。</p>
+      </div>
+      <div class="modal-foot">
+        <span class="modal-hint"></span>
+        <button class="btn ghost" id="resetCancel">取消</button>
+        <button class="btn primary danger-solid" id="resetConfirm">确认重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新手引导 -->
+  <div class="tour" id="tour" aria-hidden="true">
+    <div class="tour-spot" id="tourSpot"></div>
+    <div class="tour-card" id="tourCard">
+      <div class="tour-top">
+        <span class="tour-step" id="tourStep">1 / 4</span>
+        <button class="tour-skip" id="tourSkip">跳过</button>
+      </div>
+      <div class="tour-body">
+        <div class="tour-icon" id="tourIcon"></div>
+        <h3 class="tour-title" id="tourTitle"></h3>
+        <p class="tour-desc" id="tourDesc"></p>
+      </div>
+      <div class="tour-foot">
+        <div class="tour-dots" id="tourDots"></div>
+        <button class="btn primary" id="tourNext">下一步</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彩蛋：连点头像 5 次后手动输入脚本地址 -->
+  <div class="modal-mask" id="cookieMask">
+    <div class="cookie-dialog">
+      <div class="cookie-title">加载脚本</div>
+      <div class="cookie-desc">输入要加载的文件路径，例如 xxx.js</div>
+      <input type="text" id="cookiePathInput" class="cookie-input" placeholder="" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="cookie-actions">
+        <button class="btn ghost" id="cookieCancel">取消</button>
+        <button class="btn primary" id="cookieConfirm">加载</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主页 -->
+  <section class="view on lib-layout" id="libView">
+    <nav class="navbar">
+      <div class="nav-left">
+        <img src="https://i0.hdslb.com/bfs/face/90762b7ced599272975cdbdbc3822998680b3737.jpg@96w_96h_1c_1s_!web-avatar.webp" class="brand-avatar" referrerpolicy="no-referrer" alt="Avatar">
+        <div class="brand-info">
+          <div class="brand-name">YinXue Milayer</div>
+          <div class="brand-sub" id="libSub">发现好音乐</div>
+        </div>
+      </div>
+      <div class="nav-center">
+        <div class="nav-indicator" id="navIndicator"></div>
+        <button class="nav-tab active" data-index="0">主页</button>
+        <button class="nav-tab" data-index="1">随心听</button>
+        <button class="nav-tab" data-index="2">搜索</button>
+        <button class="nav-tab" data-index="3">我的</button>
+      </div>
+      <div class="nav-right">
+        <button class="btn ghost" id="navSidebarBtn" title="切换为侧边导航" style="display:none;">
+          <svg class="ic" viewBox="0 0 24 24" style="width:17px;height:17px;margin-right:2px;"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 4.5v15" stroke="currentColor" stroke-width="1.7"/></svg>侧边栏
+        </button>
+        <button class="btn ghost" id="navLoginBtn">登录</button>
+        <button class="btn primary" id="openImport">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>导入
+        </button>
+      </div>
+    </nav>
+
+    <div class="tab-viewport">
+      <div class="tab-slider" id="tabSlider">
+
+        <!-- Tab 0: 主页 -->
+        <div class="tab-content" id="tabHome">
+          <div class="hero-section">
+            <div class="greeting-container">
+              <div class="meta-line fade-blur" id="metaLine">
+                FROM <span class="location skeleton" id="locText">LOCATING</span> · WELCOME
+              </div>
+              <div class="main-line fade-blur" id="mainLine">
+                准备接受音符的包裹了吗？
+              </div>
+              <div class="weather-line fade-blur" id="weatherLine">
+                <span id="iconText">🌤</span>
+                <span class="temp skeleton" id="tempText">00° ~ 00°</span>
+                <span class="divider"></span>
+                <span id="descText" class="skeleton">预测天气中</span>
+              </div>
+            </div>
+
+            <div class="resume-card fade-blur" id="resumeCard" style="display:none;">
+              <div class="resume-cover" id="resumeCover">
+                <svg class="ic" viewBox="0 0 24 24" style="width:24px;height:24px;opacity:0.4;"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <div class="resume-info">
+                <div class="resume-label">上次播放</div>
+                <div class="resume-name" id="resumeName">—</div>
+                <div class="resume-artist" id="resumeArtist">—</div>
+              </div>
+              <button class="resume-btn" id="resumeBtn" title="继续播放">
+                <svg viewBox="0 0 24 24"><path d="M7 6.5v11a1.5 1.5 0 0 0 2.3 1.3l8.5-5.5a1.5 1.5 0 0 0 0-2.6L9.3 5.2A1.5 1.5 0 0 0 7 6.5z" fill="currentColor"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="section-block" id="homeQuickSection" style="display:none;">
+            <div class="section-head">
+              <h2>为你推荐</h2>
+              <span class="head-sub" id="homeQuickSub">你的专属内容</span>
+            </div>
+            <div class="account-shortcuts" id="homeQuick"></div>
+          </div>
+
+          <div class="section-block">
+            <div class="section-head">
+              <h2>官方榜单</h2>
+              <span class="head-sub">网易云音乐官方排行</span>
+            </div>
+            <div class="grid-list" id="toplistGrid"></div>
+          </div>
+
+          <div class="section-block">
+            <div class="section-head">
+              <h2>推荐歌单</h2>
+              <span class="head-sub" id="homeHeadSub"></span>
+            </div>
+            <div class="grid-list" id="homeGridList"></div>
+          </div>
+        </div>
+
+        <!-- Tab 1: 随心听 -->
+        <div class="tab-content" id="tabRadio">
+          <div class="radio-hero">
+            <div class="radio-kicker"><span class="radio-dot"></span>RADIO · 随心听</div>
+            <h1 class="radio-title">挑一首，剩下的交给它</h1>
+            <p class="radio-desc">从你喜欢过的、榜单正热的、每日推荐和私人雷达里各挑几首，选一首开始，之后每一首都会沿着上一首的相似度往下延伸。</p>
+          </div>
+
+          <div class="section-block">
+            <div class="section-head">
+              <h2 id="radioSeedTitle">为你挑的 7 首</h2>
+              <button class="btn ghost radio-refresh" id="radioRefresh">
+                <svg class="ic" viewBox="0 0 24 24" style="width:15px;height:15px;margin-right:4px;"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/></svg>换一批
+              </button>
+            </div>
+            <div class="grid-list" id="radioSeeds"></div>
+            <div class="radio-empty" id="radioSeedEmpty" style="display:none;">正在取推荐…</div>
+            <div class="radio-login" id="radioLogin" style="display:none;">
+              <div class="radio-login-title">随心听需要登录</div>
+              <div class="radio-login-desc">要读到你喜欢的歌、每日推荐和私人雷达，得先连上网易云账号。榜单部分登录后才一起混进来。</div>
+              <button class="btn primary" id="radioLoginBtn">登录网易云</button>
+            </div>
+          </div>
+
+          <div class="section-block" id="radioChainBlock" style="display:none;">
+            <div class="section-head">
+              <h2>正在随心听</h2>
+              <button class="btn ghost" id="radioStop">停止</button>
+            </div>
+            <div class="radio-chain" id="radioChainList"></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: 搜索 -->
+        <div class="tab-content" id="tabSearch">
+          <div class="search-hero">
+            <div class="search-hero-left">
+              <div class="search-tabs" id="searchTabs">
+                <div class="search-tab-indicator" id="searchTabIndicator"></div>
+                <div class="search-tab active" data-type="song" data-index="0">单曲</div>
+                <div class="search-tab" data-type="playlist" data-index="1">歌单</div>
+                <div class="search-tab" data-type="album" data-index="2">专辑</div>
+                <div class="search-tab" data-type="artist" data-index="3">歌手</div>
+                <div class="search-tab" data-type="mv" data-index="4">MV</div>
+              </div>
+            </div>
+            <div class="search-hero-right">
+              <div class="search-bar-wrap">
+                <div class="search-bar">
+                  <input type="text" id="searchInput" placeholder="搜索歌曲、歌单、歌手、MV…" autocomplete="off">
+                  <button id="searchBtn">搜索</button>
+                </div>
+                <div class="suggest-box" id="suggestBox"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="search-error" id="searchError"></div>
+          
+          <div class="search-results-viewport">
+            <div class="search-results-slider" id="searchSlider">
+              <div class="search-pane" id="pane-song">
+                <div class="grid-list" id="searchGrid_song"></div>
+                <div class="empty" id="empty_song"></div>
+              </div>
+              <div class="search-pane" id="pane-playlist">
+                <div class="grid-list" id="searchGrid_playlist"></div>
+                <div class="empty" id="empty_playlist"></div>
+              </div>
+              <div class="search-pane" id="pane-album">
+                <div class="grid-list" id="searchGrid_album"></div>
+                <div class="empty" id="empty_album"></div>
+              </div>
+              <div class="search-pane" id="pane-artist">
+                <div class="grid-list" id="searchGrid_artist"></div>
+                <div class="empty" id="empty_artist"></div>
+              </div>
+              <div class="search-pane" id="pane-mv">
+                <div class="grid-list" id="searchGrid_mv"></div>
+                <div class="empty" id="empty_mv"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: 我的 -->
+        <div class="tab-content" id="tabMy">
+          <!-- 未登录 -->
+          <div class="account-guest" id="accountGuest">
+            <div class="account-guest-avatar">
+              <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+            </div>
+            <h2 class="account-guest-title">登录网易云音乐</h2>
+            <p class="account-guest-desc">登录后同步你的歌单、我喜欢的音乐、每日推荐与私人雷达</p>
+            <button class="btn primary" id="accountLoginBtn">立即登录</button>
+          </div>
+
+          <!-- 已登录 -->
+          <div class="account-content" id="accountContent" style="display:none;">
+            <div class="account-profile">
+              <img class="account-avatar" id="accountAvatar" referrerpolicy="no-referrer" alt="头像">
+              <div class="account-info">
+                <div class="account-nickname" id="accountNickname">—</div>
+                <div class="account-sign" id="accountSign"></div>
+                <div class="account-meta" id="accountMeta"></div>
+              </div>
+              <button class="btn ghost tiny" id="accountLogoutBtn">退出登录</button>
+            </div>
+
+            <div class="account-shortcuts">
+              <button class="account-shortcut" data-shortcut="liked">
+                <span class="shortcut-icon"><svg viewBox="0 0 24 24"><path d="M12 20.3s-6.9-4.3-9.2-8.6C.9 8.1 2.6 4.4 6 4.4c2 0 3.4 1.1 6 3.5 2.6-2.4 4-3.5 6-3.5 3.4 0 5.1 3.7 3.2 7.3-2.3 4.3-9.2 8.6-9.2 8.6z"/></svg></span>
+                <span class="shortcut-name">我喜欢的音乐</span>
+                <span class="shortcut-sub" id="shortcutLikedSub">点击查看</span>
+              </button>
+              <button class="account-shortcut" data-shortcut="daily">
+                <span class="shortcut-icon"><svg viewBox="0 0 24 24"><path d="M12 3.2l1.9 4.9 4.9 1.9-4.9 1.9L12 16.8l-1.9-4.9L5.2 10l4.9-1.9z"/><path d="M18.4 15.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg></span>
+                <span class="shortcut-name">每日推荐</span>
+                <span class="shortcut-sub">为你精选</span>
+              </button>
+              <button class="account-shortcut" data-shortcut="radar">
+                <span class="shortcut-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.2"/><path d="M12 12l5.4-5.4"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/></svg></span>
+                <span class="shortcut-name">私人雷达</span>
+                <span class="shortcut-sub">每日更新</span>
+              </button>
+            </div>
+
+            <div class="section-block">
+              <div class="section-head">
+                <h2>我的歌单</h2>
+                <span class="head-sub" id="accountPlaylistCount"></span>
+              </div>
+              <div class="grid-list" id="accountPlaylistGrid"></div>
+            </div>
+
+          <!-- 收藏 & 关注的歌手（仅登录后显示） -->
+          <div class="section-block" id="accountFavArtistsBlock">
+            <div class="section-head">
+              <h2>关注的歌手</h2>
+              <span class="head-sub" id="accountFavArtistCount"></span>
+            </div>
+            <div class="fav-artist-row" id="accountFavArtistRow"></div>
+            <div class="fav-empty" id="accountFavArtistEmpty">还没有关注的歌手 · 在歌手页点「关注」，会同步到网易云</div>
+          </div>
+
+          <div class="section-block" id="accountFavPlaylistsBlock">
+            <div class="section-head">
+              <h2>收藏的歌单</h2>
+              <span class="head-sub" id="accountFavPlaylistCount"></span>
+            </div>
+            <div class="grid-list" id="accountFavPlaylistGrid"></div>
+            <div class="fav-empty" id="accountFavPlaylistEmpty">还没有收藏的歌单 · 在歌单页点「收藏」，会同步到网易云</div>
+          </div>
+          </div>
+
+          <!-- 更多：设置 / 关于 -->
+          <div class="section-block" id="myToolsSection">
+            <div class="section-head"><h2>更多</h2></div>
+            <div class="my-tools">
+              <button class="my-tool-row" id="mySettingEntry">
+                <span class="my-tool-icon">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </span>
+                <span class="my-tool-text">
+                  <span class="my-tool-label">设置</span>
+                  <span class="my-tool-sub">外观 · 歌词 · 接口</span>
+                </span>
+                <span class="my-tool-arrow">›</span>
+              </button>
+              <button class="my-tool-row sb-dev-row" id="myDevEntry" style="display:none;">
+                <span class="my-tool-icon">
+                  <svg viewBox="0 0 24 24"><path d="M9 7l-4 5 4 5"/><path d="M15 7l4 5-4 5"/><path d="M13.2 5.5l-2.4 13"/></svg>
+                </span>
+                <span class="my-tool-text">
+                  <span class="my-tool-label">开发者</span>
+                  <span class="my-tool-sub">接口 · 请求头 · Cookie</span>
+                </span>
+                <span class="my-tool-arrow">›</span>
+              </button>
+              <button class="my-tool-row" id="myAboutEntry">
+                <span class="my-tool-icon">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11.2v5.1"/><path d="M12 7.9h.01"/></svg>
+                </span>
+                <span class="my-tool-text">
+                  <span class="my-tool-label">关于</span>
+                  <span class="my-tool-sub">版本 · 作者 · 说明</span>
+                </span>
+                <span class="my-tool-arrow">›</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+
+      </div>
+      <!-- 顶条毛玻璃：放在不滚动的 .tab-viewport 内、内容之后绘制；
+           同属被提升的视图层，backdrop 才能采到滚动卡片，且不随内容滚动 -->
+      <div class="frost" aria-hidden="true"><div class="frost-blur"></div><div class="frost-tint"></div></div>
+    </div>
+
+
+
+  </section>
+
+  <!-- 歌单/专辑详情页 -->
+  <section class="view" id="detailView">
+    <nav class="navbar detail-nav">
+      <div class="nav-left">
+        <button class="icon-btn" id="detailBackBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="detail-nav-title" id="detailNavTitle"></div>
+      </div>
+      <div class="nav-right">
+        <button class="btn ghost tiny fav-btn" id="detailFavBtn" title="收藏歌单"></button>
+        <button class="btn primary" id="detailPlayAll">
+          <svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px;margin-right:4px;"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>播放全部
+        </button>
+      </div>
+    </nav>
+    <div class="detail-viewport">
+    <div class="detail-scroll">
+    <div class="detail-content">
+      <div class="detail-header">
+        <div class="detail-cover-wrap"><img id="detailCover" class="detail-cover" src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E" referrerpolicy="no-referrer" alt="Cover"></div>
+        <div class="detail-info">
+           <h1 id="detailName" class="detail-name"></h1>
+           <p id="detailDesc" class="detail-desc"></p>
+           <div class="detail-sub" id="detailSub">0 首歌曲</div>
+        </div>
+      </div>
+      <div class="grid-list" id="detailGridList"></div>
+    </div>
+    </div>
+    <div class="frost" aria-hidden="true"><div class="frost-blur"></div><div class="frost-tint"></div></div>
+    </div>
+  </section>
+
+  <!-- 歌手详情页 (Apple Music 风格 · 左卡片 + 右内容) -->
+  <section class="view" id="artistView">
+    <nav class="navbar detail-nav">
+      <div class="nav-left">
+        <button class="icon-btn" id="artistBackBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      </div>
+      <div class="nav-right">
+        <button class="btn ghost tiny fav-btn" id="aFavBtn" title="关注该歌手（同步到网易云）"></button>
+      </div>
+    </nav>
+    <div class="artist-viewport">
+    <div class="artist-scroll">
+    <div class="artist-page">
+      <!-- 左侧歌手卡片 -->
+      <aside class="artist-side-card">
+        <img id="aCover" class="artist-side-avatar" src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E" alt="Artist">
+        <h1 id="aName" class="artist-side-name">加载中...</h1>
+        <div class="artist-side-stats">
+          <span id="aStatSongs">0 首热歌</span>
+          <span class="dot"></span>
+          <span id="aStatAlbums">0 张专辑</span>
+        </div>
+        <button class="artist-play-all" id="aPlayAll">播放全部热门</button>
+      </aside>
+
+      <!-- 右侧内容 -->
+      <div class="artist-main">
+        <section class="artist-block">
+          <div class="artist-block-head">
+            <h2>热门歌曲</h2>
+            <span class="artist-more" data-modal="songs">查看全部 ›</span>
+          </div>
+          <div class="artist-song-grid" id="aSongList"></div>
+        </section>
+
+        <section class="artist-block">
+          <div class="artist-block-head">
+            <h2>代表专辑</h2>
+            <span class="artist-more" data-modal="albums">查看全部 ›</span>
+          </div>
+          <div class="h-scroll-track" id="aAlbumList"></div>
+        </section>
+
+        <section class="artist-block">
+          <div class="artist-block-head">
+            <h2>全部MV</h2>
+            <span class="artist-more" data-modal="mvs">查看全部 ›</span>
+          </div>
+          <div class="h-scroll-track" id="aMvList"></div>
+        </section>
+      </div>
+    </div>
+    </div>
+    <div class="frost" aria-hidden="true"><div class="frost-blur"></div><div class="frost-tint"></div></div>
+    </div>
+  </section>
+
+  <!-- 音乐播放器 -->
+  <section class="view" id="playerView">
+    <div class="p-top">
+      <button class="icon-btn" id="backBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="p-top-actions">
+        <button class="icon-btn" id="songInfoBtn" title="歌曲信息">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6"/><circle cx="12" cy="7.6" r="1" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="icon-btn" id="queueBtn" title="播放队列">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        </button>
+        <button class="icon-btn" id="openSettingsPlayer" title="设置">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button class="icon-btn" id="fsBtn" title="全屏"></button>
+      </div>
+    </div>
+    <div class="p-body">
+      <aside class="p-left">
+        <div class="cover-3d">
+          <div class="cover-card">
+            <div class="cover-img" id="coverImg"></div>
+            <div class="cover-fallback" id="coverFallback"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+          </div>
+        </div>
+        <div class="side-meta">
+          <div class="side-name" id="sideName">未播放</div>
+          <div class="side-artist" id="sideArtist">网易云音乐</div>
+        </div>
+        <div class="side-progress">
+          <div class="progress" id="progress"><div class="bar"><div class="bar-fill" id="barFill"></div><div class="bar-dot" id="barDot"></div></div></div>
+          <div class="times"><span id="curTime">0:00</span><span id="durTime">0:00</span></div>
+        </div>
+        <div class="side-controls">
+          <button class="icon-btn" id="modeBtn"></button>
+          <button class="icon-btn" id="prevBtn"><svg viewBox="0 0 24 24"><path d="M18 5.5v13L9.5 12z" fill="currentColor"/><rect x="5" y="5" width="2.4" height="14" rx="1.2" fill="currentColor"/></svg></button>
+          <button class="play-big" id="playBtn"></button>
+          <button class="icon-btn" id="nextBtn"><svg viewBox="0 0 24 24"><path d="M6.5 6.6v10.8a1.5 1.5 0 0 0 2.3 1.28l7.6-5.4a1.5 1.5 0 0 0 0-2.56L8.8 5.32A1.5 1.5 0 0 0 6.5 6.6z" fill="currentColor"/><rect x="17.1" y="4.8" width="2.8" height="14.4" rx="1.4" fill="currentColor"/></svg></button>
+          <button class="icon-btn" id="likeBtn" title="喜欢">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-10-9.2C.5 8.5 2.3 4.5 6 4.5c2.2 0 3.6 1.2 6 3.8 2.4-2.6 3.8-3.8 6-3.8 3.7 0 5.5 4 4 7.3C19.5 16.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+        </div>
+      </aside>
+      <div class="p-right" id="lyricWrap">
+        <div class="lyric-3d">
+          <div class="breath-anim" id="breathAnim"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+          <div class="outro-credit" id="outroCredit">歌名 - 歌手</div>
+          <div class="lyric-inner" id="lyricInner"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 视频播放器弹窗 -->
+  <div class="video-mask" id="videoMask">
+    <div class="player-wrapper" id="playerWrapper">
+      <div class="close-video-btn" id="closeVideo">
+        <svg class="ic" viewBox="0 0 24 24" style="width:20px;height:20px;"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </div>
+      <video id="mvVideo" preload="auto" playsinline webkit-playsinline></video>
+      <div class="video-loading-overlay" id="loadingOverlay"><div class="video-loading-spinner"></div></div>
+      <div class="player-ui" id="playerUI">
+        <div class="ui-top"><div class="video-title-text" id="uiVideoTitle">正在播放</div></div>
+        <div class="video-center-icon" id="centerIcon">
+          <svg id="centerIconSvg" viewBox="0 0 24 24"><path d="M7 6.5v11a1.5 1.5 0 0 0 2.3 1.3l8.5-5.5a1.5 1.5 0 0 0 0-2.6L9.3 5.2A1.5 1.5 0 0 0 7 6.5z"/></svg>
+        </div>
+        <div class="ui-bottom">
+          <div class="video-progress-container" id="videoProgress">
+            <div class="video-progress-bg"></div>
+            <div class="video-progress-bar">
+              <div class="video-progress-fill" id="videoProgressFill"></div>
+              <div class="video-progress-dot" id="videoProgressDot"></div>
+            </div>
+          </div>
+          <div class="video-controls-row">
+            <button class="video-ctrl-btn video-play-btn" id="videoPlayToggle">
+              <svg viewBox="0 0 24 24"><path d="M7 6.5v11a1.5 1.5 0 0 0 2.3 1.3l8.5-5.5a1.5 1.5 0 0 0 0-2.6L9.3 5.2A1.5 1.5 0 0 0 7 6.5z"/></svg>
+            </button>
+            <div class="video-time-display"><span id="videoCurTime">0:00</span> / <span id="videoDurTime">0:00</span></div>
+            <div class="video-spacer"></div>
+            <div class="video-volume-wrapper">
+              <button class="video-ctrl-btn" id="videoMuteBtn">
+                <svg class="ic" viewBox="0 0 24 24" id="videoVolIcon"><path d="M4 9.5v5h3l4 3.5v-12L7 9.5H4z" fill="currentColor" stroke="none"/><path d="M14.5 9a4 4 0 0 1 0 6"/></svg>
+              </button>
+              <div class="video-vol-slider-pop">
+                <input type="range" class="video-vol-slider" id="videoVolSlider" min="0" max="100" value="80">
+              </div>
+            </div>
+            <button class="video-ctrl-btn" id="videoFsBtn">
+              <svg class="ic" viewBox="0 0 24 24" id="videoFsIcon"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 歌手全屏模态抽屉 -->
+  <div class="artist-modal" id="artistModal">
+    <div class="artist-modal-header">
+      <h2 id="artistModalTitle">全部内容</h2>
+      <div class="close-artist-modal" id="closeArtistModal">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </div>
+    </div>
+    <div class="artist-modal-content" id="artistModalContent"></div>
+  </div>
+
+  <!-- 歌曲详情 -->
+  <div class="song-info" id="songInfo">
+    <div class="si-card">
+      <div class="si-top">
+        <div class="si-title-static">歌曲信息</div>
+        <button class="si-close" id="songInfoClose" title="关闭" aria-label="关闭">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="si-body" id="siBody"></div>
+    </div>
+  </div>
+
+  <!-- 迷你条 -->
+  <div class="mini" id="mini">
+    <div class="mini-cover" id="miniCover"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+    <div class="mini-info"><div class="mini-name" id="miniName">选择一首歌</div><div class="mini-artist" id="miniArtist">—</div></div>
+    <button class="icon-btn" id="miniPlay"></button>
+    <button class="icon-btn" id="miniNext"><svg viewBox="0 0 24 24"><path d="M6.5 6.6v10.8a1.5 1.5 0 0 0 2.3 1.28l7.6-5.4a1.5 1.5 0 0 0 0-2.56L8.8 5.32A1.5 1.5 0 0 0 6.5 6.6z" fill="currentColor"/><rect x="17.1" y="4.8" width="2.8" height="14.4" rx="1.4" fill="currentColor"/></svg></button>
+  </div>
+</div>
+
+<!-- 各种弹窗 & 抽屉 -->
+<div class="queue-mask" id="queueMask"><div class="queue-drawer"><div class="queue-head"><h2>播放队列 (<span id="queueCount">0</span>)</h2><div style="display:flex;gap:12px;align-items:center;"><button class="btn ghost tiny" id="queueClear">清空</button><button class="icon-btn" id="queueClose"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div><div class="queue-list" id="queueList"></div></div></div>
+
+<div class="modal-mask" id="importMask">
+  <div class="modal">
+    <div class="modal-head"><h2>导入文件</h2><button class="icon-btn" id="modalClose"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="modal-body" id="modalBody">
+      <div class="pick-row" data-kind="audio"><div class="pick-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><div class="pick-info"><div class="pick-title">音频文件</div><div class="pick-desc" data-desc="audio">MP3 / FLAC / WAV / M4A…</div></div><button class="icon-btn pick-clear" data-clear="audio"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="btn ghost tiny" data-pick="audio">选择</button></div>
+      <div class="pick-row" data-kind="lyric"><div class="pick-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6.5h11M4 12h16M4 17.5h8"/></svg></div><div class="pick-info"><div class="pick-title">歌词文件</div><div class="pick-desc" data-desc="lyric">.lrc 歌词，同名自动匹配</div></div><button class="icon-btn pick-clear" data-clear="lyric"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="btn ghost tiny" data-pick="lyric">选择</button></div>
+      <div class="pick-row" data-kind="cover"><div class="pick-ic"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 15.5l-5-5L5 20"/></svg></div><div class="pick-info"><div class="pick-title">封面图片</div><div class="pick-desc" data-desc="cover">留空则读取音频内嵌封面</div></div><button class="icon-btn pick-clear" data-clear="cover"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="btn ghost tiny" data-pick="cover">选择</button></div>
+    </div>
+    <div class="modal-foot"><div class="modal-hint">封面未上传时，会自动从 FLAC / MP3 内嵌标签中读取</div><button class="btn ghost" id="modalCancel">取消</button><button class="btn primary" id="modalConfirm">开始导入</button></div>
+  </div>
+</div>
+
+<div class="modal-mask" id="loginMask">
+  <div class="modal" style="max-width: 360px;">
+    <div class="modal-head"><h2>扫码登录网易云</h2><button class="icon-btn" id="loginClose"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="modal-body" style="align-items: center; text-align: center; padding-top: 20px;">
+      <div id="qrContainer" style="width: 200px; height: 200px; background: #fff; border-radius: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 16px;"><span style="color: #999; font-size: 14px;">加载中...</span></div>
+      <div id="qrStatus" style="font-size: 14px; color: var(--muted); margin-bottom: 16px;">请使用网易云音乐 App 扫描二维码</div>
+      <button class="btn primary" id="qrRefreshBtn" style="display: none;">刷新二维码</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="audioPickInput" accept="audio/*,.mp3,.flac,.wav,.ogg,.m4a" multiple hidden>
+<input type="file" id="lyricPickInput" accept=".lrc" multiple hidden>
+<input type="file" id="coverPickInput" accept="image/*" multiple hidden>
+<input type="file" id="lyricInput" accept=".lrc" hidden>
+<input type="file" id="coverInput" accept="image/*" hidden>
+
+<audio id="audio" preload="metadata"></audio>
+<script src="js1/fluid.js"></script>
+<script src="js1/core.js?v=26"></script>
+<script src="js1/store.js?v=3"></script>
+<script src="js1/api.js"></script>
+<script src="js1/media-session.js"></script>
+<script src="js1/ui-views.js?v=276"></script>
+<script src="js1/zoom-transition.js?v=35"></script>
+<script src="js1/mini-orb.js?v=4"></script>
+<script src="js1/dev-mode.js?v=262"></script>
+<script src="js1/settings.js?v=79"></script>
+<script src="js1/lyrics-parser.js"></script>
+<script src="js1/render.js?v=3"></script>
+<script src="js1/search.js?v=14"></script>
+<script src="js1/queue.js?v=34"></script>
+<script src="js1/remote-mode.js?v=20"></script>
+<script src="js1/home.js"></script>
+<script src="js1/artist-detail.js?v=101"></script>
+<script src="js1/favorites.js"></script>
+<script src="js1/player.js?v=10"></script>
+<script src="js1/fade.js?v=12"></script>
+<script src="js1/lyrics-sync.js"></script>
+  <script src="js1/amll.js"></script>
+  <script src="js1/lyrics-engine.js?v=251"></script>
+  <script src="js1/lyric-options.js?v=249"></script>
+  <script src="js1/lyrics-preview.js"></script>
+<script src="js1/play-controls.js"></script>
+<script src="js1/wave-progress.js"></script>
+<script src="js1/audio-events.js?v=2"></script>
+<script src="js1/mv-player.js"></script>
+<script src="js1/import-local.js"></script>
+<script src="js1/account.js"></script>
+<script src="js1/login-qrcode.js?v=2"></script>
+<script src="js1/devcookie.js?v=2"></script>
+<script src="js1/sidebar.js?v=254"></script>
+<script src="js1/hotkeys.js"></script>
+<script src="js1/onboarding.js?v=3"></script>
+<script src="js1/home-quote.js?v=7"></script>
+<script src="js1/song-info.js?v=2"></script>
+<script src="js1/radio.js?v=22"></script>
+<script src="js1/boot.js?v=266"></script>
+
+</body>
+</html>

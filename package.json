@@ -1,0 +1,16 @@
+{
+  "name": "milayer-desktop",
+  "private": true,
+  "version": "2.79.0",
+  "description": "Milayer desktop & tablet client — Tauri 2 shell with a built-in Rust (axum) backend",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "android": "tauri android build --apk --target aarch64 --debug",
+    "android:init": "tauri android init",
+    "android:studio": "tauri android open"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}

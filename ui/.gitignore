@@ -1,0 +1,15 @@
+# 登录凭据（含真实 MUSIC_U / __csrf，等同账号密码，禁止提交）
+js1/cookie.js
+
+# 上传会话
+.kodo-session.json
+
+# 打包产物
+*.zip
+__MACOSX/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

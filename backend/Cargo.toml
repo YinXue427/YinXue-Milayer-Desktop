@@ -1,0 +1,36 @@
+[package]
+name = "ncm-api-rs"
+version = "0.1.0"
+edition = "2021"
+description = "Milayer 内置的网易云音乐 API"
+license = "MIT"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "net"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "gzip", "brotli", "deflate", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_urlencoded = "0.7"
+aes = "0.8"
+md-5 = "0.10"
+base64 = "0.22"
+rand = "0.8"
+num-bigint = "0.4"
+num-traits = "0.2"
+percent-encoding = "2"
+flate2 = "1"
+hmac = "0.12"
+sha2 = "0.10"
+aes-gcm = "0.10"
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+qrcode = "0.14"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = 3
+strip = true

@@ -1,0 +1,21 @@
+target/
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Tauri
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Android（gen/android 只提交工程文件，产物一律忽略）
+src-tauri/gen/android/.gradle/
+src-tauri/gen/android/build/
+src-tauri/gen/android/app/build/
+src-tauri/gen/android/local.properties
+src-tauri/gen/android/.idea/
+src-tauri/gen/android/app/src/main/assets/
+src-tauri/gen/android/app/src/main/jniLibs/
+*.jks
+*.keystore
+keystore.properties

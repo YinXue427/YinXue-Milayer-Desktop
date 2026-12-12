@@ -1,0 +1,255 @@
+.amll-lyric-player{width:100%;max-width:100%;height:100%;color:var(--amll-lp-color, white);contain:strict;mix-blend-mode:plus-lighter;font-size:var(--amll-lp-font-size, max(max(5vh, 2.5vw), 12px));overflow:hidden}@media screen and (width <= 768px){.amll-lyric-player{font-size:var(--amll-lp-font-size, max(8vw, 12px))}}.amll-lyric-player.dom{--amll-lp-line-width-aspect: .8;--amll-lp-line-padding-x: 1em;--amll-lp-bg-line-scale: .7;user-select:none;box-sizing:content-box;z-index:1;line-height:1.2}@media screen and (width <= 768px){.amll-lyric-player{--amll-lp-line-width-aspect: 1;--amll-lp-line-padding-x: 0}}.FmKaba_lyricLineWrapper{box-sizing:border-box;width:100%;padding:.4em var(--lyric-line-padding-x);will-change:transform;border-radius:.25em;flex-direction:column;align-items:flex-start;gap:.3em;transition:opacity .4s,filter .4s,background-color .25s;display:flex;position:absolute;top:0;left:0}.FmKaba_lyricLineWrapper:not(.FmKaba_bottomLineWrapper):hover{background-color:var(--amll-lp-hover-bg-color, #fff1)}.FmKaba_lyricLineWrapper:not(.FmKaba_bottomLineWrapper):active{background-color:var(--amll-lp-hover-bg-color, #ffffff05)}.FmKaba_lyricLine{box-sizing:border-box;width:var(--amll-lp-width, 100%);min-width:var(--amll-lp-width, 100%);max-width:var(--amll-lp-width, 100%);contain:layout style paint;content-visibility:auto;contain-intrinsic-size:auto 40px;backface-visibility:hidden;transform-origin:0;--bright-mask-alpha: .2;--dark-mask-alpha: .2;height:fit-content;margin:-.2em;padding:.2em;transition:box-shadow .25s;position:relative}.FmKaba_lyricLine.FmKaba_gradientMask{--bright-mask-alpha: 1;--dark-mask-alpha: .4}.FmKaba_lyricDuetLine{text-align:right;transform-origin:100%}.FmKaba_lyricMainLine{contain:layout style;margin:-1em;padding:1em;transition:opacity .3s .1s}.FmKaba_lyricMainLine span{text-align:start;vertical-align:bottom;display:inline-block}.FmKaba_lyricMainLine .FmKaba_romanWord{padding-inline-end:.3em;font-size:.5em;line-height:1em;display:flex}.FmKaba_lyricMainLine .FmKaba_rubyWord{justify-content:center;min-height:1em;font-size:.5em;line-height:1em;display:flex}.FmKaba_lyricMainLine .FmKaba_wordWithRuby{vertical-align:bottom;flex-direction:column;align-items:center;display:inline-flex}.FmKaba_lyricMainLine .FmKaba_wordBody{flex-direction:column;display:flex}.FmKaba_lyricMainLine .FmKaba_rubyBaseWord{white-space:nowrap;flex-wrap:nowrap;justify-content:center;display:inline-flex}.FmKaba_lyricMainLine>span,.FmKaba_lyricMainLine span.FmKaba_emphasizeWrapper{white-space:pre-wrap;vertical-align:bottom;contain:layout style;margin:-1em;padding:1em;display:inline-block}:is(.FmKaba_lyricMainLine>span,.FmKaba_lyricMainLine span.FmKaba_emphasizeWrapper)>span{margin:-1em;padding:1em}:is(.FmKaba_lyricMainLine>span,.FmKaba_lyricMainLine span.FmKaba_emphasizeWrapper).FmKaba_emphasize,:is(.FmKaba_lyricMainLine>span,.FmKaba_lyricMainLine span.FmKaba_emphasizeWrapper) span.FmKaba_emphasize{backface-visibility:hidden}:is(:is(.FmKaba_lyricMainLine>span,.FmKaba_lyricMainLine span.FmKaba_emphasizeWrapper).FmKaba_emphasize,:is(.FmKaba_lyricMainLine>span,.FmKaba_lyricMainLine span.FmKaba_emphasizeWrapper) span.FmKaba_emphasize)>span{backface-visibility:hidden;margin:-1em;padding:1em}.FmKaba_lyricBgLine{opacity:.4;font-size:max(calc(1em * var(--amll-lp-bg-line-scale, .7)),10px);transition:background-color .25s,box-shadow .25s}.FmKaba_lyricBgLine .FmKaba_lyricMainLine{padding:1.2em 1em}.FmKaba_lyricBgLine.FmKaba_active{opacity:.4}.FmKaba_lyricMainLineBright,.FmKaba_lyricMainLineDim{mix-blend-mode:plus-lighter;transition:opacity .45s ease-out}.FmKaba_lyricMainLineBright{--bright-mask-alpha: 1;--dark-mask-alpha: .4;opacity:0}.FmKaba_lyricMainLineDim{opacity:.2;pointer-events:none;user-select:none;margin:0;position:absolute}.FmKaba_lyricLine.FmKaba_gradientMask>.FmKaba_lyricMainLineBright{opacity:1;transition-duration:.3s}.FmKaba_lyricLine.FmKaba_gradientMask>.FmKaba_lyricMainLineDim{opacity:0;transition-duration:.3s}.FmKaba_lyricSubLine{opacity:.3;font-size:max(.5em,10px);line-height:1.5em;transition:opacity .2s .25s}@supports (mix-blend-mode: plus-lighter){.FmKaba_lyricSubLine{opacity:.3}}.FmKaba_bottomLine{font-size:var(--amll-lp-bottom-line-font-size, max(.7em, 10px));cursor:default;opacity:.2;padding-top:0;padding-bottom:0;line-height:1.8em;transition:opacity .4s}.FmKaba_bottomLine.FmKaba_gradientMask{opacity:.85}.FmKaba_bottomLine:empty{height:0;margin:0;padding:0;display:none}.FmKaba_bgWrapper{top:100%;left:var(--lyric-line-padding-x);z-index:-1;align-items:inherit;width:calc(100% - var(--lyric-line-padding-x) * 2);visibility:visible;pointer-events:auto;opacity:0;transform-origin:0 0;flex-direction:column;transition:opacity .3s;display:flex;position:absolute}.FmKaba_bgWrapperTop{transform-origin:0 100%;width:100%;position:relative;top:auto;bottom:auto;left:0}.FmKaba_bgWrapperActive{opacity:1;width:100%;position:relative;top:auto;bottom:auto;left:0}.FmKaba_bgWrapperHidden{visibility:hidden;pointer-events:none}.FmKaba_interludeDots{width:fit-content;height:clamp(.5em,1vh,3em);padding:.4em var(--lyric-line-padding-x);transform-origin:center;align-items:center;gap:.18em;display:flex;position:absolute;left:0}.FmKaba_interludeDots>*{background-color:var(--amll-lp-color, white);aspect-ratio:1;border-radius:50%;width:.3em;height:.3em;display:inline-block}.FmKaba_disableSpring>*,.FmKaba_disableSpring .FmKaba_lyricLine{transition:filter .25s,transform .5s,background-color .25s,box-shadow .25s}.FmKaba_tmpDisableTransition{transition:none!important}.amll-lyric-player{--lyric-line-padding-x: 1em;touch-action:pan-x}@media screen and (width <= 500px){.amll-lyric-player{--lyric-line-padding-x: 20px}}.amll-lyric-player:is(:hover .FmKaba_lyricLine,:hover .FmKaba_lyricLineWrapper){filter:unset!important}.amll-lyric-player:not(.FmKaba_playing) .FmKaba_bgWrapper{opacity:1;width:100%;position:relative;top:auto;bottom:auto;left:0}.amll-lyric-player.FmKaba_hasDuetLine .FmKaba_lyricLine:not(.FmKaba_lyricDuetLine){padding-right:15%}.amll-lyric-player.FmKaba_hasDuetLine .FmKaba_lyricDuetLine{padding-left:15%}.amll-lyric-player.FmKaba_hasDuetLine .FmKaba_isDuetWrapper{align-items:flex-end}.amll-lyric-player.FmKaba_hasDuetLine .FmKaba_isDuetWrapper .FmKaba_bgWrapper{transform-origin:100% 0}.amll-lyric-player.FmKaba_hasDuetLine .FmKaba_isDuetWrapper .FmKaba_bgWrapperTop{transform-origin:100% 100%}
+
+/* ============================================================
+   yxm 适配层
+   —— 左对齐、跟随项目字号/行距变量
+   —— AMLL 模式不画左侧竖线（竖线只在经典模式出现）
+   ============================================================ */
+.amll-host { position: absolute; inset: 0 0 0 var(--amll-host-pad, 43px); z-index: 2; }
+@media (max-width: 820px) { .amll-host { inset: 0 0 0 20px; } }
+
+.amll-in-yxm {
+  --amll-lp-font-size: var(--la-size, 32px);
+  --amll-lp-color: #fff;
+  --amll-lp-hover-bg-color: rgba(255, 255, 255, .05);
+  --lyric-line-padding-x: 0px;
+  font-family: inherit;
+  letter-spacing: .01em;
+  font-weight: 600;
+}
+.amll-in-yxm [class*="lyricMainLine"] { font-weight: 600; }
+
+/* 行宽：AMLL 内置规则写在 .amll-lyric-player.dom（权重 0,2,0）上，默认 80% 居中，
+   表现为整块歌词向右缩进 10%、长句被迫换行。这里用同权重覆盖成 100%。 */
+.amll-lyric-player.amll-in-yxm.dom,
+.amll-in-yxm.dom { --amll-lp-line-width-aspect: 1; }
+
+/* 行距跟随项目设置（原先 AMLL 固定 1.2） */
+.amll-in-yxm.dom { line-height: calc(var(--la-gap, 1.4) * 1.38); }
+
+/* 左对齐；右侧留白避免长句贴边 */
+.amll-in-yxm [class*="lyricLineWrapper"]:not([class*="isDuetWrapper"]) {
+  padding-left: 10px !important;
+  padding-right: 14px !important;
+}
+/* 主行靠左；对唱行必须保持 AMLL 原生的靠右，否则看不出这句是谁唱的 */
+.amll-in-yxm [class*="lyricSubLine"] { text-align: left !important; }
+/* 非对唱行不强制 text-align：AMLL 原生就是 flex-start + text-align:start，
+   之前这条通配选择器会连带命中对唱行的 wrapper（类名同样含 lyricLine），
+   把对唱右对齐一起压掉——已删除。需要居中时用 body.la-align-center。 */
+/* 对唱行整体右移后仍贴屏幕右沿：留白加到 wrapper 上，
+   子行（lyricLine 是 min-width:100%）才会一起内缩；
+   只加在 lyricLine 的 padding 上时，盒子本身会溢出容器，等于没留白。 */
+.amll-in-yxm [class*="isDuetWrapper"] {
+  box-sizing: border-box !important;
+  padding-right: 1em !important;
+}
+.amll-in-yxm [class*="lyricDuetLine"] { padding-right: 0 !important; }
+.amll-in-yxm [class*="lyricDuetLine"],
+.amll-in-yxm [class*="lyricDuetLine"] [class*="lyricMainLine"],
+.amll-in-yxm [class*="isDuetWrapper"] [class*="lyricMainLine"] {
+  text-align: right !important;
+  transform-origin: 100% 0 !important;
+}
+.amll-in-yxm [class*="lyricDuetLine"] [class*="lyricSubLine"],
+.amll-in-yxm [class*="isDuetWrapper"] [class*="lyricSubLine"] {
+  text-align: right !important;
+}
+
+/* 翻译行：整行静态显示，不做逐字擦除 */
+.amll-in-yxm [class*="lyricSubLine"] {
+  opacity: .46;
+  color: rgba(255, 255, 255, .92);
+  font-weight: 500;
+  letter-spacing: .01em;
+}
+.amll-in-yxm [class*="FmKaba_active"] [class*="lyricSubLine"] { opacity: .72; }
+
+/* 窄屏：避免长句顶到右边缘 */
+@media (max-width: 520px) {
+  .amll-in-yxm { --amll-lp-font-size: min(var(--la-size, 32px), 7.2vw); }
+}
+
+/* ---- 逐字擦除对比度 ----
+   AMLL 默认 --dark-mask-alpha 是 .4，在纯白字 + 深色背景上几乎看不出“唱过/没唱”的差别，
+   表现就像整行一起亮。压到 .18，未唱部分才会明显变暗，接近 Apple Music 的观感。 */
+.amll-host .FmKaba_lyricLine.FmKaba_gradientMask{--dark-mask-alpha:.18}
+.amll-host .FmKaba_lyricMainLineBright{--dark-mask-alpha:.18}
+
+/* ============================================================
+   歌词参数开关（lyric-options.js 控制）
+   ============================================================ */
+/* 翻译 / 音译 隐藏 */
+body.la-no-trans .amll-in-yxm [data-amll-role="translation"] { display: none !important; }
+body.la-no-roman .amll-in-yxm [data-amll-role="romanization"] { display: none !important; }
+
+/* 隐藏已唱过的行：整行淡出并让位（AMLL 自带的 hidePassedLines 依赖内部 passedBoundary，
+   在暂停/seek 场景不稳，这里用 DOM 标记兜底，行为一致且可预期） */
+body.la-hide-passed .amll-in-yxm [class*="lyricLineWrapper"][data-past="1"] { opacity: 0 !important; pointer-events: none; transition: opacity .4s ease; }
+
+/* 居中对齐模式：显式排除对唱 wrapper，否则对唱行会被一起居中，
+   左主右对唱的分唱感就没了（wrapper 类名含 lyricLine，容易误伤） */
+body.la-align-center .amll-in-yxm [class*="lyricLineWrapper"] { align-items: center !important; padding-left: 0 !important; padding-right: 0 !important; }
+body.la-align-center .amll-in-yxm [class*="lyricLine"]:not([class*="lyricDuetLine"]):not([class*="isDuetWrapper"]) [class*="lyricMainLine"] { text-align: center !important; }
+body.la-align-center .amll-in-yxm [class*="lyricLine"]:not([class*="isDuetWrapper"]) { transform-origin: 50% 0 !important; }
+body.la-align-center .amll-in-yxm [class*="isDuetWrapper"] { align-items: flex-end !important; padding-right: 3.2em !important; }
+
+/* AMLL 模式自带间奏三点，经典模式的呼吸点必须关掉，否则两个动画会叠在一起 */
+html[data-lyric-engine="amll"] .breath-anim { display: none !important; }
+
+/* 间奏三点：AMLL 自己是 left:0 + padding-left:1em，本项目把 --lyric-line-padding-x 置 0 后
+   三点会落在字形右边 30.5px（实测 574.8 vs 544.3）。这里按 em 补回，字号变了也跟随。 */
+.amll-in-yxm [class*="interludeDots"] { left: 15px !important; }
+
+/* 整行歌词（无字符时间）：去掉逐字遮罩，整行一起亮起 */
+.amll-in-yxm [data-flat="1"] [class*="lyricMainLineBright"] span,
+.amll-in-yxm [data-flat="1"] [class*="lyricMainLineBright"] span > span {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+/* ---- 背景和声行（TTML x-bg / isBG）----
+   AMLL 默认把它压成 .7 倍字号 + 0.4 透明度，在视频背景上几乎看不清；
+   提一点亮度，但不抢主行。 */
+.amll-in-yxm [class*="lyricBgLine"] { opacity: .58; }
+.amll-in-yxm [class*="lyricBgLine"][class*="active"] { opacity: .66; }
+
+/* ---- 背景和声（双声部小字）----
+   AMLL 把 bgWrapper 绝对定位在 top:100%，只有行距足够大时才不压到下一行；
+   本项目行高比 AMLL 默认紧，和声会和下一行的翻译叠成一团。
+   改成跟随文档流，参与行高计算。 */
+.amll-in-yxm [class*="bgWrapper"] {
+  position: relative !important;
+  top: auto !important;
+  bottom: auto !important;
+  left: 0 !important;
+  width: 100% !important;
+  transform: none !important;
+  margin-top: .1em;
+}
+
+/* 主行的 -1em/+1em 内边距在长句换行后会把内容撑出容器（实测 148px 高塞进 138px 行距），
+   与下一行叠在一起。缩到 .35em，既保留遮罩渐变所需的边缘余量，又不再溢出。 */
+.amll-in-yxm [class*="lyricMainLine"] { margin: -.2em !important; padding: .2em !important; }
+
+/* 和声行：原生 padding 是 1.2em/1em，字号只有 .7em 时仍撑出 40px 高，
+   还把文字往右推了 5~6px。和主行用同一套 .2em 内边距+负外边距，
+   左右两端才真正和主行对齐，行高也不会凭空变高。 */
+.amll-in-yxm [class*="lyricBgLine"] [class*="lyricMainLine"] {
+  margin: -.2em !important;
+  padding: .2em !important;
+}
+
+/* ===== 关键：Dim 层与 Bright 层必须同一起点 =====
+   非当前行显示的是 FmKaba_lyricMainLineDim（position:absolute 的复本层），
+   当前行显示的是 FmKaba_lyricMainLineBright（流内层）。两者字形左边缘差 12px，
+   视觉上就是"灰字比白字整体左移一截、只有当前行不齐"。
+   把 Dim 层的负 margin 抹平，让它和 Bright 层落在同一条基线上。 */
+.amll-in-yxm [class*="lyricMainLineDim"] { margin: 0 !important; }
+
+/* ============================================================
+   动效修正（v17）
+   ============================================================ */
+/* 1) 当前行未唱部分太暗：--dark-mask-alpha 原来 0.18，句子后半截几乎看不见。
+      Apple Music 这段大约 35%~45% 亮度，取 0.36。 */
+.amll-host .FmKaba_lyricLine.FmKaba_gradientMask { --dark-mask-alpha: .44; }
+.amll-host .FmKaba_lyricMainLineBright { --dark-mask-alpha: .44; }
+
+
+/* 2) 行距过松：wrapper 上下各 .4em（32px 字号下 25.6px）纯透明 padding，
+      文字 32px 却要占 70px 一行，六行歌词能铺满整屏。
+      压到 .18em，行高回到 56px 左右，接近 Apple Music 的密度。 */
+.amll-in-yxm [class*="lyricLineWrapper"] { padding-top: .06em !important; padding-bottom: .06em !important; }
+
+/* 2) 非当前行（Dim 层）固定 0.2，一屏灰字糊在一起。
+      抬到 0.34；当前行带 FmKaba_active，排除掉，仍保持 dim=0。 */
+.amll-in-yxm .FmKaba_lyricLine:not(.FmKaba_active) .FmKaba_lyricMainLineDim { opacity: .34; }
+
+/* 4) 空 subLine（没有翻译/音译的行）仍然参与 flex gap，凭空多出 10px 行高，
+      有翻译的行又没有——两首歌混着看就是行距忽大忽小。直接不显示空的。 */
+.amll-in-yxm [class*="lyricSubLine"]:empty { display: none !important; }
+
+/* 5) 翻译行和主行之间只有 .3em（9.6px），英文两行主行下面几乎贴死。 */
+.amll-in-yxm [class*="lyricLineWrapper"] { gap: .02em !important; }
+/* 有翻译的行会多出一条副行；副行行高收紧，主行下沿到下一行的间距才和纯主行一致 */
+.amll-in-yxm [class*="lyricSubLine"] { line-height: 1.12 !important; margin-top: -.18em; }
+
+
+/* 6) 翻译行 0.46 偏暗，iPad 上几乎看不到；抬到 0.56。 */
+.amll-in-yxm [class*="lyricSubLine"] { opacity: .62; }
+
+/* 7) 当前行放大 1.03 是向右长的（origin:0），句子贴满行宽时最后半个字会被
+      line 的 contain:paint 裁掉。给行留一点右内边距当缓冲。 */
+.amll-in-yxm .FmKaba_lyricLine { padding-right: .12em; }
+
+/* 拖动进度条时，把「隐藏已唱过的行」临时解除，方便定位 */
+body.la-hide-passed.la-scrubbing .amll-in-yxm [class*="lyricLineWrapper"][data-past="1"] { opacity: 1 !important; }
+
+
+/* ============================================================
+   间奏点对齐（v18）
+   原生 .FmKaba_interludeDots 固定 left:0。当前行若是右对齐的对唱行，
+   点会跑到屏幕最左，跟右边那句歌词完全对不上。
+   ============================================================ */
+.amll-in-yxm [class*="isDuetWrapper"] [class*="interludeDots"],
+.amll-in-yxm [class*="lyricDuetLine"] [class*="interludeDots"] {
+  left: auto !important; right: 0 !important;
+  transform-origin: 100% 50% !important;
+}
+/* 普通行保持贴左，但和主行文字同一起点（主行有 .35em 内边距） */
+.amll-in-yxm [class*="lyricLineWrapper"]:not([class*="isDuetWrapper"]) [class*="interludeDots"] {
+  left: 10px !important;
+}
+
+
+/* ============================================================
+   逐字延迟（v18）
+   1) 主行自带 transition: opacity .3s .1s —— 换行后白字要等 100ms 才开始浮现，
+      看起来就是"字比声音慢半拍"。去掉延迟并缩短时长。
+   2) Bright/Dim 两层默认 .45s ease-out 交叉淡入，前 200ms 白字只有半亮，
+      逐字擦除的推进被"糊"住。压到 .16s。
+   ============================================================ */
+.amll-in-yxm .FmKaba_lyricMainLine { transition: opacity .12s ease !important; }
+.amll-in-yxm .FmKaba_lyricMainLineBright,
+.amll-in-yxm .FmKaba_lyricMainLineDim { transition: opacity .16s ease-out !important; }
+
+
+/* ============================================================
+   和声行（ttm:role="x-bg"）v19
+   - 原生 .4 透明度 + 小字号，在深色底上几乎看不见；
+   - 行高按 1.5 参与排版，一行和声会把节距从 48px 顶到 83px，
+     所以"有小歌词的行"跟下一行之间总是空一大截。
+   ============================================================ */
+.amll-in-yxm [class*="lyricBgLine"] {
+  opacity: .72 !important;
+  line-height: 1.12 !important;
+  margin-top: -.34em !important;
+  margin-bottom: -.1em !important;
+}
+
+/* ============================================================
+   和声行占位修正（v20）
+   上面的规则把 bgWrapper 强行改成 position:relative，于是"隐藏态"的和声
+   依然占高度：带和声的行比纯主行高出 28px，看起来就是这一行后面空一大截。
+   只在和声真正激活（FmKaba_bgWrapperActive）时参与排版，其余保持绝对定位。
+   ============================================================ */
+.amll-in-yxm [class*="bgWrapper"][class*="Hidden"] {
+  position: absolute !important;
+  top: 100% !important;
+  left: var(--lyric-line-padding-x) !important;
+  margin-top: 0 !important;
+  height: 0 !important;
+  overflow: visible;
+}
+
+/* ============================================================
+   和声逐字时间轴（v21）
+   AMLL 的逐字遮罩走 Web Animations，和声行被按整行时长归一化，
+   等主行唱完才擦。这里用 !important 声明盖掉动画（作者样式 !important
+   的优先级高于动画层），改为读取 --amll-player-time 的纯 CSS 时间轴，
+   每个字的起止由 JS 写进 --bg-st / --bg-rate / --bg-f / --bg-lo。
+   ============================================================ */
+.amll-in-yxm [class*="lyricBgLine"] .FmKaba_lyricMainLine span[data-bgfix] {
+  mask-position: clamp(var(--bg-lo, 0px), calc(var(--bg-f, 0px) + (var(--amll-player-time, 0) - var(--bg-st, 0)) * var(--bg-rate, 0px)), 0px) 0px !important;
+  -webkit-mask-position: clamp(var(--bg-lo, 0px), calc(var(--bg-f, 0px) + (var(--amll-player-time, 0) - var(--bg-st, 0)) * var(--bg-rate, 0px)), 0px) 0px !important;
+}
