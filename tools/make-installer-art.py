@@ -26,35 +26,33 @@ def lerp(a, b, t):
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
 
-def icon_block(size, radius_ratio=0.30):
-    """渐变圆角方块 + 白色八分音符。"""
-    s = size * 4
-    lay = Image.new("RGB", (s, s), (0, 0, 0))
-    px = lay.load()
-    for y in range(s):
-        for x in range(s):
-            px[x, y] = lerp((124, 92, 255), (224, 92, 200), min(1, max(0, x / s * 0.55 + y / s * 0.45)))
-    mask = Image.new("L", (s, s), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * radius_ratio), fill=255)
-    out = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    out.paste(lay, (0, 0), mask)
+ICON_SRC = os.path.join(ROOT, "src-tauri", "icons", "icon.png")
+
+
+def icon_block(size, halo=False):
+    """把应用图标缩到目标尺寸。halo=True 时垫一圈极淡的环，用在深色底上。"""
+    src = Image.open(ICON_SRC).convert("RGBA").resize((size, size), Image.LANCZOS)
+    if not halo:
+        return src
+    pad = max(2, size // 18)
+    out = Image.new("RGBA", (size + pad * 2, size + pad * 2), (0, 0, 0, 0))
     d = ImageDraw.Draw(out)
-    u = s / 100.0
-    d.ellipse([26 * u, 66 * u, 50 * u, 86 * u], fill=(255, 255, 255, 255))
-    d.polygon([(46 * u, 74 * u), (46 * u, 26 * u), (74 * u, 20 * u), (74 * u, 34 * u),
-               (52 * u, 39 * u), (52 * u, 74 * u)], fill=(255, 255, 255, 255))
-    return out.resize((size, size), Image.LANCZOS)
+    d.rounded_rectangle([0, 0, size + pad * 2 - 1, size + pad * 2 - 1],
+                        radius=int(size * 0.227) + pad, fill=(255, 255, 255, 14))
+    out.paste(src, (pad, pad), src)
+    return out
 
 
 def dark_panel(draw, w, h, s):
     """左上角带冷光的深色底。"""
     for y in range(h * s):
         t = y / (h * s)
-        c = lerp((23, 17, 31), (8, 8, 12), t)
+        c = lerp((32, 30, 41), (11, 11, 15), t)
         for x in range(w * s):
             gx, gy = x / (w * s), y / (h * s)
-            glow = max(0, 1 - ((gx - 0.18) ** 2 + (gy - 0.10) ** 2) ** 0.5 / 0.8)
-            b = int(26 * glow * glow)
+            # 光打在图标后面，别让深色图标糊进深色底
+            glow = max(0, 1 - ((gx - 0.5) ** 2 + (gy - 0.40) ** 2) ** 0.5 / 0.85)
+            b = int(34 * glow * glow)
             draw.point((x, y), (min(255, c[0] + b), min(255, c[1] + b), min(255, c[2] + int(b * 1.35))))
 
 
@@ -74,15 +72,14 @@ def make_sidebar():
     img = Image.new("RGB", (w * s, h * s), (10, 10, 14))
     dark_panel(ImageDraw.Draw(img), w, h, s)
     d = ImageDraw.Draw(img)
-    blk = icon_block(46 * s, 0.28)
-    img.paste(blk, (int((w / 2 - 23) * s), 104 * s), blk)
+    blk = icon_block(46 * s, halo=True)
+    img.paste(blk, (int((w / 2 - 23) * s) - 2 * s, 104 * s - 2 * s), blk)
     d.text((w / 2 * s, 174 * s), "Milayer", font=ImageFont.truetype(BOLD, 21 * s),
            fill=(255, 255, 255), anchor="mm")
     d.text((w / 2 * s, 194 * s), "本地 + 网易云 双音源",
            font=ImageFont.truetype(REG, 9 * s), fill=(150, 146, 162), anchor="mm")
-    for i in range(34 * s):
-        d.line([(int((w / 2 - 17) * s) + i, 268 * s), (int((w / 2 - 17) * s) + i, 269 * s)],
-               fill=lerp((124, 92, 255), (224, 92, 200), i / (34 * s)))
+    d.line([(int((w / 2 - 17) * s), 268 * s), (int((w / 2 + 17) * s), 268 * s)],
+           fill=(255, 255, 255, 34), width=max(1, s))
     d.text((w / 2 * s, 280 * s), VERSION, font=ImageFont.truetype(REG, 7 * s),
            fill=(92, 90, 102), anchor="mm")
     img.resize((w, h), Image.LANCZOS).save(os.path.join(OUT, "sidebar.bmp"))
@@ -93,15 +90,14 @@ def make_welcome():
     img = Image.new("RGB", (w * s, h * s), (255, 255, 255))
     d = ImageDraw.Draw(img)
     dark_panel(d, 164, 314, s)
-    blk = icon_block(46 * s)
-    img.paste(blk, (int((164 / 2 - 23) * s), 104 * s), blk)
+    blk = icon_block(46 * s, halo=True)
+    img.paste(blk, (int((164 / 2 - 23) * s) - 2 * s, 104 * s - 2 * s), blk)
     d.text((82 * s, 174 * s), "Milayer", font=ImageFont.truetype(BOLD, 21 * s),
            fill=(255, 255, 255), anchor="mm")
     d.text((82 * s, 192 * s), "本地 + 网易云 双音源",
            font=ImageFont.truetype(REG, 8 * s), fill=(150, 146, 162), anchor="mm")
-    for i in range(34 * s):
-        d.line([(int((82 - 17) * s) + i, 268 * s), (int((82 - 17) * s) + i, 269 * s)],
-               fill=lerp((124, 92, 255), (224, 92, 200), i / (34 * s)))
+    d.line([(int((82 - 17) * s), 268 * s), (int((82 + 17) * s), 268 * s)],
+           fill=(255, 255, 255, 34), width=max(1, s))
     d.text((82 * s, 280 * s), VERSION, font=ImageFont.truetype(REG, 7 * s),
            fill=(92, 90, 102), anchor="mm")
 
