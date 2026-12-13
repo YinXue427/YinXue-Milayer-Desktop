@@ -4,7 +4,8 @@ Milayer 的桌面 / 平板客户端：**Tauri 2 外壳 + 内置 Rust 后端 + �
 双击即用，不需要另起 Node、不需要浏览器、不需要公网。
 
 [主仓库（前端与 Web 版）](https://github.com/YinXue427/YinXue-Milayer) ·
-[后端接口](https://api.replow.org)
+[后端接口](https://api.replow.org) ·
+**[下载最新版](https://github.com/YinXue427/YinXue-Milayer-Desktop/releases/latest)**
 
 ![platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20Android-4a7dff)
 ![tauri](https://img.shields.io/badge/Tauri-2.x-24c8db)
@@ -15,6 +16,18 @@ Milayer 的桌面 / 平板客户端：**Tauri 2 外壳 + 内置 Rust 后端 + �
 窗口没有系统标题栏，右上角那三颗是前端自绘的：静置只是一枚淡符号，鼠标扫过去才长成红黄绿灯。
 
 ---
+
+## 下载
+
+[**v2.79.0**](https://github.com/YinXue427/YinXue-Milayer-Desktop/releases/latest) — Windows x64
+
+| 文件 | 大小 | 说明 |
+|---|---|---|
+| `Milayer_2.79.0_x64-setup.exe` | 2.4 MB | 安装包，装到当前用户，不需要管理员权限 |
+| `Milayer-2.79.0-portable.exe` | 5.5 MB | 免安装，双击直接跑 |
+
+需要 Windows 10 / 11 x64 和 WebView2 Runtime（Win11 自带，较新的 Win10 也已预装）。
+Linux 的 `.deb` / `.AppImage` 和 Android 的 `.apk` 见[构建](#构建)，从源码出。
 
 ## 它是什么
 
