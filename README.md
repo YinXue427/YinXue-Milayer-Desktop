@@ -157,6 +157,37 @@ npm run android      # = tauri android build --apk --target aarch64
 托盘菜单窗口是**预创建并隐藏**的（`visible(false)` + `closable(false)` + `skip_taskbar` + `always_on_top`），
 用的时候只 `show()` + `set_position()`，不重复建窗口；`WindowEvent::Focused(false)` 时自动 hide。
 
+## 安装器外观
+
+`tauri.conf.json` 的 `bundle.windows.nsis` 现在挂了四样东西，安装程序不再是那个灰扑扑的默认向导：
+
+| 配置 | 文件 | 作用 |
+| --- | --- | --- |
+| `template` | `nsis/installer.nsi` | 抄的 Tauri 2.13 模板，只改了欢迎页和完成页文案 |
+| `installerHooks` | `nsis/hooks.nsh` | 把 `welcome.bmp` 的绝对路径传进模板 |
+| `headerImage` | `nsis/header.bmp` | 150×57，目录页、进度页顶部的白底横幅 |
+| `sidebarImage` | `nsis/sidebar.bmp` | 164×314，完成页左侧那块深色标识 |
+
+欢迎页不用 MUI 的标准页了，改成一张 498×314 的整页图——左边 164 px 深色标识区，右边标题、副标题、
+界面截图和「约 28 MB · 只装给当前用户」那行小字。用 `nsDialogs` 把图铺满页面区，底部「取消 / 下一步」
+还是 MUI 给的系统按钮，所以手感跟普通安装器一致。
+
+图都是脚本画的，改文案或版本号之后重跑一次：
+
+```bash
+python3 tools/make-installer-art.py
+```
+
+两个坑：
+
+1. **`File` 的源路径不能写 `${__FILEDIR__}`**。Tauri 会把模板渲染到 `target/release/nsis/x64/installer.nsi`
+   再编译，那时候 `__FILEDIR__` 指的是 target 目录，`welcome.bmp` 根本不在那儿，编译会报找不到文件。
+   所以绕一层：`installerHooks` 指向的 `hooks.nsh` 是被**原地** `!include` 的，它里面的 `${__FILEDIR__}`
+   才是 `src-tauri/nsis/`，在那里 `!define WELCOME_IMAGE`，模板再 `File "${WELCOME_IMAGE}"`。
+2. **页面区按 96 DPI 算 498×314 px**。系统缩放 125% 时页面会大一圈，图只占左上部分，右下留白。
+   要跟缩放得在 `WelcomePageCreate` 里 `GetClientRect` 拿真实像素再 `SetWindowPos` 重排，目前没做——
+   白底图配白页面，留白不仔细看也看不出来。
+
 ## 四个必须记住的补丁
 
 `ui/` 从主仓库同步，每次覆盖后必须重做这几处，否则桌面版会去请求公网地址、或者窗口键消失：

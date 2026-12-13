@@ -134,6 +134,26 @@ function crossfadeBg(url) {
   }, 400);
 }
 
+/* 封面亮度自适应：白底封面（如《光年之外》）模糊铺满后会把整页冲成灰雾，
+   按封面平均亮度把 --bg-bright 压到 0.48~1，保证前景文字对比度。 */
+function applyCoverBrightness(url) {
+  if (!url) return;
+  var img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = function () {
+    try {
+      var c = document.createElement('canvas'); c.width = 24; c.height = 24;
+      var x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
+      var d = x.getImageData(0, 0, 24, 24).data, s = 0;
+      for (var i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+      var lum = s / (576 * 255);
+      var b = Math.max(0.48, Math.min(1, 1.08 - lum * 0.8));
+      document.documentElement.style.setProperty('--bg-bright', b.toFixed(2));
+    } catch (e) { /* canvas 被污染时保持默认亮度 */ }
+  };
+  img.src = url;
+}
+
 function updateGlobalBg(coverUrl) {
   const fluidCanvas = $('fluidBg');
   
@@ -154,7 +174,7 @@ function updateGlobalBg(coverUrl) {
 
   let finalUrl = 'none', isRandom = false;
   // 封面模式：还没有歌时先用随机图垫底，有封面后自动换成封面
-  if (bgMode === 'cover') { if (coverUrl) finalUrl = `url("${coverUrl}")`; else { finalUrl = `url("${getRandomBgUrl()}")`; isRandom = true; } }
+  if (bgMode === 'cover') { if (coverUrl) { finalUrl = `url("${coverUrl}")`; applyCoverBrightness(coverUrl); } else { finalUrl = `url("${getRandomBgUrl()}")`; isRandom = true; } }
   else if (bgMode === 'random') { finalUrl = `url("${getRandomBgUrl()}")`; isRandom = true; }
   else if (bgMode === 'custom' && customBgUrl) finalUrl = `url("${customBgUrl}")`;
   // 随机图通常比专辑封面亮，压一档亮度，保证前景文字对比度
