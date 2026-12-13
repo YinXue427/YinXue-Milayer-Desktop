@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Milayer promo — Windows 10 style</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1920px;height:1080px;overflow:hidden;background:#fff}
+  body{font-family:"Noto Sans CJK SC","Noto Sans",sans-serif;color:#16161a;
+       -webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+
+  #stage{position:relative;width:1920px;height:1080px;overflow:hidden;
+      background:linear-gradient(180deg,#ffffff 0%,#fbfbfc 55%,#f4f5f7 100%)}
+  #beam{position:absolute;right:-140px;top:-180px;width:900px;height:900px;pointer-events:none;
+      transform:rotate(-22deg);transform-origin:100% 0;
+      background:
+        linear-gradient(90deg,rgba(0,120,212,0) 6%,rgba(0,120,212,.028) 22%,rgba(0,120,212,0) 38%,
+                      rgba(0,120,212,0) 50%,rgba(0,120,212,.035) 64%,rgba(0,120,212,0) 80%);
+      filter:blur(14px)}
+
+  #tint{position:absolute;inset:0;pointer-events:none;
+      background:
+        radial-gradient(1100px 760px at 88% 6%, rgba(0,120,212,.055), transparent 68%),
+        radial-gradient(900px 700px at 6% 96%, rgba(124,92,255,.045), transparent 70%)}
+
+  .abs{position:absolute;will-change:transform,opacity}
+
+  /* ============ S1 开场 ============ */
+  #s1{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #tileBox{width:160px;height:160px;position:relative;
+      background:#0078d4;border-radius:3px;
+      box-shadow:0 26px 60px rgba(0,120,212,.28),0 6px 16px rgba(0,0,0,.10);
+      display:flex;align-items:center;justify-content:center;overflow:hidden}
+  #tileBox svg{width:100%;height:100%}
+  #s1line{position:absolute;left:50%;width:2px;background:#0078d4;transform:translateX(-50%)}
+  #s1txt{margin-top:44px;font-size:44px;font-weight:300;letter-spacing:.02em;color:#16161a}
+  #s1sub{margin-top:14px;font-size:14px;letter-spacing:.34em;color:#8b8b93;text-transform:uppercase}
+
+  /* ============ S2 主张 ============ */
+  #s2{left:150px;top:296px}
+  .mask{overflow:hidden;display:block}
+  .mask > i{display:block;font-style:normal;will-change:transform}
+  #s2l1,#s2l2{font-size:104px;font-weight:300;line-height:1.16;letter-spacing:-.035em}
+  #s2l2 b{font-weight:300;color:#0078d4}
+  #s2idx{position:absolute;left:-62px;top:-86px;font-size:13px;letter-spacing:.28em;color:#b5b5bd}
+  #s2line{height:2px;background:#0078d4;width:0;margin-top:40px;transform-origin:left}
+  #s2sub{margin-top:30px;font-size:26px;font-weight:300;color:#5f5f68;letter-spacing:.01em}
+  #s2rule{position:absolute;left:-58px;top:8px;width:3px;background:#0078d4;transform-origin:top}
+
+  /* ============ S3 主视觉 ============ */
+  #s3{inset:0}
+  #desk{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+      width:1440px;height:130px;margin-top:392px;border-radius:50%;
+      background:radial-gradient(50% 50% at 50% 50%,rgba(18,28,48,.16),rgba(18,28,48,.05) 55%,transparent 72%);
+      filter:blur(26px)}
+  #winWrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+      perspective:1400px;perspective-origin:50% 40%}
+  #win{width:1200px;height:621px;border-radius:8px;overflow:hidden;background:#0c0c10;
+      box-shadow:0 60px 120px -30px rgba(12,20,40,.34),0 20px 40px -18px rgba(12,20,40,.22),
+                 0 0 0 1px rgba(0,0,0,.10),0 0 0 8px #fff}
+  #win img{width:100%;height:100%;object-fit:cover;display:block}
+  #win .sweep{position:absolute;inset:0;pointer-events:none;
+      background:linear-gradient(105deg,transparent 44%,rgba(255,255,255,.09) 50%,transparent 56%);
+      transform:translateX(-100%)}
+  #s3cap{position:absolute;right:150px;bottom:118px;text-align:right}
+  #s3cap .k{font-size:13px;letter-spacing:.3em;color:#9a9aa2;text-transform:uppercase}
+  #s3cap .v{margin-top:10px;font-size:21px;font-weight:300;color:#3a3a42}
+
+  /* ============ S4 磁贴 ============ */
+  #s4{inset:0}
+  #s4head{position:absolute;left:150px;top:196px}
+  #s4head .k{font-size:13px;letter-spacing:.32em;color:#9a9aa2}
+  #s4head h2{margin-top:20px;font-size:58px;font-weight:300;letter-spacing:-.02em}
+  #tiles{position:absolute;left:150px;top:404px;display:flex;gap:34px}
+  .tile{width:252px}
+  .tile .box{width:252px;height:252px;border-radius:3px;display:flex;align-items:center;
+      justify-content:center;box-shadow:0 18px 44px -14px rgba(10,20,40,.28)}
+  .tile .box svg{width:76px;height:76px;color:#fff}
+  .tile .lb{margin-top:20px;font-size:17px;font-weight:500;letter-spacing:.02em;color:#26262c}
+  .tile .sb{margin-top:8px;font-size:13px;color:#8b8b93}
+
+  #s4meta{position:absolute;right:150px;bottom:168px;text-align:right;color:#b5b5bd}
+  #s4meta > div:first-child{font-size:62px;font-weight:300;color:#cdd0d8;letter-spacing:-.02em}
+  #s4meta .t{margin-top:4px;font-size:12px;letter-spacing:.3em;color:#a7a9b2}
+
+  /* ============ S5 歌词 ============ */
+  #s5{inset:0}
+  #shot5{position:absolute;left:92px;top:220px;width:1060px;border-radius:8px;overflow:hidden;
+      box-shadow:0 46px 100px -34px rgba(10,20,40,.36),0 0 0 1px rgba(0,0,0,.09)}
+  #shot5 img{width:100%;display:block}
+  #s5txt{position:absolute;left:1216px;top:244px;width:600px}
+  #s5txt .k{font-size:13px;letter-spacing:.3em;color:#9a9aa2}
+  #s5txt h2{margin-top:18px;font-size:54px;font-weight:300;line-height:1.22;letter-spacing:-.02em}
+  #s5txt p{margin-top:26px;font-size:18px;font-weight:300;line-height:1.7;color:#5f5f68}
+  #kara{margin-top:40px;font-size:25px;font-weight:500;line-height:1.9;color:#c9c9d1}
+  #kara span{color:#c9c9d1}
+  #kara .lit{color:#16161a}
+
+  /* ============ S6 全屏 ============ */
+  #s6{inset:0}
+  #fsReveal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+      width:1500px;height:776px;border-radius:6px;overflow:hidden;
+      box-shadow:0 60px 130px -40px rgba(10,20,40,.42),0 0 0 1px rgba(0,0,0,.10)}
+  #fsReveal img{width:100%;height:100%;object-fit:cover;display:block}
+  #s6head{position:absolute;left:210px;top:112px}
+  #s6head .k{font-size:13px;letter-spacing:.3em;color:#9a9aa2}
+  #s6head h2{margin-top:14px;font-size:44px;font-weight:300;letter-spacing:-.02em}
+
+  /* ============ S7 结尾 ============ */
+  #s7{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #endIcon{width:104px;height:104px;border-radius:24px;overflow:hidden;
+      box-shadow:0 20px 50px -16px rgba(10,20,40,.34)}
+  #endIcon img{width:100%;height:100%;display:block}
+  #endName{margin-top:36px;font-size:72px;font-weight:300;letter-spacing:-.03em}
+  #endPill{margin-top:38px;height:62px;padding:0 40px;border-radius:4px;background:#0078d4;
+      color:#fff;display:flex;align-items:center;font-size:20px;letter-spacing:.02em;
+      box-shadow:0 14px 30px -10px rgba(0,120,212,.5)}
+  #endVer{margin-top:12px;font-size:12px;letter-spacing:.22em;color:#b5b5bd}
+  #endPlat{margin-top:26px;font-size:13px;letter-spacing:.32em;color:#8b8b93}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- ================= S1 ================= -->
+  <div id="s1" class="abs">
+    <div id="s1line"></div>
+    <div id="tileBox">
+      <svg viewBox="0 0 160 160">
+        <rect class="tb" x="34" y="66" width="16" height="30" rx="8" fill="#fff" opacity=".72"/>
+        <rect class="tb" x="72" y="44" width="16" height="74" rx="8" fill="#fff"/>
+        <rect class="tb" x="110" y="56" width="16" height="50" rx="8" fill="#fff" opacity=".9"/>
+      </svg>
+    </div>
+    <div id="s1txt">Milayer</div>
+    <div id="s1sub">Music Player</div>
+  </div>
+
+  <!-- ================= S2 ================= -->
+  <div id="s2" class="abs">
+    <div id="s2rule"></div>
+    <div id="s2idx">01</div>
+    <div class="mask"><i id="s2l1">音乐是灵魂的</i></div>
+    <div class="mask"><i id="s2l2"><b>避风港。</b></i></div>
+    <div id="s2sub">网易云的曲库 &nbsp;·&nbsp; Apple Music 式的逐字歌词</div>
+    <div id="s2line"></div>
+  </div>
+
+  <!-- ================= S3 ================= -->
+  <div id="s3" class="abs">
+    <div id="desk"></div>
+    <div id="winWrap">
+      <div id="win">
+        <img id="winImg" src="../../screenshots/desktop-home.jpg">
+        <div class="sweep" id="sweep3"></div>
+      </div>
+    </div>
+    <div id="s3cap">
+      <div class="k">Frameless Window</div>
+      <div class="v">1360 × 860 · 22px 圆角 · 无边框</div>
+    </div>
+  </div>
+
+  <!-- ================= S4 ================= -->
+  <div id="s4" class="abs">
+    <div id="s4head">
+      <div class="k">WHY MILAYER</div>
+      <h2>四个理由</h2>
+    </div>
+    <div id="tiles">
+      <div class="tile" data-i="0">
+        <div class="box" style="background:#0078d4">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 13h1M8 17V8M12 20V4M16 17V8M20 13h1"/>
+          </svg>
+        </div>
+        <div class="lb">逐字歌词</div>
+        <div class="sb">TTML / AMLL</div>
+      </div>
+      <div class="tile" data-i="1">
+        <div class="box" style="background:#7c5cff">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>
+          </svg>
+        </div>
+        <div class="lb">托盘常驻</div>
+        <div class="sb">右键小窗控件</div>
+      </div>
+      <div class="tile" data-i="2">
+        <div class="box" style="background:#ff5c8a">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <rect x="2" y="7" width="14" height="11" rx="1.5"/>
+            <rect x="16.6" y="10" width="5" height="2.2" rx="1"/>
+            <circle cx="6.6" cy="11.4" r="1.1" fill="currentColor" stroke="none"/>
+            <path d="M5.4 15h4"/>
+          </svg>
+        </div>
+        <div class="lb">遥控器模式</div>
+        <div class="sb">方向键 · OK · 返回</div>
+      </div>
+      <div class="tile" data-i="3">
+        <div class="box" style="background:#12b5a5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 6h9l3 3h4v9H4z"/><path d="M4 6v12"/>
+          </svg>
+        </div>
+        <div class="lb">本地文件</div>
+        <div class="sb">拖进来就能放</div>
+      </div>
+    </div>
+    <div id="s4meta">
+      <div>04</div>
+      <div class="t">TILES</div>
+    </div>
+  </div>
+
+  <!-- ================= S5 ================= -->
+  <div id="s5" class="abs">
+    <div id="shot5"><img src="../../screenshots/desktop-player.jpg"></div>
+    <div id="s5txt">
+      <div class="k">LYRICS ENGINE</div>
+      <h2>歌词<br>跟着每个字走</h2>
+      <p>解析 Apple Music 的 TTML：逐字高亮、和声分色、对唱双行。</p>
+      <div id="kara"></div>
+    </div>
+  </div>
+
+  <!-- ================= S6 ================= -->
+  <div id="s6" class="abs">
+    <div id="s6head">
+      <div class="k">FULLSCREEN</div>
+      <h2>全屏，只剩封面和歌词</h2>
+    </div>
+    <div id="fsReveal"><img src="../../screenshots/desktop-fullscreen.jpg"></div>
+  </div>
+
+  <!-- ================= S7 ================= -->
+  <div id="s7" class="abs">
+    <div id="endIcon"><img src="../../src-tauri/icons/icon.png"></div>
+    <div id="endName">Milayer</div>
+    <div id="endPill">milayer.kesug.com</div>
+    <div id="endPlat">WINDOWS · LINUX · ANDROID</div>
+    <div id="endVer">v2.79.0</div>
+  </div>
+
+  <div id="beam"></div>
+  <div id="tint"></div>
+</div>
+
+<script>
+const DUR = 30;
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const clamp = v => Math.min(1, Math.max(0, v));
+const seg = (t,a,b) => clamp((t-a)/(b-a));
+
+// Fluent 曲线：快出慢收
+const eStd   = p => p<0?0:p>1?1:1-Math.pow(1-p,3.2);
+const eFluent= p => { // cubic-bezier(.1,.9,.2,1) 近似
+  if(p<=0)return 0; if(p>=1)return 1;
+  const u=1-p;
+  return 1 - Math.pow(u,3) * (0.55 + 0.45*u);
+};
+const eIn   = p => p*p*p;
+const eOut  = p => 1-Math.pow(1-p,3);
+const eInOut= p => p<.5 ? 4*p*p*p : 1-Math.pow(-2*p+2,3)/2;
+const eOver = p => { const c=1.70158; return 1 + (c+1)*Math.pow(p-1,3) + c*Math.pow(p-1,2); };
+const mix = (a,b,p) => a+(b-a)*p;
+
+/* 场次统一进出：返回 [opacity, translateY] */
+function scene(t, inA, inDur, outA, outDur) {
+  const i = eFluent(seg(t, inA, inA+inDur));
+  const o = outA ? eInOut(seg(t, outA, outA+outDur)) : 0;
+  return [i*(1-o), mix(46,0,i) + o*26];
+}
+
+// 逐字歌词内容
+const karaText = '爱像是一场小雨淅沥沥淅沥沥';
+const kara = $('#kara');
+karaText.split('').forEach(c => {
+  const s = document.createElement('span');
+  s.textContent = c;
+  kara.appendChild(s);
+});
+
+const tileBars = $$('#tileBox .tb').map(el => ({
+  el, y0: +el.getAttribute('y'), h0: +el.getAttribute('height')
+}));
+const tiles = $$('.tile');
+
+function render(t) {
+  /* 硬切：每幕在自己的时间窗内完整存在，切点上一幕立即消失──────────
+     白底同色，切点看起来就是一次干净的分镜，没有叠化残影。            */
+  const cue = (el, on, y0, y1) => {
+    el.style.opacity = on ? 1 : 0;
+    el.style.transform = `translateY(${on ? y1 : y0}px)`;
+  };
+  const enter = (el, t, a, d, from) => {
+    const p = eFluent(seg(t, a, a + d));
+    el.style.opacity = p.toFixed(3);
+    el.style.transform = `translateY(${mix(from, 0, p).toFixed(1)}px)`;
+  };
+
+  /* ---------- S1 0.00 - 2.35 ---------- */
+  {
+    const on = t < 2.35;
+    $('#s1').style.opacity = on ? 1 : 0;
+
+    const grow = eOut(seg(t, 0.05, 0.75));
+    const widen = eFluent(seg(t, 0.62, 1.22));
+    const lineH = 160 * grow;
+    const l = $('#s1line');
+    l.style.height = lineH.toFixed(1) + 'px';
+    l.style.top = (540 - lineH/2).toFixed(1) + 'px';
+    l.style.opacity = (1 - seg(t, 0.8, 1.1)).toFixed(3);
+
+    const box = $('#tileBox');
+    box.style.transform = `scale(${mix(0.012,1,widen).toFixed(4)},1)`;
+    box.style.opacity = seg(t, 0.62, 0.78).toFixed(3);
+
+    tileBars.forEach((b, i) => {
+      const p = eOut(seg(t, 0.95 + i*0.09, 1.5 + i*0.09));
+      const hh = b.h0 * p;
+      b.el.setAttribute('height', hh.toFixed(1));
+      b.el.setAttribute('y', (b.y0 + b.h0 - hh).toFixed(1));
+    });
+
+    enter($('#s1txt'), t, 1.05, 0.7, 18);
+    enter($('#s1sub'), t, 1.35, 0.65, 14);
+  }
+
+  /* ---------- S2 2.35 - 6.55 ---------- */
+  {
+    const on = t >= 2.35 && t < 6.55;
+    $('#s2').style.opacity = on ? 1 : 0;
+
+    const m1 = eFluent(seg(t, 2.35, 2.85));
+    const m2 = eFluent(seg(t, 2.5, 3.02));
+    $('#s2l1').style.transform = `translateY(${mix(112,0,m1).toFixed(1)}%)`;
+    $('#s2l2').style.transform = `translateY(${mix(112,0,m2).toFixed(1)}%)`;
+
+    enter($('#s2sub'), t, 2.95, 0.6, 14);
+    $('#s2line').style.width = (520*eInOut(seg(t, 3.15, 3.9))).toFixed(0) + 'px';
+    $('#s2rule').style.height = (152*eInOut(seg(t, 2.75, 3.7))).toFixed(1) + 'px';
+    $('#s2idx').style.opacity = eFluent(seg(t, 2.4, 2.85)).toFixed(3);
+  }
+
+  /* ---------- S3 6.55 - 10.95 ---------- */
+  {
+    const on = t >= 6.55 && t < 10.95;
+    $('#s3').style.opacity = on ? 1 : 0;
+
+    const st = eFluent(seg(t, 6.55, 7.7));
+    $('#winWrap').style.transform =
+      `translate(-50%,-50%) translateY(${mix(44,0,st).toFixed(1)}px)`;
+    $('#win').style.transform = `rotateX(${mix(9,0,st).toFixed(2)}deg) scale(${mix(0.94,1,st).toFixed(3)})`;
+    $('#win').style.opacity = eOut(seg(t, 6.55, 6.95)).toFixed(3);
+
+    $('#sweep3').style.transform = `translateX(${mix(-100,100,eInOut(seg(t, 8.2, 10.0))).toFixed(1)}%)`;
+    $('#winImg').style.transform = `scale(${(1 + 0.022*eInOut(seg(t, 7.0, 10.6))).toFixed(4)})`;
+
+    enter($('#s3cap'), t, 7.3, 0.6, 16);
+  }
+
+  /* ---------- S4 10.95 - 16.05 ---------- */
+  {
+    const on = t >= 10.95 && t < 16.05;
+    $('#s4').style.opacity = on ? 1 : 0;
+
+    enter($('#s4head'), t, 10.95, 0.6, 24);
+
+    tiles.forEach((el, i) => {
+      const p = seg(t, 11.35 + i*0.22, 12.05 + i*0.22);
+      const sc = eOver(p);
+      el.style.opacity = eOut(clamp(p*1.6)).toFixed(3);
+      el.style.transform = `translateY(${mix(54,0,sc).toFixed(1)}px) scale(${mix(0.86,1,sc).toFixed(3)})`;
+    });
+
+    enter($('#s4meta'), t, 12.4, 0.7, 18);
+  }
+
+  /* ---------- S5 16.05 - 20.85 ---------- */
+  {
+    const on = t >= 16.05 && t < 20.85;
+    $('#s5').style.opacity = on ? 1 : 0;
+
+    const sl = eFluent(seg(t, 16.05, 16.95));
+    $('#shot5').style.transform =
+      `translateX(${mix(-70,0,sl).toFixed(1)}px) scale(${mix(0.97,1,sl).toFixed(3)})`;
+
+    const tx = eFluent(seg(t, 16.35, 17.1));
+    $('#s5txt').style.transform = `translateX(${mix(50,0,tx).toFixed(1)}px)`;
+    $('#s5txt').style.opacity = tx.toFixed(3);
+
+    $('#shot5 img').style.transform = `scale(${(1 + 0.02*eInOut(seg(t, 17.0, 20.4))).toFixed(4)})`;
+
+    const sp = kara.querySelectorAll('span');
+    const t0 = 17.2, step = 0.055;
+    sp.forEach((el, i) => { el.className = (t >= t0 + i*step) ? 'lit' : ''; });
+  }
+
+  /* ---------- S6 20.85 - 25.55 ---------- */
+  {
+    const on = t >= 20.85 && t < 25.55;
+    $('#s6').style.opacity = on ? 1 : 0;
+
+    $('#fsReveal').style.clipPath =
+      `circle(${mix(0,78,eInOut(seg(t, 20.85, 22.1))).toFixed(1)}% at 50% 50%)`;
+    $('#fsReveal img').style.transform = `scale(${(1 + 0.018*eInOut(seg(t, 21.8, 25.1))).toFixed(4)})`;
+
+    enter($('#s6head'), t, 20.85, 0.6, 20);
+  }
+
+  /* ---------- S7 25.55 - 30 ---------- */
+  {
+    const on = t >= 25.55;
+    $('#s7').style.opacity = on ? 1 : 0;
+
+    const ic = eFluent(seg(t, 25.55, 26.2));
+    $('#endIcon').style.opacity = ic.toFixed(3);
+    $('#endIcon').style.transform = `scale(${mix(0.9,1,ic).toFixed(3)})`;
+
+    const nm = eFluent(seg(t, 25.75, 26.45));
+    $('#endName').style.opacity = nm.toFixed(3);
+    $('#endName').style.letterSpacing = `${mix(.06,-.03,eInOut(seg(t,25.75,26.6)))}em`;
+
+    const pl = eFluent(seg(t, 26.2, 26.95));
+    $('#endPill').style.opacity = pl.toFixed(3);
+    $('#endPill').style.transform = `translateY(${mix(20,0,pl).toFixed(1)}px)`;
+
+    $('#endPlat').style.opacity = eFluent(seg(t, 26.75, 27.45)).toFixed(3);
+    $('#endVer').style.opacity = (eFluent(seg(t, 27.0, 27.6))*.9).toFixed(3);
+  }
+}
+
+window.renderFrame = t => { render(t); return true; };
+window.__DUR = DUR;
+render(0);
+</script>
+</body>
+</html>
