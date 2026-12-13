@@ -20,7 +20,7 @@ var DesktopPanel = (function () {
     var sw = document.getElementById('toggleTaskbar');
     if (sw) sw.checked = on;
     var state = document.getElementById('taskbarState');
-    if (state) state.textContent = on ? '已开启 · 跟随任务栏' : '未开启';
+    if (state) state.textContent = on ? '已开启' : '未开启';
     var prev = document.getElementById('taskbarPreview');
     if (prev) prev.classList.toggle('on', on);
   }
@@ -52,7 +52,7 @@ var DesktopPanel = (function () {
     var url = document.getElementById('remoteUrl');
     if (url) url.textContent = remoteOn ? status.url : '';
     var state = document.getElementById('remoteState');
-    if (state) state.textContent = remoteOn ? '已开启 · 手机扫码即可控制' : '未开启';
+    if (state) state.textContent = remoteOn ? '运行中' : '未开启';
   }
 
   function toggleRemote(on) {
@@ -118,11 +118,11 @@ var DesktopPanel = (function () {
     if (T) {
       MediaAPI.init().then(function () {
         var el = document.getElementById('mediaState');
-        if (el) el.textContent = MediaAPI.ready ? ('本机代理 · 端口 ' + (MediaAPI.base.split(':').pop() || '')) : '未启动';
+        if (el) el.textContent = MediaAPI.ready ? '音频服务已连接' : '音频服务不可用';
       });
     } else {
       var el = document.getElementById('mediaState');
-      if (el) el.textContent = '浏览器预览';
+      if (el) el.textContent = '音频服务不可用';
     }
     var ver = document.getElementById('dpVersion');
     if (ver) ver.textContent = 'v' + APP_VERSION;

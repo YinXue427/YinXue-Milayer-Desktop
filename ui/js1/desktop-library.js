@@ -25,7 +25,7 @@ var LocalLib = (function () {
     var el = document.getElementById('localStat');
     if (el) {
       var n = folders.reduce(function (a, f) { return a + (f.count || 0); }, 0);
-      el.textContent = folders.length ? (n + ' 首 · ' + folders.length + ' 个文件夹') : '还没有添加文件夹';
+      el.textContent = folders.length ? (n + ' 首') : '未添加';
     }
     var openBtn = document.getElementById('localOpen');
     if (openBtn) openBtn.disabled = !folders.length;
@@ -35,7 +35,7 @@ var LocalLib = (function () {
     var box = document.getElementById('localFolders');
     if (!box) return;
     if (!folders.length) {
-      box.innerHTML = '<div class="lib-empty">添加一个文件夹，Milayer 会读标签、封面和内嵌歌词。</div>';
+      box.innerHTML = '<div class="lib-empty">尚未添加文件夹。</div>';
       return;
     }
     box.innerHTML = folders.map(function (f) {
