@@ -40,17 +40,29 @@ if (navLoginBtnEl) navLoginBtnEl.addEventListener('click', () => {
   $('loginMask').classList.add('on'); startQrLogin();
 });
 var loginCloseEl = $('loginClose');
-if (loginCloseEl) loginCloseEl.addEventListener('click', () => { $('loginMask').classList.remove('on'); stopQrPolling(); });
+if (loginCloseEl) loginCloseEl.addEventListener('click', () => { var lm = document.getElementById('loginMask'); if (lm) lm.classList.remove('on'); stopQrPolling(); });
 var loginMaskEl = $('loginMask');
 if (loginMaskEl) loginMaskEl.addEventListener('click', e => { if (e.target === $('loginMask')) { $('loginMask').classList.remove('on'); stopQrPolling(); } });
-var qrRefreshBtnEl = $('qrRefreshBtn');
-if (qrRefreshBtnEl) qrRefreshBtnEl.addEventListener('click', startQrLogin);
+var qrRefreshBtnEl = qrEl('.qr-refresh','qrRefreshBtn');
+if (qrRefreshBtnEl) qrRefreshBtnEl.addEventListener('click', function () { startQrLogin(); });
 function stopQrPolling() { if (qrTimer) { clearInterval(qrTimer); qrTimer = null; } }
 
-async function startQrLogin() {
+
+/* 引导里的二维码和登录弹窗不是同一份 DOM：允许传入容器，找不到再退回原 id */
+var qrScope = null;
+function qrEl(cls, id) {
+  if (qrScope && qrScope.querySelector) {
+    var n = qrScope.querySelector(cls);
+    if (n) return n;
+  }
+  return document.getElementById(id);
+}
+
+async function startQrLogin(scope) {
+  qrScope = scope || null;
   stopQrPolling();
-  $('qrStatus').textContent = '正在获取二维码...'; $('qrStatus').className = ''; $('qrRefreshBtn').style.display = 'none';
-  $('qrContainer').innerHTML = '<span style="color:#999;font-size:14px;">加载中...</span>';
+  qrEl('.qr-status','qrStatus').textContent = '正在获取二维码...'; qrEl('.qr-status','qrStatus').className = ''; qrEl('.qr-refresh','qrRefreshBtn').style.display = 'none';
+  qrEl('.qr-img','qrContainer').innerHTML = '<span style="color:#999;font-size:14px;">加载中...</span>';
   try {
     const keyRes = await API.fetch(`${API_BASE}/login/qr/key`);
     const keyData = await keyRes.json();
@@ -59,11 +71,11 @@ async function startQrLogin() {
     const createRes = await API.fetch(`${API_BASE}/login/qr/create?key=${qrKey}&qrimg=true`);
     const createData = await createRes.json();
     if (!createData.data || !createData.data.qrimg) throw new Error('生成二维码失败');
-    $('qrContainer').innerHTML = `<img src="${createData.data.qrimg}" alt="QR" style="width:100%;height:100%;object-fit:contain;">`;
-    $('qrStatus').textContent = '请使用网易云音乐 App 扫码';
+    qrEl('.qr-img','qrContainer').innerHTML = `<img src="${createData.data.qrimg}" alt="QR" style="width:100%;height:100%;object-fit:contain;">`;
+    qrEl('.qr-status','qrStatus').textContent = '请使用网易云音乐 App 扫码';
     startQrPolling();
   } catch (e) {
-    $('qrStatus').textContent = '加载失败，请重试'; $('qrStatus').className = 'error'; $('qrRefreshBtn').style.display = 'inline-flex';
+    qrEl('.qr-status','qrStatus').textContent = '加载失败，请重试'; qrEl('.qr-status','qrStatus').className = 'error'; qrEl('.qr-refresh','qrRefreshBtn').style.display = 'inline-flex';
   }
 }
 
@@ -76,13 +88,13 @@ function startQrPolling() {
       const data = await res.json();
       const code = data.code || data.body?.code;
       if (code === 800) {
-        stopQrPolling(); $('qrStatus').textContent = '二维码已过期，请刷新'; $('qrStatus').className = 'error'; $('qrRefreshBtn').style.display = 'inline-flex';
+        stopQrPolling(); qrEl('.qr-status','qrStatus').textContent = '二维码已过期，请刷新'; qrEl('.qr-status','qrStatus').className = 'error'; qrEl('.qr-refresh','qrRefreshBtn').style.display = 'inline-flex';
       } else if (code === 801) {
-        $('qrStatus').textContent = '等待扫码...';
+        qrEl('.qr-status','qrStatus').textContent = '等待扫码...';
       } else if (code === 802) {
-        $('qrStatus').textContent = '已扫码，请在手机上确认'; $('qrStatus').className = 'success';
+        qrEl('.qr-status','qrStatus').textContent = '已扫码，请在手机上确认'; qrEl('.qr-status','qrStatus').className = 'success';
       } else if (code === 803) {
-        stopQrPolling(); $('qrStatus').textContent = '登录成功！'; $('qrStatus').className = 'success';
+        stopQrPolling(); qrEl('.qr-status','qrStatus').textContent = '登录成功！'; qrEl('.qr-status','qrStatus').className = 'success';
         const ck = data.cookie || data.body?.cookie;
         if (ck) {
           userCookie = Array.isArray(ck) ? ck.join('; ') : ck;
@@ -91,7 +103,7 @@ function startQrPolling() {
           updateLoginUI();
           toast('登录成功');
           setTimeout(() => {
-            $('loginMask').classList.remove('on');
+            var lm2 = document.getElementById('loginMask'); if (lm2) lm2.classList.remove('on');
             loadHomeContent();
             // 若用户正停留在"我的"页，登录后立即加载账号内容
             if (typeof currentTabIndex !== 'undefined' && currentTabIndex === 3 && typeof loadAccountContent === 'function') loadAccountContent();

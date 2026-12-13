@@ -2790,3 +2790,77 @@ body.player-open #miniOrb { display: none !important; }
 .queue-item.played .queue-item-name { font-weight: 500; }
 /* 历史项不可拖，手柄收起来 */
 .queue-item.played .queue-handle { opacity: 0; }
+
+/* ============================================================
+   引导里的可交互配置块（歌词动效 / 登录 / 外观）
+   ============================================================ */
+.tour-prev {
+  border: 0; background: transparent; color: rgba(255, 255, 255, .42);
+  font-size: 12.5px; font-family: inherit; padding: 7px 2px; cursor: pointer;
+  transition: color .18s ease, opacity .18s ease;
+}
+.tour-prev:hover { color: rgba(255, 255, 255, .82); }
+.tour-prev.hide { opacity: 0; pointer-events: none; }
+.tour-foot .tour-dots { margin: 0 auto; }
+
+.tour-extra { display: none; margin-top: 14px; }
+.tour-extra.on { display: block; }
+
+.tour-opts { display: flex; flex-direction: column; gap: 8px; }
+.tour-opt {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 14px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .09);
+  background: rgba(255, 255, 255, .035);
+  transition: background .18s ease, border-color .18s ease, transform .18s cubic-bezier(.22,1,.36,1);
+}
+.tour-opt:hover { background: rgba(255, 255, 255, .075); }
+.tour-opt:active { transform: scale(.985); }
+.tour-opt.on { border-color: rgba(255, 255, 255, .46); background: rgba(255, 255, 255, .11); }
+.tour-opt-ic {
+  width: 34px; height: 34px; flex: none; border-radius: 11px;
+  display: grid; place-items: center; background: rgba(255, 255, 255, .08); color: #fff;
+}
+.tour-opt-ic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tour-opt b { display: block; font-size: 13px; font-weight: 600; color: #fff; }
+.tour-opt small { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.5; color: rgba(255, 255, 255, .45); }
+
+.tour-login { display: flex; align-items: center; gap: 14px; }
+.tour-login .qr-box { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.tour-login .qr-img {
+  width: 132px; height: 132px; border-radius: 14px; overflow: hidden;
+  background: #fff; display: grid; place-items: center;
+}
+.tour-login .qr-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.tour-login .qr-hint { font-size: 11.5px; color: #8a8a92; }
+.tour-login .qr-status { font-size: 11.5px; color: rgba(255, 255, 255, .55); text-align: center; }
+.tour-login .qr-status.success { color: #7ddb9a; }
+.tour-login .qr-status.error { color: #ff8f84; }
+.tour-login .qr-refresh {
+  display: none; border: 0; background: rgba(255, 255, 255, .1); color: #fff;
+  font-size: 11.5px; font-family: inherit; padding: 5px 12px; border-radius: 9px; cursor: pointer;
+}
+.tour-login .qr-tip { font-size: 12px; line-height: 1.7; color: rgba(255, 255, 255, .42); }
+.tour-login .qr-tip b { color: rgba(255, 255, 255, .72); font-weight: 600; }
+
+.tour-look { display: flex; flex-direction: column; gap: 13px; }
+.tour-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.tour-row > label { font-size: 12.5px; color: rgba(255, 255, 255, .55); }
+.tour-swatches { display: flex; gap: 9px; }
+.tour-sw {
+  width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25);
+  transition: transform .18s cubic-bezier(.22,1,.36,1), box-shadow .18s ease;
+}
+.tour-sw:hover { transform: scale(1.12); }
+.tour-sw.on { box-shadow: 0 0 0 2px rgba(24,24,28,.96), 0 0 0 3.5px rgba(255,255,255,.85); }
+.tour-seg { display: flex; gap: 6px; background: rgba(255, 255, 255, .06); padding: 3px; border-radius: 11px; }
+.tour-seg-btn {
+  border: 0; background: transparent; color: rgba(255, 255, 255, .55);
+  font-size: 12px; font-family: inherit; padding: 5px 13px; border-radius: 8px; cursor: pointer;
+  transition: background .18s ease, color .18s ease;
+}
+.tour-seg-btn.on { background: rgba(255, 255, 255, .16); color: #fff; }
+
+/* 配置步骤的卡片会变高，居中时按实际高度算 */
+.tour-card.tall { width: min(470px, calc(100vw - 36px)); }

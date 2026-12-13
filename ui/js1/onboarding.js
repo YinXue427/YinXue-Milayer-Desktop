@@ -11,78 +11,47 @@
       target: null,
       icon: '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="16.5" cy="16" r="2.6"/></svg>',
       title: '欢迎来到 YinXue Milayer',
-      desc: '一个本地 + 网易云双音源的播放器。接下来大约一分钟，把这套播放器从头走到尾——导航、找歌、播放页、歌词、设置都会讲到。随时可以点右上角「跳过」。'
+      desc: '一个本地 + 网易云双音源的播放器。先用三步把歌词、账号和外观调成你的样子，再花半分钟看看主界面怎么用。右上角随时可以跳过。'
     },
     {
-      target: ['#sbNav', '.sb-nav', '.nav-tab'],
-      icon: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>',
-      title: '左侧导航',
-      desc: '主页看推荐和榜单，搜索页找歌，我的页面管歌单和设置。下面两个分组「收藏的歌单 / 我的歌单」是快捷入口，点分组标题可以折叠；没登录时显示为占位。',
-      descAlt: '顶部三个标签对应主页、搜索、我的。下面两个分组「收藏的歌单 / 我的歌单」是快捷入口，点标题可折叠；没登录时显示为占位。'
+      target: null,
+      icon: '<svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h11"/><path d="M4 17h14"/></svg>',
+      title: '先定一套歌词动效',
+      desc: '默认是 Apple Music 那一套：逐字擦除高亮、弹性滚动、非当前行模糊、对唱左右分列。这里先选个基调，之后在设置里随时能改。',
+      extra: 'lyric'
+    },
+    {
+      target: null,
+      icon: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 12h8M12 9v6"/></svg>',
+      title: '登录网易云（可以跳过）',
+      desc: '扫码之后能同步收藏的歌单、每日推荐和最近播放。不登也能用：榜单、搜索、本地导入这些都不受影响。',
+      extra: 'login'
+    },
+    {
+      target: null,
+      icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 3.6v16.8"/></svg>',
+      title: '最后调一下手感',
+      desc: '主题色和背景模糊度。整窗都是毛玻璃，模糊调高会更「厚」，调低更透。这两项以后在设置里也能改。',
+      extra: 'look'
     },
     {
       target: ['#toplistGrid .card', '#homeGridList .card', '.card'],
       icon: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
       title: '首页：榜单与推荐',
-      desc: '上半屏是官方榜单——飙升、新歌、热歌、原创，各自按日/周更新；下面是每日推荐歌单。点任意封面直接开播，不用跳页。'
-    },
-    {
-      target: ['#searchInput', '.nav-tab[data-index="1"]', '.sb-nav-item[data-index="1"]'],
-      icon: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6"/><path d="M20.2 20.2l-4.3-4.3"/></svg>',
-      title: '搜索',
-      desc: '支持歌名、歌手、专辑、歌单和 MV。输入后回车出结果，顶部可以在歌曲 / 歌单 / 专辑 / MV 之间切换，「播放全部」可以一次把整页加进队列。'
-    },
-    {
-      target: ['#openImport', '.nav-right .btn.primary'],
-      icon: '<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 20h16"/></svg>',
-      title: '导入本地音乐',
-      desc: '右上角「导入」支持拖拽或选择本地音频，会自动读取内嵌 ID3 封面，并匹配同目录同名的 .lrc 歌词。导入的歌只存在浏览器本地，不会上传。'
+      desc: '上半屏是官方榜单——飙升、新歌、热歌、原创，各自按日或周更新；下面是每日推荐歌单。点任意封面直接开播，不用跳页。左边一列是导航：主页、随心听、搜索、我的，下面还有收藏和自建歌单的快捷入口。'
     },
     {
       target: ['.cover-card', '.p-left'],
       icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.4l6 3.6-6 3.6z"/></svg>',
-      title: '播放页',
-      desc: '开播后左半屏是封面。点封面会展开大图详情，再点一次收起；下面的控制区有上一首 / 播放 / 下一首、循环模式、音量。',
-      descAlt: '开播后左半屏是封面，点封面能展开大图详情；下面是上一首 / 播放 / 下一首、循环模式和音量。先点一首歌试试，这一步就会高亮到封面。'
-    },
-    {
-      target: ['.p-right', '#lyricWrap'],
-      icon: '<svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h13"/></svg>',
-      title: '歌词：AMLL 引擎',
-      desc: '默认用 AMLL（Apple Music 风格）渲染：逐字擦除高亮、弹性滚动、非当前行模糊、对唱双声部左右分列、和声小字、翻译和罗马音自动带上。设置里能一键切回原版逐行滚动，两套字号行距各自独立保存。',
-      descAlt: '播放页右半屏是歌词，默认 AMLL（Apple Music 风格）：逐字擦除高亮、弹性滚动、非当前行模糊、对唱左右分列、翻译和罗马音自动带上。设置里能切回原版滚动。先点一首歌就能看到实际效果。'
-    },
-    {
-      target: ['.progress', '#progress'],
-      icon: '<svg viewBox="0 0 24 24"><path d="M2 12c2.5 0 2.5-6 5-6s2.5 12 5 12 2.5-12 5-12 2.5 6 5 6"/></svg>',
-      title: '波浪进度条',
-      desc: '进度条是单独写的：已播段是持续流动的正弦波，未播段是直线；播放时播放头是一根竖条，暂停会收成一个圆点，切换过程带缓动。拖动时实时预览时间。',
-      descAlt: '播放页的进度条：已播段是流动的正弦波，未播段是直线；播放头播放时是竖条、暂停时收成圆点。先播一首歌就能看到它在动。'
-    },
-    {
-      target: ['#mini', '.mini'],
-      icon: '<svg viewBox="0 0 24 24"><rect x="2" y="15" width="20" height="6" rx="3"/><circle cx="6.5" cy="18" r="1.2"/></svg>',
-      title: '迷你播放器',
-      desc: '离开播放页后，底部会留一条迷你播放器：封面、歌名、上一首 / 播放 / 下一首都在，切页面不断歌，点条身回到播放页。',
-      descAlt: '离开播放页后底部会留一条迷你播放器，封面、歌名、切歌和播放都在，切页面不断歌，点它回到播放页。'
-    },
-    {
-      target: ['.sb-nav-item[data-index="3"]', '.nav-tab[data-index="3"]'],
-      icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-4 4-6 7.5-6s6.7 2 7.5 6"/></svg>',
-      title: '我的',
-      desc: '登录网易云后能看自己的收藏、自建歌单和最近播放；没登录也可以管理本地导入的歌单和本地播放记录。'
-    },
-    {
-      target: ['#openSettingsPlayer', '.sb-nav-item[data-index="2"]'],
-      icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9 4.6a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>',
-      title: '设置：几乎什么都能调',
-      desc: '主题色、背景模式（专辑封面 / 流体 / 随机图 / 自定义图）、音质档位、歌词字号行距弹簧、模糊强度、翻译和罗马音开关、缓存管理、配置导入导出都在这里。底部还有「重置播放器」和「重新观看引导」。'
+      title: '播放页与歌词',
+      desc: '开播后左半屏是封面，点它进全屏；右半屏是歌词，逐字擦除高亮、非当前行模糊，对唱会左右分列。下面的进度条已播段是流动的正弦波。离开播放页后底部留一条迷你播放器，切页面不断歌。',
+      descAlt: '开播后左半屏是封面、点它进全屏，右半屏是逐字歌词；底部进度条已播段会流动。离开播放页后底部会留一条迷你播放器。先点一首歌就能看到。'
     },
     {
       target: null,
       icon: '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>',
       title: '几个快捷键',
-      desc: '空格 播放 / 暂停，← → 快退 / 快进 5 秒，↑ ↓ 调音量，Esc 关掉弹窗或退出引导。到这里就全部讲完了——去点一首歌吧。'
+      desc: '空格 播放 / 暂停，← → 快退 / 快进 5 秒，↑ ↓ 调音量，Esc 关掉弹窗或退出引导。设置页里还有主题色、背景模式、音质、歌词参数、缓存管理和配置导入导出。到这里就全部讲完了——去点一首歌吧。'
     }
   ];
 
@@ -141,6 +110,116 @@
     spot.style.background = 'transparent';
   }
 
+  /* ---------- 引导里的配置块 ---------- */
+  function renderExtra(st) {
+    var box = document.getElementById('tourExtra');
+    if (!box) return;
+    if (typeof stopQrPolling === 'function') stopQrPolling();  /* 离开登录步骤就别再轮询了 */
+    box.className = 'tour-extra' + (st.extra ? ' on' : '');
+    box.innerHTML = '';
+    card.classList.toggle('tall', !!st.extra);
+    if (st.extra === 'lyric') buildLyricOpts(box);
+    else if (st.extra === 'login') buildLoginBox(box);
+    else if (st.extra === 'look') buildLookOpts(box);
+  }
+
+  function buildLyricOpts(box) {
+    var cur = (window.LyricEngine && LyricEngine.get) ? LyricEngine.get() : 'amll';
+    var flat = !Store.get('toggle3D', true);
+    var pick = cur === 'classic' ? 'classic' : (flat ? 'amll-flat' : 'amll');
+    var items = [
+      ['amll', '弹簧逐字', '逐字擦除 + 弹性滚动 + 3D 透视，默认'],
+      ['amll-flat', '逐字 · 平视', '同样的逐字效果，但关掉 3D 倾斜，大字不压扁'],
+      ['classic', '经典滚动', '整行切换，更轻，老设备更稳']
+    ];
+    var html = '<div class="tour-opts">';
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      var ic = it[0] === 'classic'
+        ? '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h12M4 17h16"/></svg>'
+        : '<svg viewBox="0 0 24 24"><path d="M4 7h9M4 12h16M4 17h11"/></svg>';
+      html += '<div class="tour-opt' + (it[0] === pick ? ' on' : '') + '" data-lyr="' + it[0] + '">'
+            + '<div class="tour-opt-ic">' + ic + '</div>'
+            + '<div><b>' + it[1] + '</b><small>' + it[2] + '</small></div></div>';
+    }
+    html += '</div>';
+    box.innerHTML = html;
+
+    var opts = box.querySelectorAll('.tour-opt');
+    for (var k = 0; k < opts.length; k++) {
+      (function (n) {
+        n.addEventListener('click', function () {
+          var v = n.dataset.lyr;
+          if (v === 'classic') {
+            if (window.LyricEngine && LyricEngine.set) LyricEngine.set('classic');
+            Store.set('toggle3D', true); document.body.classList.remove('no-3d');
+          } else if (v === 'amll-flat') {
+            if (window.LyricEngine && LyricEngine.set) LyricEngine.set('amll');
+            Store.set('toggle3D', false); document.body.classList.add('no-3d');
+          } else {
+            if (window.LyricEngine && LyricEngine.set) LyricEngine.set('amll');
+            Store.set('toggle3D', true); document.body.classList.remove('no-3d');
+          }
+          for (var m = 0; m < opts.length; m++) opts[m].classList.toggle('on', opts[m] === n);
+        });
+      })(opts[k]);
+    }
+  }
+
+  function buildLoginBox(box) {
+    box.innerHTML = '<div class="tour-login">'
+      + '<div class="qr-box">'
+      +   '<div class="qr-img"><span class="qr-hint">正在获取…</span></div>'
+      +   '<div class="qr-status"></div>'
+      +   '<button class="qr-refresh">刷新二维码</button>'
+      + '</div>'
+      + '<div class="qr-tip">用网易云音乐 App 扫码<br><b>也可以跳过</b>，之后在「我的」里登录</div>'
+      + '</div>';
+    var scope = box.querySelector('.tour-login');
+    var rf = box.querySelector('.qr-refresh');
+    if (rf) rf.addEventListener('click', function () { startQrLogin(scope); });
+    if (typeof startQrLogin === 'function') startQrLogin(scope);
+  }
+
+  function buildLookOpts(box) {
+    var acc = Store.get('accent', '#ffffff');
+    var blur = +Store.get('blur', 50);
+    var colors = ['#ffffff', '#9fb4cf', '#a9c4b1', '#bcaecf', '#d3a3a3', '#e0c2a8'];
+    var html = '<div class="tour-look"><div class="tour-row"><label>主题色</label><div class="tour-swatches">';
+    for (var i = 0; i < colors.length; i++) {
+      html += '<i class="tour-sw' + (colors[i].toLowerCase() === String(acc).toLowerCase() ? ' on' : '')
+            + '" data-c="' + colors[i] + '" style="background:' + colors[i] + '"></i>';
+    }
+    html += '</div></div><div class="tour-row"><label>背景模糊</label><div class="tour-seg">';
+    var segs = [[20, '低'], [50, '中'], [80, '高']];
+    for (var j = 0; j < segs.length; j++) {
+      html += '<button class="tour-seg-btn' + (Math.abs(blur - segs[j][0]) < 12 ? ' on' : '') + '" data-b="' + segs[j][0] + '">' + segs[j][1] + '</button>';
+    }
+    html += '</div></div></div>';
+    box.innerHTML = html;
+
+    var sws = box.querySelectorAll('.tour-sw');
+    for (var a = 0; a < sws.length; a++) {
+      (function (n) {
+        n.addEventListener('click', function () {
+          document.documentElement.style.setProperty('--accent', n.dataset.c);
+          Store.set('accent', n.dataset.c);
+          for (var m = 0; m < sws.length; m++) sws[m].classList.toggle('on', sws[m] === n);
+        });
+      })(sws[a]);
+    }
+    var bs = box.querySelectorAll('.tour-seg-btn');
+    for (var b = 0; b < bs.length; b++) {
+      (function (n) {
+        n.addEventListener('click', function () {
+          document.documentElement.style.setProperty('--bg-blur', n.dataset.b + 'px');
+          Store.set('blur', n.dataset.b);
+          for (var m = 0; m < bs.length; m++) bs[m].classList.toggle('on', bs[m] === n);
+        });
+      })(bs[b]);
+    }
+  }
+
   function render() {
     var st = STEPS[idx];
     if (!document.getElementById('tourStep')) return; /* 引导层已被移除，避免空引用报错 */
@@ -153,8 +232,11 @@
        文案要换成「先点一首歌」，否则用户看到高亮的是卡片却读「右半屏是歌词」 */
     var onLyricPane = !!(el && el.closest && el.closest('.p-right'));
     document.getElementById('tourDesc').textContent = (st.descAlt && !onLyricPane) ? st.descAlt : st.desc;
+    renderExtra(st);
 
     document.getElementById('tourNext').textContent = idx === STEPS.length - 1 ? '开始使用' : '下一步';
+    var pv = document.getElementById('tourPrev');
+    if (pv) pv.classList.toggle('hide', idx === 0);
 
     /* 换步时让标题/描述重播一次淡入上浮动画（先摘掉再强制重排） */
     card.classList.remove('switching');
@@ -200,7 +282,7 @@
       }
     } else {
       card.style.top = 'auto';
-      card.style.bottom = 'calc(50% - 150px)';
+      card.style.bottom = 'calc(50% - ' + Math.round((card.offsetHeight || 260) / 2) + 'px)';
     }
   }
 
@@ -275,7 +357,11 @@
   }
 
   function bind() {
-    var n = document.getElementById('tourNext');
+    var pvBtn = document.getElementById('tourPrev');
+  if (pvBtn) pvBtn.addEventListener('click', function () {
+    if (idx > 0) { idx--; render(); }
+  });
+  var n = document.getElementById('tourNext');
     var s = document.getElementById('tourSkip');
     if (n) n.addEventListener('click', next);
     if (s) s.addEventListener('click', function () { close(true); });
