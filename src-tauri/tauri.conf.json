@@ -17,7 +17,10 @@
         "resizable": true,
         "center": true,
         "fullscreen": false,
-        "theme": "Dark"
+        "theme": "Dark",
+        "decorations": false,
+        "transparent": true,
+        "shadow": true
       }
     ],
     "security": {

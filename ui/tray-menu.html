@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Milayer</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%; margin: 0; overflow: hidden;
+    background: transparent;
+    font-family: -apple-system, "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .frame { height: 100%; padding: 8px; }
+
+  .card {
+    height: 100%; display: flex; flex-direction: column;
+    padding: 12px; border-radius: 18px;
+    background: rgba(26, 26, 30, .88);
+    border: 1px solid rgba(255, 255, 255, .10);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08);
+    backdrop-filter: blur(40px) saturate(180%);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+  }
+
+  /* ── 正在播放：封面 / 文案 / 控制键（右侧） ── */
+  .now { display: flex; align-items: center; gap: 10px; }
+  .cover {
+    width: 44px; height: 44px; flex: none; border-radius: 12px; overflow: hidden;
+    position: relative; cursor: pointer;
+    background: linear-gradient(145deg, #3a3f52, #23262f);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .38), inset 0 0 0 1px rgba(255, 255, 255, .07);
+    display: grid; place-items: center;
+  }
+  .cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .32s cubic-bezier(.2,.8,.3,1); }
+  .cover:hover img { transform: scale(1.07); }
+  .cov-badge {
+    position: absolute; right: 3px; bottom: 3px; width: 16px; height: 16px;
+    display: grid; place-items: center; border-radius: 6px;
+    background: rgba(255, 255, 255, .93); color: #131317;
+    opacity: 0; transform: scale(.78) translateY(2px);
+    transition: opacity .2s ease, transform .24s cubic-bezier(.2,.8,.3,1);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+  }
+  .cover .cov-badge svg {
+    width: 9px; height: 9px; display: block !important; color: #131317;
+    stroke: currentColor; stroke-width: 2.4; fill: none;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .cover:hover .cov-badge { opacity: 1; transform: scale(1) translateY(0); }
+  .cover svg { width: 19px; height: 19px; color: rgba(255, 255, 255, .34); display: none; }
+  .cover.empty svg { display: block; }
+  .cover.empty img { display: none; }
+
+  .meta { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
+  .meta b {
+    font-size: 13px; font-weight: 650; color: #fff; letter-spacing: .01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .meta span {
+    font-size: 11px; color: rgba(255, 255, 255, .46);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .ctrl { display: flex; align-items: center; gap: 4px; flex: none; }
+  .cbtn {
+    width: 28px; height: 28px; display: grid; place-items: center;
+    border: 0; border-radius: 9px; padding: 0; cursor: default;
+    background: rgba(255, 255, 255, .06);
+    color: rgba(255, 255, 255, .86);
+    transition: background .14s ease, color .14s ease, transform .14s ease;
+  }
+  .cbtn svg { width: 14px; height: 14px; fill: currentColor; }
+  .cbtn:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+  .cbtn:active { transform: scale(.92); }
+  .cbtn.main {
+    width: 34px; height: 34px; border-radius: 11px;
+    background: #fff; color: #0b0b0e;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .32);
+  }
+  .cbtn.main:hover { background: #ededed; }
+  .cbtn.main svg { width: 15px; height: 15px; }
+
+  /* ── 波浪进度条（和播放页同一套参数） ── */
+  .wave { margin-top: 8px; height: 18px; cursor: default; }
+  .wave svg { width: 100%; height: 18px; display: block; overflow: visible; }
+  .w-base, .w-fill { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .w-base { stroke: rgba(255, 255, 255, .16); }
+  .w-fill { stroke: #fff; filter: drop-shadow(0 0 4px rgba(255, 255, 255, .28)); }
+  .w-flow { animation: wflow 1.25s linear infinite; }
+  @keyframes wflow { from { transform: translateX(0); } to { transform: translateX(-32px); } }
+  .w-paused .w-flow { animation-play-state: paused; }
+
+  .sep { height: 1px; margin: 9px 4px; background: rgba(255, 255, 255, .08); flex: none; }
+
+  .group { display: flex; flex-direction: column; flex: none; }
+  .group .item + .item { margin-top: 2px; }
+
+  .item {
+    display: flex; align-items: center; gap: 10px; flex: none;
+    height: 32px; padding: 0 8px; border-radius: 10px;
+    font-size: 12.5px; color: rgba(255, 255, 255, .84);
+    cursor: default; user-select: none;
+    transition: background .13s ease, color .13s ease;
+  }
+  .item svg {
+    width: 15px; height: 15px; flex: none;
+    fill: none; stroke: currentColor; stroke-width: 1.6;
+    stroke-linecap: round; stroke-linejoin: round;
+    opacity: .76;
+  }
+  .item:hover { background: rgba(255, 255, 255, .09); color: #fff; }
+  .item:active { background: rgba(255, 255, 255, .14); }
+  .item.danger { color: rgba(255, 152, 145, .9); }
+  .item.danger:hover { background: rgba(224, 69, 60, .18); color: #ff9f96; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="card">
+    <div class="now">
+      <div class="cover empty" id="cov">
+        <img id="covImg" alt="" referrerpolicy="no-referrer">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4.2v10.1a3.4 3.4 0 1 1-2-3.1V7.4l-8 1.7v7.4a3.4 3.4 0 1 1-2-3.1V6.3l12-2.1z"/></svg>
+        <span class="cov-badge"><svg viewBox="0 0 12 12"><path d="M7.4 2.2h2.4v2.4M4.6 9.8H2.2V7.4M9.8 2.2 6.6 5.4M2.2 9.8l3.2-3.2"/></svg></span>
+      </div>
+      <div class="meta">
+        <b id="mTitle">YinXue Milayer</b>
+        <span id="mArtist">音乐播放器</span>
+      </div>
+      <div class="ctrl">
+        <button class="cbtn" data-act="prev" title="上一首">
+          <svg viewBox="0 0 24 24"><path d="M17.6 6.4c0-.9 1-1.4 1.7-.9.4.3.7.7.7 1.3v10.4c0 .6-.3 1-.7 1.3-.7.5-1.7 0-1.7-.9V6.4z" opacity="0"/><path d="M18.4 6.8v10.4L9.9 12z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><rect x="4.9" y="5.6" width="2.2" height="12.8" rx="1.1"/></svg>
+        </button>
+        <button class="cbtn main" data-act="toggle" id="btnPlay" title="播放 / 暂停">
+          <svg viewBox="0 0 24 24" id="icoPlay"><path d="M8.6 6.4c0-1.1 1.2-1.7 2.1-1.2l8 5.6c.8.5.8 1.7 0 2.3l-8 5.6c-.9.5-2.1 0-2.1-1.2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="cbtn" data-act="next" title="下一首">
+          <svg viewBox="0 0 24 24"><path d="M5.6 6.8v10.4L14.1 12z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><rect x="16.9" y="5.6" width="2.2" height="12.8" rx="1.1"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="wave" id="wave">
+      <svg id="wSvg" xmlns="http://www.w3.org/2000/svg">
+        <defs><clipPath id="wClip"><rect x="0" y="0" width="0" height="18"></rect></clipPath></defs>
+        <path class="w-base" id="wBase"></path>
+        <g clip-path="url(#wClip)"><g class="w-flow" id="wFlow"><path class="w-fill" id="wFill"></path></g></g>
+        <rect id="wHead" x="0" y="0" width="6" height="6" rx="3" opacity="0"></rect>
+      </svg>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="group">
+      <div class="item" data-act="show">
+        <svg viewBox="0 0 24 24"><rect x="2.8" y="4.6" width="18.4" height="12.2" rx="3"/><path d="M8.8 20.2h6.4M12 16.8v3.4"/></svg>
+        显示主界面
+      </div>
+      <div class="item" data-act="search">
+        <svg viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6.9"/><path d="M15.7 15.7 21 21"/></svg>
+        搜索
+      </div>
+      <div class="item" data-act="my">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.9"/><path d="M4.8 20.2c.5-3.9 3.5-6.1 7.2-6.1s6.7 2.2 7.2 6.1"/></svg>
+        我的
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="group">
+      <div class="item" data-act="settings">
+        <svg viewBox="0 0 24 24"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.8l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7V20a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.8l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        设置
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="group">
+      <div class="item danger" data-act="quit">
+      <svg viewBox="0 0 24 24"><path d="M12 3.4v8.2"/><path d="M7.2 6.6a8 8 0 1 0 9.6 0"/></svg>
+        退出 Milayer
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var T = window.__TAURI__;
+  var ICO_PLAY = '<path d="M8.6 6.4c0-1.1 1.2-1.7 2.1-1.2l8 5.6c.8.5.8 1.7 0 2.3l-8 5.6c-.9.5-2.1 0-2.1-1.2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>';
+  var ICO_PAUSE = '<rect x="7.3" y="5.4" width="3.6" height="13.2" rx="1.6"/><rect x="13.1" y="5.4" width="3.6" height="13.2" rx="1.6"/>';
+
+  var snap = { position: 0, duration: 0, playing: false, title: '', artist: '', cover: '' };
+  var baseAt = 0;          // 快照对应的 performance.now
+  var pendingTitle = '';
+
+  /* ── 波浪进度 ── */
+  var H = 18, MID = 9, AMP = 2.2, PERIOD = 32;
+  var svg = document.getElementById('wSvg');
+  var base = document.getElementById('wBase');
+  var fill = document.getElementById('wFill');
+  var flow = document.getElementById('wFlow');
+  var clipRect = document.querySelector('#wClip rect');
+  var head = document.getElementById('wHead');
+  var W = 0, amp = AMP, lastAmp = -1, headW = 6, headH = 6;
+
+  function waveD(w, a) {
+    var d = '', x, y;
+    for (x = -PERIOD; x <= w + PERIOD; x += 2) {
+      y = MID + Math.sin((x / PERIOD) * Math.PI * 2) * a;
+      d += (x <= -PERIOD ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1);
+    }
+    return d;
+  }
+
+  function resize() {
+    var w = Math.max(1, Math.round(document.getElementById('wave').clientWidth || 240));
+    if (w === W) return;
+    W = w;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    base.setAttribute('d', 'M0 ' + MID + ' L' + W + ' ' + MID);
+    fill.setAttribute('d', waveD(W, amp));
+  }
+
+  function progress() {
+    if (!snap.duration || !isFinite(snap.duration) || snap.duration <= 0) return 0;
+    var pos = snap.position + (snap.playing ? (performance.now() - baseAt) / 1000 : 0);
+    return Math.max(0, Math.min(1, pos / snap.duration));
+  }
+
+  var lastT = 0;
+  function loop(now) {
+    now = now || performance.now();
+    var dt = lastT ? Math.min(64, now - lastT) : 16;
+    lastT = now;
+
+    var target = snap.playing ? AMP : 0;
+    var k = 1 - Math.exp(-dt / 95);
+    if (Math.abs(target - amp) > 0.006) {
+      amp += (target - amp) * k;
+      if (Math.abs(amp - lastAmp) > 0.015) { fill.setAttribute('d', waveD(W, amp)); lastAmp = amp; }
+    } else if (amp !== target) {
+      amp = target; fill.setAttribute('d', waveD(W, amp)); lastAmp = amp;
+    }
+
+    var tW = snap.playing ? 3 : 6, tH = snap.playing ? 13 : 6;
+    if (Math.abs(tW - headW) > 0.05 || Math.abs(tH - headH) > 0.05) {
+      headW += (tW - headW) * k; headH += (tH - headH) * k;
+    } else { headW = tW; headH = tH; }
+
+    var p = progress();
+    var px = p * W;
+    clipRect.setAttribute('width', px.toFixed(1));
+    head.setAttribute('x', (Math.min(W, px) - headW / 2).toFixed(2));
+    head.setAttribute('y', (MID - headH / 2).toFixed(2));
+    head.setAttribute('width', headW.toFixed(2));
+    head.setAttribute('height', headH.toFixed(2));
+    head.setAttribute('rx', (Math.min(headW, headH) / 2).toFixed(2));
+    head.setAttribute('fill', '#fff');
+    head.setAttribute('opacity', p > 0.002 ? '1' : '0');
+
+    flow.classList.toggle('paused', !snap.playing);
+    if (snap.playing) flow.style.animationPlayState = ''; else flow.style.animationPlayState = 'paused';
+
+    requestAnimationFrame(loop);
+  }
+
+  /* ── 数据 ── */
+  function paint(s) {
+    if (!s) return;
+    snap = s;
+    baseAt = performance.now();
+
+    document.getElementById('mTitle').textContent = s.title || 'YinXue Milayer';
+    document.getElementById('mArtist').textContent = s.artist || '音乐播放器';
+
+    var cov = document.getElementById('cov');
+    var img = document.getElementById('covImg');
+    if (s.cover) {
+      if (img.getAttribute('src') !== s.cover) img.setAttribute('src', s.cover);
+      cov.classList.remove('empty');
+    } else {
+      img.removeAttribute('src');
+      cov.classList.add('empty');
+    }
+
+    document.getElementById('icoPlay').innerHTML = s.playing ? ICO_PAUSE : ICO_PLAY;
+  }
+
+  function refresh() {
+    if (!T || !T.core) return;
+    T.core.invoke('get_player_state').then(paint).catch(function () {});
+  }
+
+  function fire(id) {
+    try { if (T && T.core) { T.core.invoke('tray_click', { id: id }); return; } } catch (e) {}
+    try { window.close(); } catch (e) {}
+  }
+
+  document.getElementById('cov').addEventListener('click', function () { fire('fullscreen'); });
+  document.querySelectorAll('[data-act]').forEach(function (el) {
+    el.addEventListener('click', function () { fire(el.getAttribute('data-act')); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fire(''); });
+
+  if (T && T.event) T.event.listen('tray-menu-show', refresh);
+  document.getElementById('covImg').addEventListener('error', function () {
+    document.getElementById('cov').classList.add('empty');
+  });
+
+  resize();
+  window.addEventListener('resize', resize);
+  refresh();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>

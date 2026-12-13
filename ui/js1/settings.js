@@ -17,7 +17,6 @@ var mediaLyricTitleOn = true;   /* 系统媒体信息标题显示当前歌词，
 function loadSettings() {
   try {
     API_BASE = Store.get('api_base', DEFAULT_API_BASE);
-    $('apiBaseInput').value = API_BASE;
     userCookie = Store.get('netease_cookie', '') || '';
     // 登录态验证与 UI 刷新统一由 boot.js 的 verifyCookie 处理
 
@@ -89,17 +88,6 @@ if (qmtEl) qmtEl.addEventListener('click', function (e) {
   Store.set('play_mode', playMode);
   qmtEl.querySelectorAll('[data-qmode]').forEach(function (b) { b.classList.toggle('active', b.dataset.qmode === playMode); });
   toast(playMode === 'insert' ? '点歌将插播到当前歌曲之后' : '点歌将替换整个播放队列');
-});
-
-$('apiBaseInput').addEventListener('change', (e) => {
-  let val = e.target.value.trim(); if (!val) val = DEFAULT_API_BASE;
-  val = val.replace(/\/+$/, ''); API_BASE = val; Store.set('api_base', API_BASE); e.target.value = API_BASE;
-  toast('API 地址已保存'); loadHomeContent();
-});
-
-$('resetApiBtn').addEventListener('click', () => {
-  API_BASE = DEFAULT_API_BASE; Store.set('api_base', API_BASE); $('apiBaseInput').value = API_BASE;
-  toast('API 已恢复默认'); loadHomeContent();
 });
 
 function toggleCustomBgUI(mode) { $('customBgLabel').style.display = mode === 'custom' ? 'flex' : 'none'; }

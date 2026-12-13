@@ -12,24 +12,52 @@ function isFs(){
 function syncLyricsFull(){
   const pv = $('playerView');
   if (pv) pv.classList.toggle('lyrics-full', isFs());
+  const hint = $('coverHintText');
+  if (hint) hint.textContent = isFs() ? '退出全屏' : '全屏播放';
 }
+/* Tauri 原生窗口全屏：走 Rust 命令，不依赖 Fullscreen API 的用户手势，
+   所以托盘菜单也能直接把主窗拉成全屏 */
+var tauriFull = false;
+function noteTauriFull(on){ tauriFull = !!on; }
+function isFsAny(){ return isFs() || tauriFull; }
+
+function applyFullLayout(on){
+  const pv = $('playerView');
+  if (pv) pv.classList.toggle('lyrics-full', on);
+  const hint = $('coverHintText');
+  if (hint) hint.textContent = on ? '退出全屏' : '全屏播放';
+}
+
+function tauriSetFull(on){
+  try {
+    const T = window.__TAURI__;
+    if (!T || !T.core) return false;
+    T.core.invoke('set_window_fullscreen', { on: on }).then(function () {
+      noteTauriFull(on);
+    }).catch(function () {});
+    return true;
+  } catch (e) { return false; }
+}
+
+function enterPlayFullscreen(){ applyFullLayout(true); if (tauriSetFull(true)) return; }
+function exitPlayFullscreen(){ applyFullLayout(false); tauriSetFull(false); }
+
 function toggleFullscreen(){
-  if(!isFs()){
-    const el = document.documentElement;
-    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
-    if (req) {
-      Promise.resolve(req.call(el)).catch(()=>{});
-    }
-    // 无论原生全屏是否成功，都让播放器铺满并盖住侧边栏
-    syncLyricsFull();
-  } else {
-    const ex = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
-    if (ex) Promise.resolve(ex.call(document)).catch(()=>{});
-    const pv = $('playerView');
-    if (pv) pv.classList.remove('lyrics-full');
-  }
+  if (isFsAny()) exitPlayFullscreen();
+  else enterPlayFullscreen();
 }
+
+/* Esc 退出全屏统一交给 hotkeys.js 处理（避免两个监听器抢事件、状态被异步改掉） */
 $('fsBtn').addEventListener('click', toggleFullscreen);
+
+/* 点击封面 = 进入 / 退出全屏播放页 */
+var pCoverEl = document.getElementById('pCover');
+if (pCoverEl) {
+  pCoverEl.addEventListener('click', function (e) {
+    e.stopPropagation();
+    toggleFullscreen();
+  });
+}
 document.addEventListener('fullscreenchange', () => { updateFsIcon(); syncLyricsFull(); });
 document.addEventListener('webkitfullscreenchange', () => { updateFsIcon(); syncLyricsFull(); });
 updateFsIcon();

@@ -119,7 +119,10 @@ $('coverInput').addEventListener('change',e=>{
   reader.readAsDataURL(f);
 });
 
-$('backBtn').addEventListener('click',()=>{ if (prevView === 'detail') setView('detail'); else if (prevView === 'artist') setView('artist'); else setView('lib'); });
+$('backBtn').addEventListener('click',()=>{
+  if (typeof isFsAny === 'function' && isFsAny()) { exitPlayFullscreen(); return; }
+  if (prevView === 'detail') setView('detail'); else if (prevView === 'artist') setView('artist'); else setView('lib');
+});
 $('playBtn').addEventListener('click',togglePlay);
 $('miniPlay').addEventListener('click',e=>{e.stopPropagation();togglePlay();});
 $('prevBtn').addEventListener('click',()=>step(-1));

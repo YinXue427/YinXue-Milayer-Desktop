@@ -20,7 +20,12 @@ document.addEventListener('keydown',e=>{
     if($('queueMask').classList.contains('on')){$('queueMask').classList.remove('on');return;}
     if(videoMask.classList.contains('on')){closeVideoModal();return;}
     if($('artistModal').classList.contains('on')){$('artistModal').classList.remove('on');return;}
-    if(playerView.classList.contains('on')){ if (prevView === 'detail') setView('detail'); else if (prevView === 'artist') setView('artist'); else setView('lib'); return; }
+    if(playerView.classList.contains('on')){
+      /* 全屏时 Esc 只退出全屏，留在播放页；再按一次才退出播放页 */
+      if (typeof isFsAny === 'function' && isFsAny()) { exitPlayFullscreen(); return; }
+      if (prevView === 'detail') setView('detail'); else if (prevView === 'artist') setView('artist'); else setView('lib');
+      return;
+    }
     if(detailView.classList.contains('on') || artistView.classList.contains('on')){setView('lib');return;}
     return;
   }

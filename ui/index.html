@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>YinXue Milayer · 音乐播放器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0a0c'/%3E%3Cpath d='M40 68a8 8 0 1 1-8-8V30l36-8v38a8 8 0 1 1-8-8V36L40 42z' fill='%23fff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/main.css?v=311">
+  <link rel="stylesheet" href="css/main.css?v=330">
   <link rel="stylesheet" href="css/amll.css?v=248">
   <style>
   /* 首次启动开场动画：内联，保证首帧就是黑场，不等外部 CSS */
@@ -181,16 +181,6 @@ try {
                   <button class="audio-level-btn" data-level="hires"><span class="al-label">Hi-Res</span></button>
                 </div>
                 <div class="setting-hint" id="audioLevelDesc">当前：极高（无损/Hi-Res 需会员或该级别可用，否则自动回退）</div>
-              </div>
-
-              <div class="section-title">网络 / 接口</div>
-              <div class="setting-group">
-                <div class="setting-row">
-                  <label>自定义 API 地址</label>
-                  <button class="btn ghost tiny" id="resetApiBtn" style="padding: 4px 8px; font-size: 12px;">恢复默认</button>
-                </div>
-                <input type="text" id="apiBaseInput" class="setting-input" placeholder="https://api.replow.org">
-                <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">修改后重新搜索或刷新页面生效</div>
               </div>
 
               <div class="section-title">外观</div>
@@ -917,9 +907,14 @@ try {
     <div class="p-body">
       <aside class="p-left">
         <div class="cover-3d">
-          <div class="cover-card">
+          <div class="cover-card" id="pCover" title="全屏播放（Esc 退出）">
             <div class="cover-img" id="coverImg"></div>
             <div class="cover-fallback" id="coverFallback"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+            <div class="cover-hint">
+              <svg class="hi-expand" viewBox="0 0 24 24"><path d="M9.5 4.5H4.5v5M14.5 4.5h5v5M19.5 14.5v5h-5M4.5 14.5v5h5"/></svg>
+              <svg class="hi-collapse" viewBox="0 0 24 24"><path d="M9.5 4.5v5h-5M14.5 4.5v5h5M19.5 14.5h-5v5M4.5 14.5h5v5"/></svg>
+              <span id="coverHintText">全屏播放</span>
+            </div>
           </div>
         </div>
         <div class="side-meta">
@@ -1069,11 +1064,11 @@ try {
 <script src="js1/zoom-transition.js?v=35"></script>
 <script src="js1/mini-orb.js?v=4"></script>
 <script src="js1/dev-mode.js?v=262"></script>
-<script src="js1/settings.js?v=79"></script>
+<script src="js1/settings.js?v=80"></script>
 <script src="js1/lyrics-parser.js"></script>
-<script src="js1/render.js?v=3"></script>
+<script src="js1/render.js?v=4"></script>
 <script src="js1/search.js?v=14"></script>
-<script src="js1/queue.js?v=34"></script>
+<script src="js1/queue.js?v=35"></script>
 <script src="js1/remote-mode.js?v=20"></script>
 <script src="js1/home.js"></script>
 <script src="js1/artist-detail.js?v=101"></script>
@@ -1087,7 +1082,7 @@ try {
   <script src="js1/lyrics-preview.js"></script>
 <script src="js1/play-controls.js"></script>
 <script src="js1/wave-progress.js"></script>
-<script src="js1/audio-events.js?v=2"></script>
+<script src="js1/audio-events.js?v=4"></script>
 <script src="js1/mv-player.js"></script>
 <script src="js1/import-local.js"></script>
 <script src="js1/account.js"></script>
@@ -1097,10 +1092,20 @@ try {
 <script src="js1/hotkeys.js"></script>
 <script src="js1/onboarding.js?v=3"></script>
 <script src="js1/home-quote.js?v=7"></script>
-<script src="js1/song-info.js?v=2"></script>
+<script src="js1/song-info.js?v=3"></script>
 <script src="js1/radio.js?v=22"></script>
-<script src="js1/desktop-tray.js?v=1"></script>
+<script src="js1/desktop-tray.js?v=2"></script>
 <script src="js1/boot.js?v=266"></script>
 
+
+<!-- 桌面版：无边框窗口的拖动条与窗口按钮 -->
+<div class="drag-strip" data-tauri-drag-region></div>
+<div class="win-ctl" id="winCtl" aria-hidden="true">
+  <button class="wc-btn" id="wcMin" title="最小化" aria-label="最小化"><svg viewBox="0 0 14 14"><path d="M3 7h8"/></svg></button>
+  <button class="wc-btn" id="wcMax" title="最大化" aria-label="最大化"><svg viewBox="0 0 14 14"><rect x="3.1" y="3.1" width="7.8" height="7.8" rx="2.2"/></svg></button>
+  <button class="wc-btn close" id="wcClose" title="关闭" aria-label="关闭"><svg viewBox="0 0 14 14"><path d="M4 4l6 6"/><path d="M10 4l-6 6"/></svg></button>
+</div>
+
+<script src="js1/window-controls.js?v=3"></script>
 </body>
 </html>

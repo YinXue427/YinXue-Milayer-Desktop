@@ -49,7 +49,7 @@ var QueueDrag = (function () {
     if (!list || e.button !== 0) return;
     if (e.target.closest('[data-del]')) return;
     var r = e.target.closest('.queue-item');
-    if (!r) return;
+    if (!r || r.classList.contains('played') || r.classList.contains('on')) return;
     row = r; fromIndex = rows().indexOf(r); toIndex = fromIndex;
     startX = e.clientX; startY = e.clientY; lastY = e.clientY;
     active = false;
@@ -146,15 +146,45 @@ function queueRipple(e) {
   setTimeout(function () { s.remove(); }, 520);
 }
 
+function queueSec(text) {
+  const d = document.createElement('div');
+  d.className = 'queue-sec';
+  d.textContent = text;
+  return d;
+}
+
+/* 让当前歌曲贴在列表第一行：上方留给已播放，下方是待播。
+   待播不够一屏时补一段底部留白，否则滚不到顶（Apple Music 同样会补齐） */
+function queueFocusCurrent() {
+  const listEl = $('queueList');
+  if (!listEl) return;
+  const el = listEl.querySelector('.queue-item.on');
+  if (!el) { listEl.style.paddingBottom = ''; listEl.scrollTop = 0; return; }
+  if (!listEl.clientHeight) return;
+
+  /* 用 offsetTop 算，不碰 getBoundingClientRect：抽屉还在滑入时 rect 会被 transform 干扰 */
+  listEl.style.paddingBottom = '0px';
+  void listEl.offsetHeight;
+  const innerTop = el.offsetTop - listEl.offsetTop;
+  const below = listEl.scrollHeight - innerTop - el.offsetHeight;
+  const spare = listEl.clientHeight - below - 32;
+  listEl.style.paddingBottom = Math.max(0, Math.round(spare)) + 'px';
+  listEl.scrollTop = innerTop - 16;
+}
+
 function renderQueue() {
   $('queueCount').textContent = songs.length;
   const listEl = $('queueList');
   listEl.innerHTML = '';
 
+  if (cur > 0) listEl.appendChild(queueSec('已播放'));
+
   songs.forEach((s, i) => {
+    if (i === (cur < 0 ? 0 : cur + 1)) listEl.appendChild(queueSec('接下来播放'));
+
     const isCur = (i === cur);
     const el = document.createElement('div');
-    el.className = 'queue-item' + (isCur ? ' on' : '') + (s._insert ? ' ins' : '');
+    el.className = 'queue-item' + (isCur ? ' on' : '') + (i < cur ? ' played' : '') + (s._insert ? ' ins' : '');
     el.dataset.i = i;
 
     let coverHtml = s.cover
@@ -203,6 +233,19 @@ function renderQueue() {
   });
 
   QueueDrag.bind(listEl);
+  /* 抽屉滑入 + 封面加载期间布局还在变，短时间内反复补正，直到当前项真的贴到第一行 */
+  requestAnimationFrame(queueFocusCurrent);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueFocusCurrent);
+  setTimeout(queueFocusCurrent, 800);
+  let tick = 0;
+  const fixTimer = setInterval(function () {
+    queueFocusCurrent();
+    const l = $('queueList');
+    const el = l && l.querySelector('.queue-item.on');
+    if (!l || !el || ++tick >= 10) { clearInterval(fixTimer); return; }
+    const gap = el.getBoundingClientRect().top - l.getBoundingClientRect().top;
+    if (tick > 2 && Math.abs(gap - 16) <= 3) clearInterval(fixTimer);
+  }, 60);
 }
 
 (function bindQueueChrome() {

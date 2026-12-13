@@ -74,6 +74,11 @@ function applyViewBg(name) {
 }
 
 function setViewRaw(name, opts) {
+  /* 离开播放页就别留在全屏里 */
+  if (name !== 'player' && typeof isFsAny === 'function' && isFsAny() &&
+      typeof exitPlayFullscreen === 'function') {
+    exitPlayFullscreen();
+  }
   /* quiet：由 zoom 转场接管时不挂 ui-moving。
      ui-moving 会临时停掉侧栏/顶栏/迷你条的 backdrop-filter，
      挂在转场上就会看到毛玻璃"闪一下变清晰"，和形变叠在一起很乱 */

@@ -132,6 +132,14 @@ var SongInfo = (function () {
     });
   }
 
+  /* 接口没响应时别一直转圈：8 秒拿不到就按空详情渲染 */
+  function withTimeout(p, ms) {
+    return Promise.race([
+      p,
+      new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms); })
+    ]);
+  }
+
   async function load(nid) {
     if (cache[nid]) { render(cache[nid]); return; }
     renderShell();
@@ -139,7 +147,7 @@ var SongInfo = (function () {
     var detail = null, album = null, credit = [];
 
     try {
-      var r = await API.fetch(API_BASE + '/song/detail?ids=' + nid);
+      var r = await withTimeout(API.fetch(API_BASE + '/song/detail?ids=' + nid), 8000);
       var j = await r.json();
       var s = (j.songs || (j.data && j.data.songs) || [])[0];
       if (s) {
@@ -160,7 +168,7 @@ var SongInfo = (function () {
 
     if (detail && detail.albumId) {
       try {
-        var ar = await API.fetch(API_BASE + '/album?id=' + detail.albumId);
+        var ar = await withTimeout(API.fetch(API_BASE + '/album?id=' + detail.albumId), 8000);
         var aj = await ar.json();
         var a = aj.album || aj;
         album = {
@@ -174,7 +182,7 @@ var SongInfo = (function () {
     }
 
     try {
-      var lr = await API.fetch(API_BASE + '/lyric/new?id=' + nid);
+      var lr = await withTimeout(API.fetch(API_BASE + '/lyric/new?id=' + nid), 8000);
       var lj = await lr.json();
       credit = parseCredit(lyricToText((lj.lrc && lj.lrc.lyric) || ''));
     } catch (e) {}
