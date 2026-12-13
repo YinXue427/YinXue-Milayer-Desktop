@@ -3,6 +3,7 @@
 Milayer 的桌面 / 平板客户端：**Tauri 2 外壳 + 内置 Rust 后端 + 同一套前端**。
 双击即用，不需要另起 Node、不需要浏览器、不需要公网。
 
+[官网](https://milayer.kesug.com/) ·
 [主仓库（前端与 Web 版）](https://github.com/YinXue427/YinXue-Milayer) ·
 [后端接口](https://api.replow.org) ·
 **[下载最新版](https://github.com/YinXue427/YinXue-Milayer-Desktop/releases/latest)**
