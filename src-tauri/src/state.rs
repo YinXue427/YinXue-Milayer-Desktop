@@ -72,4 +72,8 @@ pub struct PlayerSnap {
     pub volume: f64,
     #[serde(default)]
     pub mode: String,
+    #[serde(default)]
+    pub next_title: String,
+    #[serde(default)]
+    pub next_artist: String,
 }

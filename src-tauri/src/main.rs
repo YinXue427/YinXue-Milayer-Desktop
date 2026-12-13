@@ -290,6 +290,8 @@ fn sync_player_state(
             volume: snap.volume,
             mode: snap.mode.clone(),
             cover: snap.cover.clone(),
+            next_title: snap.next_title.clone(),
+            next_artist: snap.next_artist.clone(),
         },
     );
 }

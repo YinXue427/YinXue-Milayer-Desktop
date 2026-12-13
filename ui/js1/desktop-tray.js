@@ -42,10 +42,19 @@
       if (String(cov).indexOf('blob:') === 0) cov = '';
       /* 手机遥控访问不到 127.0.0.1，本地封面不下发 */
       if (window.MediaAPI && MediaAPI.owns(cov)) cov = '';
+      var nextTitle = '', nextArtist = '';
+      if (mode === 'one') {
+        nextTitle = s.name || ''; nextArtist = s.artist || '';
+      } else if (mode !== 'shuffle' && songs.length > 1) {
+        var ns = songs[(cur + 1) % songs.length];
+        if (ns) { nextTitle = ns.name || ''; nextArtist = ns.artist || ''; }
+      }
       var snap = {
         title: s.name || '',
         artist: s.artist || '',
         cover: cov,
+        next_title: nextTitle,
+        next_artist: nextArtist,
         playing: !!(typeof audio !== 'undefined' && audio && !audio.paused && !audio.ended),
         position: (typeof audio !== 'undefined' && audio && isFinite(audio.currentTime)) ? audio.currentTime : 0,
         duration: (typeof audio !== 'undefined' && audio && isFinite(audio.duration)) ? audio.duration : 0,

@@ -97,7 +97,7 @@ discovery / dj / login / mv / playlist / record / search / simi / song / toplist
 
 ![任务栏歌词](screenshots/taskbar-lyrics.png)
 
-**手机遥控**——同一 Wi-Fi 下扫码打开，不需要装 App；封面、歌词、进度、音量和播放键都在一页里，拖动进度条直接 seek。
+**手机遥控**——同一 Wi-Fi 下扫码打开，不需要装 App；封面、歌词、进度、音量和播放键都在一页里，拖动进度条直接 seek，下一首也能直接看到。
 
 ![手机遥控](screenshots/remote.jpg)
 

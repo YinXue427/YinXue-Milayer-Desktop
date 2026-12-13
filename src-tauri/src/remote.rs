@@ -28,6 +28,8 @@ pub struct RemoteState {
     pub volume: f64,
     pub mode: String,
     pub cover: String,
+    pub next_title: String,
+    pub next_artist: String,
 }
 
 #[derive(Serialize, Clone)]
