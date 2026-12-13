@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Milayer promo</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1920px;height:1080px;overflow:hidden;background:#08080c}
+  body{font-family:"Noto Sans CJK SC","Noto Sans CJK","Source Han Sans SC",sans-serif;
+       color:#fff;-webkit-font-smoothing:antialiased}
+
+  #stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#08080c}
+
+  /* ---------- 背景 ---------- */
+  #bg{position:absolute;inset:0;
+      background:
+        radial-gradient(1000px 700px at 50% 36%, rgba(124,92,255,.28), transparent 72%),
+        radial-gradient(820px 600px at 74% 80%, rgba(255,92,138,.13), transparent 72%),
+        radial-gradient(1200px 900px at 18% 12%, rgba(80,110,255,.10), transparent 70%),
+        #08080c}
+  #vignette{position:absolute;inset:0;
+      background:radial-gradient(120% 90% at 50% 50%, transparent 45%, rgba(0,0,0,.62) 100%)}
+  #grain{position:absolute;inset:0;opacity:.05;mix-blend-mode:overlay;
+      background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='.6'/></svg>")}
+
+  /* ---------- 通用 ---------- */
+  .abs{position:absolute;will-change:transform,opacity}
+  .card{background:#0e0e14;border-radius:26px;overflow:hidden;
+        box-shadow:0 50px 140px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.09),
+                   inset 0 1px 0 rgba(255,255,255,.10)}
+
+  /* ---------- S0 logo ---------- */
+  #logoWrap{left:50%;top:50%;transform:translate(-50%,-50%)}
+  #logo{transform-origin:50% 50%}
+  .bar{stroke-linecap:round;fill:#fff}
+  #logoTxt{text-align:center;margin-top:46px;font-size:76px;font-weight:700;
+           letter-spacing:-.02em;opacity:0}
+  #logoTxt span{background:linear-gradient(180deg,#fff 40%,#cfc9e8);-webkit-background-clip:text;
+           background-clip:text;color:transparent}
+  #logoSub{text-align:center;margin-top:16px;font-size:23px;color:#8f8aa4;
+           letter-spacing:.06em;opacity:0}
+
+  /* ---------- S2 主窗口 ---------- */
+  #winWrap{left:50%;top:52%;transform:translate(-50%,-50%)}
+  #win{width:1180px;height:745px;border-radius:24px;position:relative;overflow:hidden;
+       box-shadow:0 60px 170px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.10),
+                  0 0 90px rgba(124,92,255,.22),inset 0 1px 0 rgba(255,255,255,.12)}
+  #win img{width:100%;height:100%;object-fit:cover;display:block}
+  #win .glare{position:absolute;inset:0;pointer-events:none;
+      background:linear-gradient(135deg,rgba(255,255,255,.10),transparent 42%)}
+  #winCap{margin-top:30px;text-align:center;font-size:20px;color:#7f7a92;letter-spacing:.08em;opacity:0}
+
+  /* ---------- S3 歌词 ---------- */
+  #lyrBlock{left:120px;top:250px;width:760px}
+  #lyrTag{font-size:15px;letter-spacing:.28em;color:#7c5cff;font-weight:600;opacity:0}
+  #lyrTitle{margin-top:26px;font-size:56px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+  #lyrTitle em{font-style:normal;color:#b9a9ff}
+  .lyr{font-size:34px;line-height:1.75;color:#585270;will-change:transform,opacity;
+       font-weight:500;transform-origin:left center}
+  .lyr.on{color:#fff}
+  .lyr .hl{position:relative;color:#fff}
+  #lyrLines{margin-top:36px}
+  #lyrKara span{color:#4b4560;transition:none}
+
+  /* ---------- S3b 播放页截图 ---------- */
+  #lyrShot{left:930px;top:186px;width:840px;border-radius:20px;overflow:hidden;opacity:0;
+      box-shadow:0 56px 150px rgba(0,0,0,.74),0 0 0 1px rgba(255,255,255,.10)}
+  #lyrShot img{width:100%;display:block}
+
+  /* ---------- S4 特性卡 ---------- */
+  #featHead{left:0;right:0;top:196px;text-align:center;font-size:40px;font-weight:700;
+      letter-spacing:-.01em;opacity:0}
+  #featWrap{left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:38px}
+  .feat{width:470px;height:336px;border-radius:28px;padding:42px 38px;position:relative;
+        background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
+        border:1px solid rgba(255,255,255,.10);backdrop-filter:blur(8px)}
+  .feat .ic{width:52px;height:52px;margin-bottom:28px;color:#b9a9ff}
+  .feat h3{font-size:30px;font-weight:700;letter-spacing:-.01em}
+  .feat p{margin-top:16px;font-size:18px;line-height:1.65;color:#8b86a0}
+
+  /* ---------- S5 波形 ---------- */
+  #waveWrap{left:50%;top:46%;transform:translate(-50%,-50%);width:1500px;text-align:center}
+  #waveTitle{font-size:54px;font-weight:700;letter-spacing:-.01em;opacity:0}
+  #waveSub{margin-top:18px;font-size:22px;color:#8b86a0;opacity:0}
+  #waveSvg{margin-top:64px;width:1400px;height:150px;display:block;margin-left:auto;margin-right:auto}
+
+  /* ---------- S6 全屏 ---------- */
+  #fsWrap{left:50%;top:50%;transform:translate(-50%,-50%);width:1240px;height:700px;
+      border-radius:10px;overflow:hidden;
+      box-shadow:0 60px 180px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.08)}
+  #fsWrap img{width:100%;height:100%;object-fit:cover;display:block}
+  #fsCap{left:0;right:0;top:62px;text-align:center;font-size:24px;color:#9b96ac;
+         letter-spacing:.12em;opacity:0}
+
+  /* ---------- S7 结尾 ---------- */
+  #endWrap{left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+  #endTxt{font-size:88px;font-weight:700;letter-spacing:-.025em;opacity:0}
+  #endTxt span{background:linear-gradient(180deg,#fff 38%,#c3bce0);-webkit-background-clip:text;
+      background-clip:text;color:transparent}
+  #endUrl{margin-top:30px;font-size:26px;color:#b9a9ff;letter-spacing:.04em;opacity:0}
+  #endPlat{margin-top:20px;font-size:20px;color:#8d88a2;letter-spacing:.18em;opacity:0}
+
+  /* ---------- 进度光条 ---------- */
+  #hud{position:absolute;left:0;bottom:0;height:2px;
+       background:linear-gradient(90deg,#7c5cff,#ff5c8a);opacity:.55}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div>
+  <div id="grain"></div>
+
+  <!-- S0 -->
+  <div id="logoWrap" class="abs">
+    <svg id="logo" width="240" height="240" viewBox="0 0 512 512">
+      <rect x="0" y="0" width="512" height="512" rx="116" fill="#141019"/>
+      <rect x="1.5" y="1.5" width="509" height="509" rx="114.5" fill="none"
+            stroke="rgba(255,255,255,.16)" stroke-width="3"/>
+      <rect class="bar" data-i="0" x="88"  y="206" width="62" height="100" rx="31" opacity=".56"/>
+      <rect class="bar" data-i="1" x="225" y="116" width="62" height="280" rx="31"/>
+      <rect class="bar" data-i="2" x="362" y="168" width="62" height="176" rx="31" opacity=".86"/>
+    </svg>
+    <div id="logoTxt"><span>Milayer</span></div>
+    <div id="logoSub">音乐是灵魂的避风港</div>
+  </div>
+
+  <!-- S2 -->
+  <div id="winWrap" class="abs">
+    <div id="win" class="card">
+      <img id="winImg" src="../../screenshots/desktop-home.jpg" alt="">
+      <div class="glare"></div>
+    </div>
+    <div id="winCap">1360 × 860 · 无边框 · 22px 圆角</div>
+  </div>
+
+  <!-- S3 -->
+  <div id="lyrBlock" class="abs">
+    <div id="lyrTag">LYRICS ENGINE</div>
+    <div id="lyrTitle">逐字歌词<br><em>TTML / AMLL</em></div>
+    <div id="lyrLines">
+      <div class="lyr on" data-d="0" id="lyrKara"><span>爱</span><span>像</span><span>是</span><span>一</span><span>场</span><span>小</span><span>雨</span><span>淅</span><span>沥</span><span>沥</span><span>淅</span><span>沥</span><span>沥</span></div>
+      <div class="lyr" data-d="1">滴入我回忆</div>
+      <div class="lyr" data-d="2">爱又像一场旅行走停停走停停</div>
+      <div class="lyr" data-d="3">忽然遇见你</div>
+    </div>
+  </div>
+
+  <div id="lyrShot" class="abs">
+    <img src="../../screenshots/desktop-player.jpg" alt="">
+  </div>
+
+  <!-- S4 -->
+  <div id="featHead" class="abs">还能做什么</div>
+  <div id="featWrap" class="abs">
+    <div class="feat" data-d="0">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M4 14v-2M8 18V8M12 20V4M16 18V8M20 14v-2" stroke-linecap="round"/>
+      </svg>
+      <h3>逐字歌词</h3>
+      <p>解析 Apple Music 的 TTML：逐字高亮、和声分色、对唱双行。</p>
+    </div>
+    <div class="feat" data-d="1">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4" stroke-linecap="round"/>
+      </svg>
+      <h3>托盘常驻</h3>
+      <p>右键任务栏图标：封面、上一首下一首、波浪进度条，还有搜索和设置。</p>
+    </div>
+    <div class="feat" data-d="2">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <rect x="2" y="6" width="14" height="12" rx="2.5"/><rect x="16.5" y="9" width="5.5" height="2.4" rx="1.2"/>
+        <circle cx="7" cy="11" r="1.1" fill="currentColor" stroke="none"/><path d="M6 15h4" stroke-linecap="round"/>
+      </svg>
+      <h3>遥控器模式</h3>
+      <p>方向键 / OK / 长按 OK 进全屏 / 返回键，焦点自己算位置。</p>
+    </div>
+  </div>
+
+  <!-- S5 -->
+  <div id="waveWrap" class="abs">
+    <div id="waveTitle">波浪进度条</div>
+    <div id="waveSub">已播段是一条持续流动的正弦波，暂停时振幅慢慢收成一条直线</div>
+    <svg id="waveSvg" viewBox="0 0 1400 120">
+      <path id="waveBase" d="" stroke="rgba(255,255,255,.18)" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path id="waveLive" d="" stroke="url(#g1)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+      <line id="wavePlay" x1="0" y1="16" x2="0" y2="104" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#ff5c8a"/>
+      </linearGradient></defs>
+    </svg>
+  </div>
+
+  <!-- S6 -->
+  <div id="fsCap" class="abs">全屏时，只剩封面和歌词</div>
+  <div id="fsWrap" class="abs">
+    <img src="../../screenshots/desktop-fullscreen.jpg" alt="">
+  </div>
+
+  <!-- S7 -->
+  <div id="endWrap" class="abs">
+    <div id="endTxt"><span>Milayer</span></div>
+    <div id="endUrl">milayer.kesug.com</div>
+    <div id="endPlat">WINDOWS · LINUX · ANDROID</div>
+  </div>
+
+  <div id="vignette"></div>
+  <div id="hud"></div>
+</div>
+
+<script>
+const DUR = 28;                       // 总时长
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+const c01 = v => Math.min(1, Math.max(0, v));
+const seg = (t, a, b) => c01((t - a) / (b - a));
+const eOut  = t => t >= 1 ? 1 : 1 - Math.pow(2, -10 * t);
+const eOut2 = t => 1 - Math.pow(1 - t, 2);
+const eOut3 = t => 1 - Math.pow(1 - t, 3);
+const eInOut = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3) / 2;
+const eBack = t => 1 + 2.4*Math.pow(t-1,3) + 1.4*Math.pow(t-1,2);
+const mix = (a, b, p) => a + (b - a) * p;
+
+const bars  = $$('.bar').map(el => ({
+  el,
+  y0: +el.getAttribute('y'),
+  h0: +el.getAttribute('height')
+}));
+const keep  = (el, on, style) => { if (el) el.style.cssText = style; };
+
+function render(t) {
+  const W = 1920, H = 1080;
+
+  /* ---- S0 logo 0.0-4.6 ---- */
+  {
+    // 三根条依次长出
+    bars.forEach((b, i) => {
+      const p = eOut2(seg(t, 0.35 + i * 0.12, 1.35 + i * 0.12));
+      const hh = b.h0 * p;
+      b.el.setAttribute('height', hh.toFixed(2));
+      b.el.setAttribute('y', (b.y0 + b.h0 - hh).toFixed(2));
+    });
+    const logoEl = $('#logo');
+    const glow = eOut2(seg(t, 0.4, 1.6)) * (1 - seg(t, 3.4, 4.6) * 0.55);
+    logoEl.style.filter = `drop-shadow(0 0 ${34*glow}px rgba(124,92,255,${.55*glow}))`;
+
+    const pop = eBack(seg(t, 1.05, 1.85));
+    const fadeOut = 1 - eInOut(seg(t, 3.35, 4.35));
+    const scl = 1 + seg(t, 3.35, 4.35) * 0.06;
+    const wrap = $('#logoWrap');
+    wrap.style.transform =
+      `translate(-50%,-50%) translateY(${mix(0,-26,seg(t,3.35,4.35))}px) scale(${scl.toFixed(3)})`;
+    wrap.style.opacity = fadeOut.toFixed(3);
+    logoEl.style.transform = `scale(${(0.92 + 0.08*pop).toFixed(3)})`;
+    logoEl.style.opacity = eOut2(seg(t, 0.2, 0.9)).toFixed(3);
+
+    $('#logoTxt').style.opacity = (eOut2(seg(t, 1.15, 1.95)) * fadeOut).toFixed(3);
+    $('#logoTxt').style.transform =
+      `translateY(${mix(24, 0, eOut2(seg(t,1.15,1.95))).toFixed(1)}px)`;
+    $('#logoSub').style.opacity = (eOut2(seg(t, 1.5, 2.3)) * fadeOut * .95).toFixed(3);
+    $('#logoSub').style.transform =
+      `translateY(${mix(16, 0, eOut2(seg(t,1.5,2.3))).toFixed(1)}px)`;
+  }
+
+  /* ---- S2 主窗口 4.2-9.4 ---- */
+  {
+    const inP  = eOut3(seg(t, 4.35, 5.35));
+    const outP = eInOut(seg(t, 8.3, 9.25));
+    const wrap = $('#winWrap');
+    const sc = mix(0.88, 1, inP) * (1 + outP * 0.03);
+    wrap.style.transform =
+      `translate(-50%,-50%) translateY(${mix(46,0,inP) + outP*26}px) scale(${sc.toFixed(4)})`;
+    wrap.style.opacity = (inP * (1 - outP)).toFixed(3);
+
+    // 图片在整个 S2 内缓慢推近
+    const zoom = mix(1.00, 1.06, eInOut(seg(t, 4.6, 9.2)));
+    $('#winImg').style.transform = `scale(${zoom.toFixed(4)})`;
+    $('#winImg').style.transformOrigin = '50% 44%';
+
+    $('#winCap').style.opacity = (eOut2(seg(t, 5.2, 6.0)) * (1 - outP) * .9).toFixed(3);
+  }
+
+  /* ---- S3 歌词 9.0-14.0 ---- */
+  {
+    const inP = eOut3(seg(t, 9.1, 10.0));
+    const outP = eInOut(seg(t, 13.1, 14.0));
+    const blk = $('#lyrBlock');
+    blk.style.opacity = (inP * (1 - outP)).toFixed(3);
+    blk.style.transform =
+      `translateY(${mix(34,0,inP) + outP*22}px)`;
+
+    $('#lyrTag').style.opacity   = eOut2(seg(t, 9.25, 9.9)).toFixed(3);
+    $('#lyrTitle').style.opacity = eOut2(seg(t, 9.4, 10.25)).toFixed(3);
+
+    // 首行逐字点亮（TTML 的卖点）
+    {
+      const sp = document.querySelectorAll('#lyrKara span');
+      const start = 10.55, step = 0.062;
+      sp.forEach((el, k) => {
+        const on = t >= start + k * step;
+        el.style.color = on ? '#ffffff' : '#4b4560';
+      });
+    }
+
+    // 歌词行随“节拍”逐行点亮
+    $$('.lyr').forEach((el, i) => {
+      const d = i * 0.36;
+      const a = eOut2(seg(t, 9.9 + d, 10.7 + d));
+      el.style.opacity = (a * .95).toFixed(3);
+      el.style.transform = `translateX(${mix(28,0,a).toFixed(1)}px)`;
+      const lit = seg(t, 10.9 + i * 0.62, 11.5 + i * 0.62);
+      const onCls = lit > 0.55;
+      if (onCls !== el.classList.contains('on')) el.classList.toggle('on', onCls);
+      // 当前行放大一点，模拟卡拉OK推进
+      const act = lit > 0.55 && lit < 1.4 ? 1 : 0;
+      el.style.fontWeight = act ? 600 : 500;
+    });
+  }
+
+  /* ---- S3b 截图卡 ---- */
+  {
+    const inP  = eOut3(seg(t, 9.55, 10.6));
+    const outP = eInOut(seg(t, 13.1, 14.0));
+    const el = $('#lyrShot');
+    el.style.opacity = (inP * (1 - outP)).toFixed(3);
+    el.style.transform =
+      `translateX(${mix(70,0,inP) + outP*40}px) rotate(${mix(-3.4,-1.5,inP).toFixed(2)}deg) scale(${(mix(0.93,1,inP)).toFixed(3)})`;
+  }
+
+  /* ---- S4 三卡 13.8-18.0 ---- */
+  {
+    const outP = eInOut(seg(t, 17.2, 17.9));
+    const hP = eOut2(seg(t, 13.95, 14.75)) * (1 - outP);
+    $('#featHead').style.opacity = hP.toFixed(3);
+    $('#featHead').style.transform = `translateY(${mix(20,0,eOut2(seg(t,13.95,14.75))) + outP*20}px)`;
+    $$('.feat').forEach((el, i) => {
+      const d = i * 0.34;
+      const a = eBack(seg(t, 14.0 + d, 14.9 + d));
+      const fade = eOut2(seg(t, 14.0 + d, 14.75 + d));
+      el.style.opacity = (fade * (1 - outP)).toFixed(3);
+      el.style.transform =
+        `translateY(${mix(70, 0, a) + outP*40}px) scale(${(0.94 + 0.06*a).toFixed(3)})`;
+    });
+    const headP = eOut2(seg(t, 13.9, 14.7)) * (1 - outP);
+    // 轻微整体上浮，制造呼吸
+    const wrapP = eInOut(seg(t, 13.9, 18.0));
+    $('#featWrap').style.transform = `translateY(${(1 - wrapP) * 8}px)`;
+  }
+
+  /* ---- S5 波形 17.6-22.0 ---- */
+  {
+    const inP = eOut3(seg(t, 17.75, 18.55));
+    const outP = eInOut(seg(t, 21.1, 21.95));
+    const w = $('#waveWrap');
+    w.style.opacity = (inP * (1 - outP)).toFixed(3);
+    w.style.transform = `translate(-50%,-50%) translateY(${outP*24}px)`;
+
+    $('#waveTitle').style.opacity = eOut2(seg(t, 17.9, 18.6)).toFixed(3);
+    $('#waveSub').style.opacity   = eOut2(seg(t, 18.15, 18.9)).toFixed(3);
+
+    // 正弦波：已播段振幅随“播放”增长后稳定
+    const span = 1400, cy = 60, midY = 60;
+    const prog = 0.66;                     // 播放头位置
+    const amp = 22;
+    const N = 220;
+    let dLive = '', dBase = '';
+    const phase = t * 5.2;
+    for (let i = 0; i <= N; i++) {
+      const x = span * i / N;
+      const y = cy + Math.sin(x / 52 + phase) * amp * Math.exp(-Math.pow((x - span*0.5)/880, 2));
+      if (i === 0) { dLive = `M${x.toFixed(1)},${y.toFixed(2)}`; dBase = `M${x.toFixed(1)},${cy}`; }
+      else { dLive += `L${x.toFixed(1)},${y.toFixed(2)}`; dBase += `L${x.toFixed(1)},${cy}`; }
+    }
+    $('#waveBase').setAttribute('d', dBase);
+    $('#waveLive').setAttribute('d', dLive);
+    $('#waveLive').setAttribute('stroke-dasharray', `${span*prog} ${span}`);
+    $('#wavePlay').setAttribute('x1', (span*prog).toFixed(1));
+    $('#wavePlay').setAttribute('x2', (span*prog).toFixed(1));
+    const ph = eOut2(seg(t, 18.0, 18.7));
+    $('#wavePlay').style.opacity = ph.toFixed(3);
+    $('#waveSvg').style.opacity = ph.toFixed(3);
+  }
+
+  /* ---- S6 全屏 21.6-25.6 ---- */
+  {
+    const inP = eOut3(seg(t, 21.75, 22.7));
+    const outP = eInOut(seg(t, 24.7, 25.55));
+    const wrap = $('#fsWrap');
+    const sc = mix(0.93, 1, inP) * (1 + outP * 0.035);
+    wrap.style.transform = `translate(-50%,-50%) scale(${sc.toFixed(4)})`;
+    wrap.style.opacity = (inP * (1 - outP)).toFixed(3);
+    wrap.style.marginTop = `${(1-inP)*40}px`;
+
+    $('#fsCap').style.opacity = (eOut2(seg(t, 22.4, 23.1)) * (1 - outP) * .95).toFixed(3);
+  }
+
+  /* ---- S7 结尾 25.2-28 ---- */
+  {
+    const inP = eOut3(seg(t, 25.25, 26.15));
+    const wrap = $('#endWrap');
+    wrap.style.opacity = inP.toFixed(3);
+    wrap.style.transform = `translate(-50%,-50%) translateY(${mix(30,0,inP)}px)`;
+
+    $('#endTxt').style.opacity = eOut2(seg(t, 25.35, 26.1)).toFixed(3);
+    $('#endTxt').style.letterSpacing = `${mix(.06, -.025, eInOut(seg(t, 25.35, 26.4)))}em`;
+    $('#endUrl').style.opacity = eOut2(seg(t, 25.9, 26.65)).toFixed(3);
+    $('#endUrl').style.transform = `translateY(${mix(18,0,eOut2(seg(t,25.9,26.65)))}px)`;
+    $('#endPlat').style.opacity = eOut2(seg(t, 26.3, 27.0)).toFixed(3);
+  }
+
+  /* ---- HUD 进度条 ---- */
+  const hud = $('#hud');
+  hud.style.width = (W * c01(t / DUR)).toFixed(1) + 'px';
+  hud.style.opacity = t < DUR - 0.35 ? .5 : 0;
+}
+
+/* 供 headless 逐帧调用 */
+window.renderFrame = t => { render(t); return true; };
+window.__DUR = DUR;
+render(0);
+</script>
+</body>
+</html>
