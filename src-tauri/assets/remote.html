@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Milayer 遥控器</title>
+<style>
+  :root{
+    --bg:#0b0b0f; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.10);
+    --text:#f4f4f7; --muted:rgba(255,255,255,.56); --accent:#9db4ff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;background:
+      radial-gradient(90vw 60vh at 80% -10%, rgba(96,110,190,.35), transparent 60%),
+      radial-gradient(70vw 50vh at 0% 110%, rgba(60,150,140,.22), transparent 60%),
+      var(--bg);
+    color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column;min-height:100svh;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+    overflow:hidden;
+  }
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:.2px}
+  .logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(145deg,#dfe6ff,#7e8ec9);display:grid;place-items:center;color:#11131c;font-weight:800;font-size:14px}
+  .conn{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .dot{width:7px;height:7px;border-radius:50%;background:#777;box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+  .dot.on{background:#6fe3a1;box-shadow:0 0 12px rgba(111,227,161,.7)}
+  .hero{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:16px;min-height:0;padding:18px 0}
+  .art{width:min(58vw,210px);aspect-ratio:1;border-radius:22px;background:rgba(255,255,255,.07);border:1px solid var(--line);
+    background-size:cover;background-position:center;box-shadow:0 18px 60px rgba(0,0,0,.45);position:relative;overflow:hidden;flex:none}
+  .art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.06),transparent 35%,rgba(0,0,0,.18))}
+  .art .fallback{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.45)}
+  .meta{max-width:92vw}
+  .title{font-size:20px;font-weight:650;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88vw}
+  .artist{color:var(--muted);font-size:13px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88vw}
+  .lyric{min-height:48px;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1.5;color:rgba(255,255,255,.82);max-width:92vw;
+    text-shadow:0 1px 16px rgba(0,0,0,.5);transition:opacity .25s}
+  .lyric.dim{opacity:.35}
+  .progress{width:100%;flex:none}
+  .bar{position:relative;height:22px;display:flex;align-items:center;touch-action:none}
+  .track{position:absolute;left:0;right:0;height:4px;border-radius:99px;background:rgba(255,255,255,.12)}
+  .fill{position:absolute;left:0;top:0;bottom:0;height:4px;border-radius:99px;background:linear-gradient(90deg,#9db4ff,#d7e0ff);width:0}
+  .thumb{position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.4);transform:translateX(-50%);left:0}
+  .times{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;margin-top:2px}
+  .controls{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:18px;flex:none}
+  .ctl{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);display:grid;place-items:center;cursor:pointer;
+    transition:transform .12s ease,background .2s}
+  .ctl:active{transform:scale(.94);background:rgba(255,255,255,.11)}
+  .ctl.play{width:74px;height:74px;background:linear-gradient(145deg,#f6f8ff,#c6d3ff);color:#11131c;border-color:transparent;box-shadow:0 12px 34px rgba(160,180,255,.3)}
+  .ctl svg{width:22px;height:22px}
+  .ctl.play svg{width:28px;height:28px}
+  .vol{display:flex;align-items:center;gap:10px;margin-top:16px;color:var(--muted);flex:none}
+  .vol input{flex:1;accent-color:#9db4ff;height:4px}
+  .vol svg{width:16px;height:16px;flex:none}
+  .foot{flex:none;text-align:center;color:rgba(255,255,255,.36);font-size:11px;margin-top:10px}
+  .hidden{display:none!important}
+  @media (max-height:640px){ .art{width:132px}.hero{gap:10px;padding:8px 0}.lyric{min-height:38px;font-size:14px}.controls{margin-top:10px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">M</span>Milayer 遥控器</div>
+  <div class="conn"><span class="dot" id="dot"></span><span id="connText">连接中</span></div>
+</header>
+
+<section class="hero">
+  <div class="art" id="art"><div class="fallback">
+    <svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+  </div></div>
+  <div class="meta">
+    <div class="title" id="title">未连接</div>
+    <div class="artist" id="artist">请确认电脑端已开启手机遥控</div>
+  </div>
+  <div class="lyric dim" id="lyric">在同一个 Wi-Fi 下，这台手机就是遥控器</div>
+</section>
+
+<div class="progress">
+  <div class="bar" id="bar">
+    <div class="track"></div><div class="fill" id="fill"></div><div class="thumb" id="thumb"></div>
+  </div>
+  <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+</div>
+
+<div class="controls">
+  <button class="ctl" data-cmd="prev" aria-label="上一首"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.4v14H6z"/><path d="M18.5 6.2v11.6a1.2 1.2 0 0 1-1.9.95l-7.4-5.8a1.2 1.2 0 0 1 0-1.9l7.4-5.8A1.2 1.2 0 0 1 18.5 6.2z"/></svg></button>
+  <button class="ctl play" id="playBtn" data-cmd="toggle" aria-label="播放/暂停">
+    <svg viewBox="0 0 24 24" fill="currentColor" id="playIcon"><path d="M8 5.5v13l11-6.5z"/></svg>
+  </button>
+  <button class="ctl" data-cmd="next" aria-label="下一首"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.6 5H18v14h-2.4z"/><path d="M5.5 6.2v11.6a1.2 1.2 0 0 0 1.9.95l7.4-5.8a1.2 1.2 0 0 0 0-1.9l-7.4-5.8A1.2 1.2 0 0 0-5.5 6.2z"/></svg></button>
+</div>
+
+<div class="vol">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 9.5v5h3l4 3.5v-12L7 9.5H4z" fill="currentColor" stroke="none"/><path d="M14.5 9a4 4 0 0 1 0 6"/></svg>
+  <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8">
+</div>
+
+<div class="foot">同一 Wi-Fi · 无需安装 App · 关闭电脑端开关即失效</div>
+
+<script>
+(function(){
+  var qs = new URLSearchParams(location.search);
+  var code = qs.get('k') || '';
+  var ws = null, retry = 0, state = null, dragging = false, pendingVolume = null;
+  var el = function(id){ return document.getElementById(id); };
+  function fmt(s){ s = Math.max(0, Number(s)||0); var m = Math.floor(s/60); return m + ':' + String(Math.floor(s%60)).padStart(2,'0'); }
+  function send(cmd, value){
+    if (!ws || ws.readyState !== 1) return;
+    ws.send(JSON.stringify({cmd:cmd, value:value}));
+  }
+  function setConn(on, text){
+    el('dot').classList.toggle('on', !!on);
+    el('connText').textContent = text;
+  }
+  function render(){
+    if (!state) return;
+    el('title').textContent = state.title || '未播放';
+    el('artist').textContent = state.artist || 'Milayer';
+    var lyric = el('lyric');
+    lyric.textContent = state.lyric || (state.title ? '♪ ' + state.title : '等待播放');
+    lyric.classList.toggle('dim', !state.lyric);
+    if (state.cover && /^https?:/i.test(state.cover)) {
+      el('art').style.backgroundImage = 'url("' + state.cover.replace(/"/g,'') + '")';
+    }
+    var dur = Number(state.duration) || 0, pos = Number(state.position) || 0;
+    el('dur').textContent = fmt(dur);
+    if (!dragging) {
+      el('cur').textContent = fmt(pos);
+      var p = dur > 0 ? Math.min(1, pos/dur) : 0;
+      el('fill').style.width = (p*100) + '%';
+      el('thumb').style.left = (p*100) + '%';
+    }
+    document.getElementById('playIcon').innerHTML = state.playing
+      ? '<rect x="7" y="5" width="3.6" height="14" rx="1.4" fill="currentColor"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.4" fill="currentColor"/>'
+      : '<path d="M8 5.5v13l11-6.5z"/>';
+    if (!pendingVolume && typeof state.volume === 'number' && Math.abs(state.volume - el('vol').value) > 0.02) {
+      el('vol').value = state.volume;
+    }
+  }
+  function connect(){
+    setConn(false, retry ? '重连中' : '连接中');
+    var proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    ws = new WebSocket(proto + location.host + '/ws?k=' + encodeURIComponent(code));
+    ws.onopen = function(){ retry = 0; setConn(true, '已连接'); };
+    ws.onclose = function(){ setConn(false, '已断开'); setTimeout(connect, Math.min(8000, 600 + retry++ * 700)); };
+    ws.onerror = function(){ try{ ws.close(); }catch(e){} };
+    ws.onmessage = function(ev){
+      try {
+        var m = JSON.parse(ev.data);
+        if (m.type === 'state') { state = m.data; render(); }
+      } catch(e){}
+    };
+  }
+  document.querySelectorAll('[data-cmd]').forEach(function(b){
+    b.addEventListener('click', function(){ send(b.dataset.cmd); });
+  });
+  var bar = el('bar');
+  function seekAt(clientX){
+    var r = bar.getBoundingClientRect();
+    var p = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+    el('fill').style.width = (p*100)+'%'; el('thumb').style.left = (p*100)+'%';
+    var dur = state && state.duration ? state.duration : 0;
+    el('cur').textContent = fmt(p*dur);
+    return p*dur;
+  }
+  bar.addEventListener('pointerdown', function(e){ dragging = true; bar.setPointerCapture(e.pointerId); seekAt(e.clientX); });
+  bar.addEventListener('pointermove', function(e){ if (dragging) seekAt(e.clientX); });
+  bar.addEventListener('pointerup', function(e){ if (!dragging) return; dragging = false; var t = seekAt(e.clientX); send('seek', t); });
+  el('vol').addEventListener('input', function(e){ var v = Number(e.target.value); pendingVolume = v; send('volume', v); clearTimeout(el('vol')._t); el('vol')._t = setTimeout(function(){ pendingVolume = null; }, 500); });
+  connect();
+})();
+</script>
+</body>
+</html>

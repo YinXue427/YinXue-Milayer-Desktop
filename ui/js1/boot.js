@@ -90,3 +90,9 @@ async function initWeather() {
   }
 }
 initWeather();
+
+
+/* ---------- 桌面增强初始化 ---------- */
+if (window.AudioEngine && AudioEngine.mount) AudioEngine.mount();
+if (window.LocalLib && LocalLib.boot) LocalLib.boot();
+if (window.DesktopPanel && DesktopPanel.boot) DesktopPanel.boot();

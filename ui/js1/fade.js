@@ -84,7 +84,9 @@ var Fade = (function () {
     preAudio.volume = 0;
     preAudio.style.display = 'none';
     preAudio.id = 'preAudio';
+    preAudio.crossOrigin = 'anonymous';
     document.body.appendChild(preAudio);
+    if (window.AudioEngine) AudioEngine.attach(preAudio);
     return preAudio;
   }
 
@@ -102,7 +104,11 @@ var Fade = (function () {
     var key = String(s.nid != null ? s.nid : s.id) + '|' + s.url;
     if (preKey === key) return;
     preKey = key;
-    try { preAudio.src = s.url; preAudio.load(); } catch (e) {}
+    try {
+      if (window.AudioEngine) AudioEngine.beforeSrc(preAudio, s.url);
+      preAudio.src = s.url;
+      preAudio.load();
+    } catch (e) {}
   }
 
   function preloadNext() {
@@ -119,7 +125,7 @@ var Fade = (function () {
         .then(function (j) {
           var info = j && j.data && j.data[0];
           if (info && info.url) {
-            s.url = info.url.replace(/^http:/, 'https:');
+            s.url = MediaAPI.wrap(info.url.replace(/^http:/, 'https:'));
             s.level = info.level || audioLevel;
             if (info.time) s.dur = info.time / 1000;
             warm(s);
@@ -251,6 +257,7 @@ var Fade = (function () {
     isCrossing: function () { return !!crossing; },
     cancelCross: cancelCross,
     preloadNext: preloadNext,
+    preAudio: function () { return preAudio; },
     readSettings: readSettings,
     crossSeconds: function () { readSettings(); return xf; },
     baseVolume: function () { return base; },

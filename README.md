@@ -76,6 +76,27 @@ discovery / dj / login / mv / playlist / record / search / simi / song / toplist
 
 ![引导](screenshots/guide.jpg)
 
+## 桌面增强
+
+这些能力只在桌面端出现，入口在「我的 → 更多 → 桌面增强」，设置页也能进。它们不是网页版能模拟的：
+
+- **高保真音频链**：`<audio>` → 10 段参量均衡 → 预增益 → 软限幅，走 WebAudio 32-bit float。网易云 CDN 没有 CORS，音频先经本机 `127.0.0.1` 代理再进音频图，否则会被 WebView 静音。7 组预设、±15 dB、可保存。
+- **任务栏歌词**：Windows 专属。透明、点击穿透、不可聚焦的小窗，按 `Shell_TrayWnd` / `TrayNotifyWnd` 的真实矩形贴在托盘左侧空白区；全屏游戏、演示模式、任务栏自动隐藏时自动收起。
+- **本地音乐库**：选文件夹后走 `walkdir` + `lofty` 读标签、封面、码率、采样率、位深、声道，同名 `.lrc` 一起入库；SQLite 索引，扫描在独立线程，前端有进度。
+- **离线缓存**：播放时后台落盘，Range 流式下载到 `.part` 再改名；2 GB 上限可调，LRU 淘汰，断网直接命中本地文件。
+- **手机遥控**：同一 Wi-Fi 扫码打开网页遥控器，6 位口令 + WebSocket，700ms 推一次封面 / 歌词 / 进度 / 音量。
+- **系统与启动**：单实例、开机自启、`Ctrl+Alt+P` 播放暂停、`Ctrl+Alt+←/→` 切歌、`Ctrl+Alt+L` 任务栏歌词。
+
+![桌面增强](screenshots/desktop-enhancements.jpg)
+
+**均衡器**——预设、10 段滑块、预增益、软限幅，曲线是真实 Biquad 频率响应叠加，不是装饰图。
+
+![均衡器](screenshots/eq.jpg)
+
+**任务栏歌词**——不占托盘图标的位置，暂停时均衡条停住，歌词换行有 450ms 的淡入上移。
+
+![任务栏歌词](screenshots/taskbar-lyrics.png)
+
 ## 目录
 
 | 路径 | 说明 |

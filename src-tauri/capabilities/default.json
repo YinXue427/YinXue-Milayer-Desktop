@@ -4,7 +4,8 @@
   "description": "Milayer 主窗口与自绘托盘菜单：core 默认 + 无边框窗口需要的 最小化/最大化/关闭/拖动",
   "windows": [
     "main",
-    "tray-menu"
+    "tray-menu",
+    "taskbar-lyrics"
   ],
   "permissions": [
     "core:default",

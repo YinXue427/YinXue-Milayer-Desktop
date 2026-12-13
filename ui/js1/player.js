@@ -35,19 +35,35 @@ async function playSong(i, openUI, startAt, noFade) {
     lyricInner.innerHTML = '<div class="lyric-empty">正在获取播放链接...</div>';
 
     try {
-      const res = await API.fetch(`${API_BASE}/song/url/v1?id=${song.nid}&level=${encodeURIComponent(audioLevel || 'exhigh')}`);
-      const data = await res.json();
-      if (cur !== i) { song.loading = false; return; }
-
-      const info = data && data.data && data.data[0];
-      if (!info || !info.url) {
-        toast('该歌曲暂不可播放'); lyricInner.innerHTML = '<div class="lyric-empty">该歌曲暂不可播放</div>'; song.loading = false;
-        Store.savePlaylist();
-        return;
+      /* 先看离线缓存：命中就不请求网易云，断网也能播 */
+      if (window.Offline) {
+        const hit = await Offline.lookup(song.nid);
+        if (cur !== i) { song.loading = false; return; }
+        if (hit && hit.url) {
+          song.url = hit.url;
+          song.level = hit.quality || song.level;
+          song.offline = true;
+        }
       }
-      song.url = info.url.replace(/^http:/, 'https:');
-      song.level = info.level || audioLevel;
-      if (info.time) song.dur = info.time / 1000;
+
+      let rawUrl = null;
+      if (!song.url) {
+        const res = await API.fetch(`${API_BASE}/song/url/v1?id=${song.nid}&level=${encodeURIComponent(audioLevel || 'exhigh')}`);
+        const data = await res.json();
+        if (cur !== i) { song.loading = false; return; }
+
+        const info = data && data.data && data.data[0];
+        if (!info || !info.url) {
+          toast('该歌曲暂不可播放'); lyricInner.innerHTML = '<div class="lyric-empty">该歌曲暂不可播放</div>'; song.loading = false;
+          Store.savePlaylist();
+          return;
+        }
+        rawUrl = info.url.replace(/^http:/, 'https:');
+        song.url = MediaAPI.wrap(rawUrl);
+        song.level = info.level || audioLevel;
+        if (info.time) song.dur = info.time / 1000;
+        if (window.Offline && rawUrl) Offline.cache(song, rawUrl, song.level);
+      }
       song.loading = false;
       loadNeteaseLyric(song).then(() => { if (songs[cur] === song) renderLyrics(); });
     } catch (e) {
@@ -59,6 +75,8 @@ async function playSong(i, openUI, startAt, noFade) {
   }
 
   if (cur !== i) return;
+  if (window.AudioEngine) AudioEngine.beforeSrc(audio, song.url);
+  if (song.source === 'local' && song.libId && window.LocalLib) LocalLib.loadLyric(song);
   audio.src = song.url;
   if (startAt) seekWhenReady(startAt);
   /* 启动后的第一首歌：若命中上次进度，等元数据就绪先定位再播 */

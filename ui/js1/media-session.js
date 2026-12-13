@@ -24,6 +24,7 @@ var MediaSession = {
   setLyric(text) {
     if (!this.supported) return;
     var t = String(text || '').replace(/\s+/g, ' ').trim();
+    window.__nativeLyric = t;
     if (t === this._lyric) return;
     this._lyric = t;
     if (this._song) this.update(this._song);

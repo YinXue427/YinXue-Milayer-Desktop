@@ -182,11 +182,13 @@ function openMySubViewRaw(type) {
   const settings = $('mySubSettings');
   const about = $('mySubAbout');
   const dev = $('mySubDev');
+  const desk = $('mySubDesktop');
   if (settings) settings.style.display = type === 'settings' ? '' : 'none';
   if (about) about.style.display = type === 'about' ? '' : 'none';
   if (dev) dev.style.display = type === 'dev' ? '' : 'none';
+  if (desk) desk.style.display = type === 'desktop' ? '' : 'none';
   const title = $('mySubTitle');
-  if (title) title.textContent = type === 'about' ? '关于' : (type === 'dev' ? '开发者' : '设置');
+  if (title) title.textContent = type === 'about' ? '关于' : (type === 'dev' ? '开发者' : (type === 'desktop' ? '桌面增强' : '设置'));
   sub.querySelectorAll('.my-subview-body').forEach(b => { b.scrollTop = 0; });
   // 设置 / 关于页不显示播放器（用户要求），也就不需要底部留白
   sub.classList.remove('has-mini');
@@ -242,5 +244,11 @@ navTabs.forEach((tab, i) => tab.addEventListener('click', () => switchTab(i)));
 if ($('mySubBack')) $('mySubBack').addEventListener('click', closeMySubView);
 if ($('mySettingEntry')) $('mySettingEntry').addEventListener('click', () => openMySubView('settings'));
 if ($('myAboutEntry')) $('myAboutEntry').addEventListener('click', () => openMySubView('about'));
+if ($('myDesktopEntry')) $('myDesktopEntry').addEventListener('click', () => openMySubView('desktop'));
+if ($('btnOpenDesktop')) $('btnOpenDesktop').addEventListener('click', () => {
+  const sub = $('mySubView');
+  if (sub && sub.classList.contains('on')) openMySubViewRaw('desktop');
+  else openMySubView('desktop');
+});
 $('openSettingsPlayer').addEventListener('click', () => { setView('lib'); switchTab(3); openMySubView('settings'); });
 window.addEventListener('resize', () => switchTab(currentTabIndex));

@@ -2,9 +2,18 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod backend;
+mod library;
+mod media;
+mod offline;
+mod remote;
+mod state;
+mod taskbar;
 
 #[cfg(desktop)]
 use std::sync::atomic::{AtomicBool, Ordering};
+
+use state::{AppPaths, DesktopState, MediaInfo, PlayerSnap};
+use std::sync::{Arc, RwLock};
 
 /// 只有从托盘菜单点「退出」才真的退出；窗口上的 × 是收进托盘。
 #[cfg(desktop)]
@@ -17,18 +26,6 @@ const MENU_W: f64 = 276.0;
 #[cfg(desktop)]
 const MENU_H: f64 = 356.0;
 
-/// 主窗口推给菜单窗口的播放快照，菜单弹出来时直接读，不用反过来问页面
-#[cfg(desktop)]
-#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
-struct PlayerSnap {
-    title: String,
-    artist: String,
-    cover: String,
-    playing: bool,
-    position: f64,
-    duration: f64,
-}
-
 #[cfg(desktop)]
 struct PlayerCache(std::sync::Mutex<PlayerSnap>);
 
@@ -40,16 +37,75 @@ fn main() {
 
     #[cfg(desktop)]
     let builder = builder
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            focus_main(app);
+        }))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, shortcut, event| {
+                    if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
+                        use tauri::Emitter;
+                        let _ = app.emit("milayer://hotkey", shortcut.into_string());
+                    }
+                })
+                .build(),
+        )
         .manage(PlayerCache(std::sync::Mutex::new(PlayerSnap::default())))
+        .manage(remote::RemoteManager::new())
         .invoke_handler(tauri::generate_handler![
             tray_click,
             sync_player_state,
             get_player_state,
-            set_window_fullscreen
+            set_window_fullscreen,
+            media_info,
+            set_autostart,
+            autostart_enabled,
+            set_global_hotkeys,
+            open_external,
+            pick_music_folder,
+            library::library_folders,
+            library::library_add_folder,
+            library::library_remove_folder,
+            library::library_rescan,
+            library::library_tracks,
+            library::library_lrc,
+            offline::offline_lookup,
+            offline::offline_list,
+            offline::offline_stats,
+            offline::offline_set_limit,
+            offline::offline_remove,
+            offline::offline_clear,
+            offline::offline_enqueue,
+            remote::remote_status,
+            remote::remote_start,
+            remote::remote_stop,
+            taskbar::taskbar_lyrics_supported,
+            taskbar::taskbar_lyrics_set_enabled,
+            taskbar::taskbar_lyrics_enabled
         ])
         .setup(|app| {
             use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
             use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+
+            // 数据目录 + 本机媒体服务（代理/本地文件 Range）
+            let data = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&data)?;
+            let paths = AppPaths::new(data)?;
+            let roots: state::AllowedRoots = Arc::new(RwLock::new(Vec::new()));
+            library::boot(&paths, &roots).map_err(std::io::Error::other)?;
+            offline::init_db(&paths.db).map_err(std::io::Error::other)?;
+            let info = media::start(paths.clone(), roots.clone());
+            app.manage(DesktopState {
+                paths,
+                media: info,
+                roots,
+            });
 
             // 菜单窗口先建好并藏起来：右键时只做「定位 + 显示」，不用等 webview 冷启动
             let menu_win = WebviewWindowBuilder::new(
@@ -70,6 +126,9 @@ fn main() {
             .always_on_top(true)
             .visible(false)
             .build()?;
+
+            // 任务栏歌词：透明、穿透、不可聚焦，跟随任务栏矩形
+            taskbar::create(app.handle())?;
 
             // 点到别处就收起菜单
             {
@@ -122,7 +181,7 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // 只管主窗口；菜单窗口不参与「收进托盘」
+            // 只管主窗口；任务栏歌词 / 菜单窗口不参与「收进托盘」
             if window.label() != "main" {
                 return;
             }
@@ -206,20 +265,40 @@ fn tray_click(app: tauri::AppHandle, id: String) {
     }
 }
 
-/// 主窗口播放状态变化时推过来
+/// 主窗口播放状态变化时推过来：托盘缓存 / 任务栏歌词 / 手机遥控共用
 #[cfg(desktop)]
 #[tauri::command]
-fn sync_player_state(state: tauri::State<'_, PlayerCache>, snap: PlayerSnap) {
-    if let Ok(mut g) = state.0.lock() {
-        *g = snap;
+fn sync_player_state(
+    app: tauri::AppHandle,
+    cache: tauri::State<'_, PlayerCache>,
+    remote: tauri::State<'_, remote::RemoteManager>,
+    snap: PlayerSnap,
+) {
+    if let Ok(mut g) = cache.0.lock() {
+        *g = snap.clone();
     }
+    taskbar::sync(&app, &snap);
+    remote::update_state(
+        &remote,
+        remote::RemoteState {
+            title: snap.title.clone(),
+            artist: snap.artist.clone(),
+            lyric: snap.lyric.clone(),
+            playing: snap.playing,
+            position: snap.position,
+            duration: snap.duration,
+            volume: snap.volume,
+            mode: snap.mode.clone(),
+            cover: snap.cover.clone(),
+        },
+    );
 }
 
 /// 菜单窗口弹出时读取
 #[cfg(desktop)]
 #[tauri::command]
-fn get_player_state(state: tauri::State<'_, PlayerCache>) -> PlayerSnap {
-    state.0.lock().map(|g| g.clone()).unwrap_or_default()
+fn get_player_state(cache: tauri::State<'_, PlayerCache>) -> PlayerSnap {
+    cache.0.lock().map(|g| g.clone()).unwrap_or_default()
 }
 
 #[cfg(desktop)]
@@ -229,6 +308,73 @@ fn set_window_fullscreen(app: tauri::AppHandle, on: bool) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.set_fullscreen(on);
     }
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+fn media_info(state: tauri::State<'_, DesktopState>) -> MediaInfo {
+    state.media.clone()
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+fn set_autostart(app: tauri::AppHandle, on: bool) -> Result<(), String> {
+    use tauri_plugin_autostart::ManagerExt;
+    let mgr = app.autolaunch();
+    if on {
+        mgr.enable().map_err(|e| e.to_string())
+    } else {
+        mgr.disable().map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+fn autostart_enabled(app: tauri::AppHandle) -> Result<bool, String> {
+    use tauri_plugin_autostart::ManagerExt;
+    app.autolaunch().is_enabled().map_err(|e| e.to_string())
+}
+
+const HOTKEYS: [&str; 4] = [
+    "CommandOrControl+Alt+P",
+    "CommandOrControl+Alt+Right",
+    "CommandOrControl+Alt+Left",
+    "CommandOrControl+Alt+L",
+];
+
+#[cfg(desktop)]
+#[tauri::command]
+fn set_global_hotkeys(app: tauri::AppHandle, on: bool) -> Result<(), String> {
+    use tauri_plugin_global_shortcut::GlobalShortcutExt;
+    let gs = app.global_shortcut();
+    if on {
+        let _ = gs.unregister_all();
+        gs.register_multiple(HOTKEYS).map_err(|e| e.to_string())
+    } else {
+        gs.unregister_all().map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+fn open_external(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+/// 用系统对话框选音乐文件夹；返回绝对路径。
+#[cfg(desktop)]
+#[tauri::command]
+fn pick_music_folder(app: tauri::AppHandle) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+    app.dialog()
+        .file()
+        .set_title("选择音乐文件夹")
+        .blocking_pick_folder()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.to_string_lossy().to_string())
 }
 
 fn focus_main(app: &tauri::AppHandle) {

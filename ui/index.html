@@ -249,6 +249,12 @@ try {
               <div class="setting-hint">第一次使用时的操作介绍，随时可以再看一遍。</div>
               <div class="setting-divider"></div>
               <div class="setting-row">
+                <label>桌面增强</label>
+                <button class="btn ghost tiny" id="btnOpenDesktop">打开</button>
+              </div>
+              <div class="setting-hint">任务栏歌词、本地音乐库、离线缓存、手机遥控与均衡器都放在这里。</div>
+              <div class="setting-divider"></div>
+              <div class="setting-row">
                 <label>重置播放器</label>
                 <button class="btn ghost tiny danger-btn" id="btnResetAll">重置</button>
               </div>
@@ -379,6 +385,130 @@ try {
           </div>
         </div>
     </div>
+    <div class="my-subview-body" id="mySubDesktop" style="display:none;">
+      <div class="desktop-page">
+        <header class="dp-hero">
+          <div class="dp-eyebrow">DESKTOP ENHANCEMENTS · 2.79</div>
+          <h2>桌面端，应该更像桌面端。</h2>
+          <p>音频链路、任务栏歌词、本地音乐库、离线缓存、手机遥控与系统集成，都在这一页。</p>
+          <div class="dp-chips">
+            <span class="dp-chip"><i></i>媒体服务 <b id="mediaState">检测中</b></span>
+            <span class="dp-chip"><i></i>系统 <b>Windows · Tauri 2</b></span>
+            <span class="dp-chip"><i></i>版本 <b id="dpVersion">—</b></span>
+          </div>
+        </header>
+
+        <div class="dp-grid">
+          <section class="dp-card dp-wide">
+            <div class="dp-card-head">
+              <div>
+                <h3>高保真音频链</h3>
+                <p>32-bit float · 10 段均衡 · 预增益 · 软限幅，关闭时完全直通。</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="toggleEq"><span class="slider-sw"></span></label>
+            </div>
+            <div class="dp-eq-strip">
+              <div class="dp-eq-wave" aria-hidden="true">
+                <svg viewBox="0 0 300 46" preserveAspectRatio="none"><path d="M0 26 C 22 8, 40 44, 62 30 S 102 12, 124 26 S 160 44, 186 24 S 224 6, 248 26 S 280 42, 300 22"/></svg>
+              </div>
+              <span class="dp-eq-info" id="eqInfo">直通</span>
+              <button class="btn ghost tiny" id="btnEqOpen">打开均衡器</button>
+            </div>
+            <p class="dp-hint">网易云音频经本机代理进入 WebAudio，避免跨域被静音；本地库与离线缓存同样走这条链路。</p>
+          </section>
+
+          <section class="dp-card" id="taskbarCard">
+            <div class="dp-card-head">
+              <div>
+                <h3>任务栏歌词</h3>
+                <p>贴在 Windows 任务栏空白区，不挡托盘与图标。</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="toggleTaskbar"><span class="slider-sw"></span></label>
+            </div>
+            <div class="taskbar-preview" id="taskbarPreview">
+              <span class="tp-bars"><i></i><i></i><i></i></span>
+              <span class="tp-text" id="taskbarPreviewText">♪ 原谅我这一生不羁放纵爱自由</span>
+              <span class="tp-line"></span>
+            </div>
+            <div class="dp-row"><span class="dp-status" id="taskbarState">未开启</span><span class="dp-kbd">Ctrl+Alt+L</span></div>
+            <p class="dp-hint" id="taskbarHint">全屏游戏、任务栏自动隐藏或被关闭时，歌词自动收起。</p>
+          </section>
+
+          <section class="dp-card">
+            <div class="dp-card-head">
+              <div>
+                <h3>本地音乐库</h3>
+                <p>读标签、封面与同名 .lrc，索引存在本机。</p>
+              </div>
+              <span class="dp-badge" id="localStat">未添加</span>
+            </div>
+            <div class="lib-folders" id="localFolders"><div class="lib-empty">添加一个文件夹，Milayer 会读标签、封面和内嵌歌词。</div></div>
+            <div class="dp-actions">
+              <button class="btn ghost tiny" id="localAddFolder">添加文件夹</button>
+              <button class="btn ghost tiny" id="localRescan">重新扫描</button>
+              <button class="btn tiny" id="localOpen" disabled>打开音乐库</button>
+            </div>
+            <div class="dp-hint" id="localScanState"></div>
+          </section>
+
+          <section class="dp-card">
+            <div class="dp-card-head">
+              <div>
+                <h3>离线缓存</h3>
+                <p>播放时顺手存一份，断网也能听。</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="offlineAuto" checked><span class="slider-sw"></span></label>
+            </div>
+            <div class="dp-row"><span class="dp-status" id="offlineUsage">还没有缓存</span>
+              <select class="dp-select" id="offlineLimit">
+                <option value="1">1 GB</option><option value="2" selected>2 GB</option><option value="4">4 GB</option><option value="8">8 GB</option>
+              </select>
+            </div>
+            <div class="dp-bar"><div id="offlineBar"></div></div>
+            <div class="dp-actions"><button class="btn ghost tiny" id="offlineClear">清空缓存</button></div>
+          </section>
+
+          <section class="dp-card">
+            <div class="dp-card-head">
+              <div>
+                <h3>手机遥控</h3>
+                <p>同一 Wi-Fi，扫码就变成遥控器。</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="toggleRemote"><span class="slider-sw"></span></label>
+            </div>
+            <div class="dp-row"><span class="dp-status" id="remoteState">未开启</span><span class="dp-kbd">局域网</span></div>
+            <div class="remote-box" id="remoteBox">
+              <div class="remote-qr" id="remoteQr"></div>
+              <div class="remote-meta">
+                <span class="dp-label">用手机扫码</span>
+                <code id="remoteUrl"></code>
+                <button class="btn ghost tiny" id="btnRemoteCopy">复制地址</button>
+              </div>
+            </div>
+            <p class="dp-hint">关闭开关即断开；口令每次启动都会重新生成。</p>
+          </section>
+
+          <section class="dp-card dp-wide">
+            <div class="dp-card-head">
+              <div>
+                <h3>系统与启动</h3>
+                <p>开机自启、全局快捷键与版本检查。</p>
+              </div>
+            </div>
+            <div class="setting-row"><label>开机自动启动</label><label class="switch"><input type="checkbox" id="toggleAutostart"><span class="slider-sw"></span></label></div>
+            <div class="setting-row"><label>全局快捷键</label><label class="switch"><input type="checkbox" id="toggleHotkeys" checked><span class="slider-sw"></span></label></div>
+            <div class="dp-keys">
+              <span><b>Ctrl Alt P</b> 播放/暂停</span><span><b>Ctrl Alt ←/→</b> 上一首/下一首</span><span><b>Ctrl Alt L</b> 任务栏歌词</span>
+            </div>
+            <div class="dp-actions">
+              <button class="btn ghost tiny" id="btnCheckUpdate">检查更新</button>
+              <span class="dp-status" id="updateState">—</span>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
     <div class="my-subview-body" id="mySubAbout" style="display:none;">
         <div class="about-content">
           <img src="https://i0.hdslb.com/bfs/face/90762b7ced599272975cdbdbc3822998680b3737.jpg@96w_96h_1c_1s_!web-avatar.webp" class="about-avatar" id="aboutAvatar" referrerpolicy="no-referrer" alt="Avatar">
@@ -448,6 +578,32 @@ try {
           </div>
           <div class="setting-hint">关闭后「开发者」入口会隐藏；连续点击关于页的版本号 5 次可以重新打开。</div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 均衡器 -->
+  <div class="modal-mask eq-mask" id="eqModal">
+    <div class="modal eq-modal">
+      <div class="modal-head"><h2>均衡器</h2><button class="icon-btn eq-close" id="eqClose" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="modal-body">
+        <div class="eq-presets" id="eqPresets">
+          <button data-preset="flat" class="active">平直</button><button data-preset="pop">流行</button><button data-preset="rock">摇滚</button><button data-preset="vocal">人声</button><button data-preset="classical">古典</button><button data-preset="electronic">电子</button><button data-preset="night">深夜</button>
+        </div>
+        <div class="eq-curve"><canvas id="eqCanvas"></canvas></div>
+        <div class="eq-bands" id="eqBands"></div>
+        <div class="eq-foot">
+          <div class="eq-pre">
+            <span>预增益</span>
+            <input type="range" id="eqPreamp" min="-15" max="15" step="0.5" value="0">
+            <b id="eqPreampVal">0 dB</b>
+          </div>
+          <span class="eq-lim-label">软限幅</span>
+          <label class="switch"><input type="checkbox" id="eqLimiter" checked><span class="slider-sw"></span></label>
+          <button class="btn ghost tiny" id="eqReset">恢复平直</button>
+          <button class="btn primary tiny" id="eqApply">完成</button>
+        </div>
+        <p class="dp-hint">调 EQ 前先开「高保真音频链」；软限幅用来兜住大音量下的削波，不会改变正常听感。</p>
       </div>
     </div>
   </div>
@@ -763,6 +919,16 @@ try {
                 <span class="my-tool-text">
                   <span class="my-tool-label">设置</span>
                   <span class="my-tool-sub">外观 · 歌词 · 接口</span>
+                </span>
+                <span class="my-tool-arrow">›</span>
+              </button>
+              <button class="my-tool-row" id="myDesktopEntry">
+                <span class="my-tool-icon">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2.2"/><path d="M8 21h8M12 17v4"/><path d="M6.5 8.5h4M6.5 11.5h7"/></svg>
+                </span>
+                <span class="my-tool-text">
+                  <span class="my-tool-label">桌面增强</span>
+                  <span class="my-tool-sub">任务栏歌词 · 本地库 · 离线 · 遥控</span>
                 </span>
                 <span class="my-tool-arrow">›</span>
               </button>
@@ -1098,6 +1264,10 @@ try {
 <script src="js1/song-info.js?v=3"></script>
 <script src="js1/radio.js?v=22"></script>
 <script src="js1/desktop-tray.js?v=2"></script>
+<script src="js1/native.js?v=1"></script>
+<script src="js1/audio-engine.js?v=1"></script>
+<script src="js1/desktop-library.js?v=1"></script>
+<script src="js1/desktop-panel.js?v=1"></script>
 <script src="js1/boot.js?v=266"></script>
 
 

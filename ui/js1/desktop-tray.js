@@ -38,13 +38,20 @@
       if (!T.core) return;
       var s = (typeof songs !== 'undefined' && typeof cur === 'number' && cur >= 0) ? songs[cur] : null;
       if (!s) return;
+      var cov = s.cover || '';
+      if (String(cov).indexOf('blob:') === 0) cov = '';
+      /* 手机遥控访问不到 127.0.0.1，本地封面不下发 */
+      if (window.MediaAPI && MediaAPI.owns(cov)) cov = '';
       var snap = {
         title: s.name || '',
         artist: s.artist || '',
-        cover: (s.cover && String(s.cover).indexOf('blob:') !== 0) ? s.cover : '',
+        cover: cov,
         playing: !!(typeof audio !== 'undefined' && audio && !audio.paused && !audio.ended),
         position: (typeof audio !== 'undefined' && audio && isFinite(audio.currentTime)) ? audio.currentTime : 0,
-        duration: (typeof audio !== 'undefined' && audio && isFinite(audio.duration)) ? audio.duration : 0
+        duration: (typeof audio !== 'undefined' && audio && isFinite(audio.duration)) ? audio.duration : 0,
+        lyric: window.__nativeLyric || '',
+        volume: (window.Fade && typeof Fade.baseVolume === 'function') ? Fade.baseVolume() : (audio.volume || 0.8),
+        mode: (typeof mode !== 'undefined') ? mode : 'loop'
       };
       var key = JSON.stringify(snap);
       if (key === lastSnap) return;
