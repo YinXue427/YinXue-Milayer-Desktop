@@ -35,7 +35,7 @@
       extra: 'look'
     },
     {
-      target: ['#toplistGrid .card', '#homeGridList .card', '.card'],
+      target: ['#toplistGrid', '#homeGridList', '.grid-list'],
       icon: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
       title: '首页：榜单与推荐',
       desc: '上半屏是官方榜单——飙升、新歌、热歌、原创，各自按日或周更新；下面是每日推荐歌单。点任意封面直接开播，不用跳页。左边一列是导航：主页、随心听、搜索、我的，下面还有收藏和自建歌单的快捷入口。'
