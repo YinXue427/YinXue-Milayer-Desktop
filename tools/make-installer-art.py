@@ -17,8 +17,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "src-tauri", "nsis")
 SHOT = os.path.join(ROOT, "screenshots", "desktop-home.jpg")
 
-REG = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
-BOLD = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
+if os.name == "nt":
+    _REG = "C:/Windows/Fonts/msyh.ttc"
+    _BOLD = "C:/Windows/Fonts/msyhbd.ttc"
+else:
+    _REG = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
+    _BOLD = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
+REG = _REG if os.path.exists(_REG) else _BOLD
+BOLD = _BOLD if os.path.exists(_BOLD) else _REG
 VERSION = "v2.79.0"
 
 
@@ -86,39 +92,47 @@ def make_sidebar():
 
 
 def make_welcome():
+    """整页欢迎图。
+
+    MUI 只要定义了 headerImage，就会在所有页面顶部画一条 57px 的 header，
+    自定义页也不例外——所以内容整体下移 HDR，画布仍是 498x314，被 header
+    盖住的那一条正好是深色底，看不出来。
+    """
     w, h, s = 498, 314, 3
+    HDR = 57
     img = Image.new("RGB", (w * s, h * s), (255, 255, 255))
     d = ImageDraw.Draw(img)
     dark_panel(d, 164, 314, s)
-    blk = icon_block(46 * s, halo=True)
-    img.paste(blk, (int((164 / 2 - 23) * s) - 2 * s, 104 * s - 2 * s), blk)
-    d.text((82 * s, 174 * s), "Milayer", font=ImageFont.truetype(BOLD, 21 * s),
+
+    blk = icon_block(44 * s, halo=True)
+    img.paste(blk, (int((164 / 2 - 22) * s) - 2 * s, (HDR + 60) * s - 2 * s), blk)
+    d.text((82 * s, (HDR + 122) * s), "Milayer", font=ImageFont.truetype(BOLD, 19 * s),
            fill=(255, 255, 255), anchor="mm")
-    d.text((82 * s, 192 * s), "本地 + 网易云 双音源",
+    d.text((82 * s, (HDR + 141) * s), "本地 + 网易云 双音源",
            font=ImageFont.truetype(REG, 8 * s), fill=(150, 146, 162), anchor="mm")
-    d.line([(int((82 - 17) * s), 268 * s), (int((82 + 17) * s), 268 * s)],
+    d.line([(int((82 - 16) * s), (HDR + 204) * s), (int((82 + 16) * s), (HDR + 204) * s)],
            fill=(255, 255, 255, 34), width=max(1, s))
-    d.text((82 * s, 280 * s), VERSION, font=ImageFont.truetype(REG, 7 * s),
+    d.text((82 * s, (HDR + 215) * s), VERSION, font=ImageFont.truetype(REG, 6 * s),
            fill=(92, 90, 102), anchor="mm")
 
     x = 196 * s
-    d.text((x, 40 * s), "安装 Milayer", font=ImageFont.truetype(BOLD, 22 * s),
+    d.text((x, (HDR + 28) * s), "安装 Milayer", font=ImageFont.truetype(BOLD, 20 * s),
            fill=(20, 20, 22), anchor="lm")
-    d.text((x, 68 * s), "本地 + 网易云双音源，一个界面听完两边",
-           font=ImageFont.truetype(REG, 12 * s), fill=(110, 110, 120), anchor="lm")
+    d.text((x, (HDR + 52) * s), "本地 + 网易云双音源，一个界面听完两边",
+           font=ImageFont.truetype(REG, 11 * s), fill=(110, 110, 120), anchor="lm")
 
     if os.path.exists(SHOT):
-        shot = Image.open(SHOT).convert("RGB").resize((280 * s, 145 * s), Image.LANCZOS)
-        mask = Image.new("L", (280 * s, 145 * s), 0)
-        ImageDraw.Draw(mask).rounded_rectangle([0, 0, 280 * s - 1, 145 * s - 1], radius=9 * s, fill=255)
-        card = Image.new("RGB", (280 * s, 145 * s), (255, 255, 255))
+        shot = Image.open(SHOT).convert("RGB").resize((250 * s, 129 * s), Image.LANCZOS)
+        mask = Image.new("L", (250 * s, 129 * s), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, 250 * s - 1, 129 * s - 1], radius=8 * s, fill=255)
+        card = Image.new("RGB", (250 * s, 129 * s), (255, 255, 255))
         card.paste(shot, (0, 0), mask)
-        ImageDraw.Draw(card).rounded_rectangle([0, 0, 280 * s - 1, 145 * s - 1],
-                                               radius=9 * s, outline=(229, 229, 234), width=s)
-        img.paste(card, (x, 96 * s))
+        ImageDraw.Draw(card).rounded_rectangle([0, 0, 250 * s - 1, 129 * s - 1],
+                                               radius=8 * s, outline=(229, 229, 234), width=s)
+        img.paste(card, (x, (HDR + 66) * s))
 
-    d.text((x, 262 * s), "约 28 MB · 只装给当前用户，不需要管理员权限",
-           font=ImageFont.truetype(REG, 10 * s), fill=(150, 150, 160), anchor="lm")
+    d.text((x, (HDR + 215) * s), "约 28 MB · 只装给当前用户，不需要管理员权限",
+           font=ImageFont.truetype(REG, 9 * s), fill=(150, 150, 160), anchor="lm")
     img.resize((w, h), Image.LANCZOS).save(os.path.join(OUT, "welcome.bmp"))
 
 
