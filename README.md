@@ -56,6 +56,12 @@ discovery / dj / login / mv / playlist / record / search / simi / song / toplist
 
 <img src="screenshots/desktop-tray.png" width="330" alt="托盘菜单">
 
+**首次启动引导**——7 步，前三步是配置不是念稿：挑歌词动效（弹簧逐字 / 逐字平视 / 经典滚动）、
+扫码登录网易云、调主题色和背景模糊度，点完当场生效；后四步才讲首页、播放页和快捷键。
+不想看可以随时「跳过」，走完会记住，之后在「我的 → 重看引导」能再看一次。
+
+![引导](screenshots/guide.jpg)
+
 ## 目录
 
 | 路径 | 说明 |
