@@ -2727,101 +2727,6 @@ body.subview-open #miniOrb { display: none !important; }
 /* 全屏播放器：圆钮也不该浮在歌词上 */
 body.player-open #miniOrb { display: none !important; }
 
-/* ============================================================
-   桌面版：无边框窗口
-   圆角 + 顶部拖动条 + 右上角玻璃胶囊里装三颗窗口按钮
-   ============================================================ */
-.drag-strip, .win-ctl { display: none; }
-
-/* clip-path 裁 body：圆角外的像素直接透明，配合 tauri 的 transparent 窗口透出桌面 */
-html.tauri { background: transparent !important; }
-html.tauri body { clip-path: inset(0 round 22px); }
-html.tauri.maximized body { clip-path: none; }
-
-html.tauri .drag-strip {
-  display: block; position: fixed; top: 0; left: 0; right: 128px; height: 6px; z-index: 2098;
-}
-
-html.tauri .win-ctl {
-  display: flex; position: fixed; top: 24px; right: 14px; height: 32px;
-  align-items: center; gap: 4px; padding: 0; z-index: 2100;
-  background: none; border: 0; box-shadow: none;
-  backdrop-filter: none; -webkit-backdrop-filter: none;
-  transition: opacity .28s ease;
-}
-
-html.tauri .navbar { padding-right: 134px; }
-
-/* 设置 / 关于这类二级页：抬头高度对齐主 navbar，窗口三键的垂直中心才落在同一条线上 */
-html.tauri .my-subview-head {
-  height: 80px;
-  /* 让标题左边缘和下面内容列对齐，返回箭头退到标题外侧 */
-  margin-left: -32px;
-}
-html.tauri .my-subview { padding-right: max(5vw, 150px); }
-
-/* 二级页返回键：不要那颗毛玻璃圆球，只留一枚箭头，指上去才浮出轮廓 */
-html.tauri .subview-back {
-  background: transparent; border-color: transparent;
-  box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
-  color: rgba(255, 255, 255, .80);
-}
-html.tauri .subview-back svg { width: 22px; height: 22px; stroke-width: 1.9; }
-html.tauri .subview-back:hover {
-  background: rgba(255, 255, 255, .11); border-color: rgba(255, 255, 255, .16);
-  box-shadow: none; color: #fff; transform: translateX(-2px);
-}
-html.tauri .subview-back:active { background: rgba(255, 255, 255, .16); transform: translateX(-2px) scale(.94); }
-
-/* 歌词全屏：整组不上屏，不留让位空隙 */
-html.tauri.fs .win-ctl,
-html.tauri.fs .drag-strip { display: none; }
-html.tauri.fs .navbar { padding-right: 0; }
-html.tauri.fs #playerView .p-top { padding-right: 0; }
-
-/* 播放页：沉浸界面不出现窗口键，一颗都不留 */
-html.tauri:has(#playerView.on) .win-ctl { display: none; }
-html.tauri:has(#playerView.on) #playerView .p-top { padding-right: 32px; }
-
-html.tauri:has(#playerView.immersive-idle) .win-ctl { opacity: 0; pointer-events: none; }
-
-/* 静置只是一枚符号；指上去才长成红绿灯 */
-.wc-btn {
-  width: 32px; height: 32px; display: grid; place-items: center;
-  border: 0; border-radius: 50%; padding: 0; cursor: default;
-  background-color: transparent;
-  color: rgba(255, 255, 255, .74);
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45));
-  transition: background-color .2s ease, color .2s ease, opacity .18s ease,
-              transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s ease, filter .2s ease;
-}
-html.tauri .win-ctl:hover .wc-btn:not(:hover) { opacity: .45; }
-
-.wc-btn:hover {
-  color: rgba(0, 0, 0, .62); opacity: 1; filter: none;
-  transform: translateY(-1px) scale(1.06);
-  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .10),
-              inset 0 -1.5px 3px rgba(0, 0, 0, .10),
-              0 3px 10px rgba(0, 0, 0, .28);
-}
-.wc-btn:active { transform: scale(.94); }
-
-#wcMin:hover   { background-color: #ddc277; }
-#wcMax:hover   { background-color: #6dbd7c; }
-#wcClose:hover { background-color: #db6a5c; }
-
-.wc-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-
-
-
-/* 二级页顶栏同样给窗口按钮让位（body.sb-side 的 padding 简写特异性更高，需显式覆盖） */
-html.tauri body.sb-side #detailView > .detail-nav,
-html.tauri body.sb-side #artistView > .detail-nav,
-html.tauri #detailView > .detail-nav,
-html.tauri #artistView > .detail-nav { padding-right: 134px; }
-
-
-
 
 /* ============================================================
    播放页：点击封面进入全屏播放
@@ -2873,9 +2778,6 @@ html.tauri #artistView > .detail-nav { padding-right: 134px; }
 #playerView.lyrics-full .lyric-line { font-size: calc(var(--lc-size, 32px) * 1.16); }
 #playerView.lyrics-full .lyric-3d { transform: rotateY(-16deg) rotateX(.6deg); }
 
-/* 队列抽屉是覆盖整个窗口的模态层，把窗口三键整组收起 */
-html.tauri:has(.queue-mask.on) .win-ctl,
-html.tauri:has(.queue-mask.on) .drag-strip { display: none; }
 
 .queue-sec {
   padding: 12px 10px 7px; font-size: 11px; font-weight: 650;
