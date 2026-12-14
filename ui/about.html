@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>关于 · Milayer</title>
+<link rel="stylesheet" href="css/subwindow.css?v=1">
+<style>
+  .about-page{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:26px 30px 20px;text-align:center;gap:8px}
+  .about-page .mark svg{width:84px;height:84px;border-radius:20px;box-shadow:0 16px 44px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08)}
+  .about-page h1{font-size:24px;font-weight:650;letter-spacing:-.02em;margin-top:10px}
+  .about-page .ver{font-size:11.5px;color:#83838c;font-variant-numeric:tabular-nums}
+  .about-page .desc{font-size:12.5px;color:#9a9aa3;line-height:1.75;max-width:30ch;margin-top:6px}
+  .links{display:flex;flex-direction:column;gap:7px;width:100%;max-width:280px;margin-top:18px}
+  .links button{height:34px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
+    font-size:12.5px;color:#e8e8ee;display:flex;align-items:center;justify-content:center;gap:7px;transition:.18s}
+  .links button:hover{background:rgba(255,255,255,.11)}
+  .links svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+  .foot{margin-top:auto;padding-top:18px;font-size:10.5px;color:#6f6f79;line-height:1.7}
+</style>
+</head>
+<body class="sub-window" data-page="about">
+<div class="win">
+  <header class="titlebar" data-tauri-drag-region>
+    <div class="tb-title" data-tauri-drag-region><span>关于</span></div>
+    <button class="win-close" id="winClose" title="关闭" aria-label="关闭">
+      <svg viewBox="0 0 14 14"><path d="M3.6 3.6l6.8 6.8M10.4 3.6l-6.8 6.8"/></svg>
+    </button>
+  </header>
+  <div class="win-body" style="display:block">
+    <div class="about-page">
+      <div class="mark">
+        <svg viewBox="0 0 512 512" aria-hidden="true">
+          <defs><linearGradient id="ag" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#3a3a46"/><stop offset="1" stop-color="#0a0a0e"/></linearGradient></defs>
+          <rect width="512" height="512" rx="116" fill="url(#ag)"/>
+          <rect x="88" y="206" width="62" height="100" rx="31" fill="#fff" opacity=".45"/>
+          <rect x="225" y="116" width="62" height="280" rx="31" fill="#fff"/>
+          <rect x="362" y="168" width="62" height="176" rx="31" fill="#fff" opacity=".78"/>
+        </svg>
+      </div>
+      <h1>Milayer</h1>
+      <div class="ver" id="ver">2.79.0</div>
+      <p class="desc">网易云 + 本地音乐。逐字歌词、主题包和桌面集成。</p>
+      <div class="links">
+        <button data-url="https://milayer.kesug.com/"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3.4c2.6 2.4 3.9 5.4 3.9 8.6s-1.3 6.2-3.9 8.6c-2.6-2.4-3.9-5.4-3.9-8.6S9.4 5.8 12 3.4z"/></svg>官网与文档</button>
+        <button data-url="https://github.com/YinXue427/YinXue-Milayer-Desktop"><svg viewBox="0 0 24 24"><path d="M9 19c-4 1.2-4-2-6-2.4M15 21v-3.4c0-1 .1-1.5-.5-2.1 2.3-.3 4.5-1.2 4.5-5a4 4 0 0 0-1.1-2.8 3.7 3.7 0 0 0-.1-2.8s-.9-.3-3 1.1a10.4 10.4 0 0 0-5.6 0C7.1 4.6 6.2 4.9 6.2 4.9a3.7 3.7 0 0 0-.1 2.8A4 4 0 0 0 5 10.5c0 3.8 2.2 4.7 4.5 5-.6.6-.6 1.2-.5 2.1V21"/></svg>GitHub 仓库</button>
+        <button data-url="https://github.com/YinXue427/YinXue-Milayer-Desktop/issues"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-4.2-7.5"/><path d="M21 4v5h-5"/></svg>问题反馈</button>
+      </div>
+      <div class="foot">© 2026 YinXue · 非官方客户端<br>歌曲与封面版权归各自权利人所有</div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var T = window.__TAURI__ || null;
+  var has = !!(T && T.core && T.core.invoke);
+  if (has) document.documentElement.classList.add('is-tauri');
+  try { document.documentElement.style.setProperty('--accent', JSON.parse(localStorage.getItem('yin_accent') || '"#ffffff"')); } catch (e) {}
+  function closeWin() {
+    try { T.window.getCurrentWindow().close(); } catch (e) { window.close(); }
+  }
+  document.getElementById('winClose').addEventListener('click', closeWin);
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeWin(); });
+  if (has) {
+    try { T.app.getVersion().then(function (v) { document.getElementById('ver').textContent = v; }); } catch (e) {}
+  }
+  document.querySelectorAll('[data-url]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var url = b.dataset.url;
+      if (has && T.core) T.core.invoke('open_external', { url: url }).catch(function () { window.open(url, '_blank'); });
+      else window.open(url, '_blank');
+    });
+  });
+})();
+</script>
+</body>
+</html>

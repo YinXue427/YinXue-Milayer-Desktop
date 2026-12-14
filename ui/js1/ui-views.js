@@ -242,8 +242,19 @@ function closeMySubView(instant) {
 
 navTabs.forEach((tab, i) => tab.addEventListener('click', () => switchTab(i)));
 if ($('mySubBack')) $('mySubBack').addEventListener('click', closeMySubView);
-if ($('mySettingEntry')) $('mySettingEntry').addEventListener('click', () => openMySubView('settings'));
-if ($('myAboutEntry')) $('myAboutEntry').addEventListener('click', () => openMySubView('about'));
+
+/* 设置 / 主题包 / 关于：桌面版开独立无边框窗口；浏览器里退回页内子视图，方便预览 */
+function openToolWindow(page, fallback) {
+  var T = window.__TAURI__;
+  if (T && T.core && T.core.invoke) {
+    T.core.invoke('open_app_window', { page: page }).catch(function () { openMySubView(fallback); });
+  } else {
+    openMySubView(fallback);
+  }
+}
+if ($('mySettingEntry')) $('mySettingEntry').addEventListener('click', function () { openToolWindow('settings', 'settings'); });
+if ($('myThemeEntry')) $('myThemeEntry').addEventListener('click', function () { openToolWindow('themes', 'settings'); });
+if ($('myAboutEntry')) $('myAboutEntry').addEventListener('click', function () { openToolWindow('about', 'about'); });
 if ($('myDesktopEntry')) $('myDesktopEntry').addEventListener('click', () => openMySubView('desktop'));
 if ($('btnOpenDesktop')) $('btnOpenDesktop').addEventListener('click', () => {
   const sub = $('mySubView');

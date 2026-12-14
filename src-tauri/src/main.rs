@@ -9,6 +9,7 @@ mod remote;
 mod state;
 mod sysvol;
 mod taskbar;
+mod theme;
 
 #[cfg(desktop)]
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -94,7 +95,20 @@ fn main() {
             sysvol::system_volume_mute,
             taskbar::taskbar_lyrics_supported,
             taskbar::taskbar_lyrics_set_enabled,
-            taskbar::taskbar_lyrics_enabled
+            taskbar::taskbar_lyrics_enabled,
+            open_app_window,
+            open_main_page,
+            theme::theme_list,
+            theme::theme_boot,
+            theme::theme_apply,
+            theme::theme_clear,
+            theme::theme_remove,
+            theme::theme_install,
+            theme::theme_install_base64,
+            theme::theme_install_dialog,
+            theme::theme_install_path,
+            theme::theme_open_folder,
+            theme::theme_folder
         ])
         .setup(|app| {
             use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -257,7 +271,7 @@ fn tray_click(app: tauri::AppHandle, id: String) {
             focus_main(&app);
         }
         "settings" => {
-            let _ = app.emit("milayer://tray", "settings");
+            let _ = open_app_window(app.clone(), "settings".into());
             focus_main(&app);
         }
         "quit" => {
@@ -386,6 +400,49 @@ fn pick_music_folder(app: tauri::AppHandle) -> Option<String> {
         .blocking_pick_folder()
         .and_then(|p| p.into_path().ok())
         .map(|p| p.to_string_lossy().to_string())
+}
+
+/// 打开无边框子窗口：设置 / 主题包 / 关于
+#[cfg(desktop)]
+#[tauri::command]
+fn open_app_window(app: tauri::AppHandle, page: String) -> Result<(), String> {
+    use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+
+    let (label, title, url, w, h, minw, minh) = match page.as_str() {
+        "settings" => ("settings", "设置", "settings.html", 900.0, 660.0, 780.0, 560.0),
+        "themes" => ("themes", "主题包", "themes.html", 940.0, 680.0, 780.0, 560.0),
+        "about" => ("about", "关于 Milayer", "about.html", 520.0, 560.0, 460.0, 520.0),
+        _ => return Err("未知窗口".into()),
+    };
+
+    if let Some(win) = app.get_webview_window(label) {
+        let _ = win.show();
+        let _ = win.unminimize();
+        let _ = win.set_focus();
+        return Ok(());
+    }
+
+    WebviewWindowBuilder::new(&app, label, WebviewUrl::App(url.into()))
+        .title(title)
+        .inner_size(w, h)
+        .min_inner_size(minw, minh)
+        .decorations(false)
+        .transparent(true)
+        .shadow(true)
+        .resizable(true)
+        .center()
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// 子窗口里点「桌面增强」这类只有主窗口才有的页面：聚焦主窗口并翻到对应页
+#[cfg(desktop)]
+#[tauri::command]
+fn open_main_page(app: tauri::AppHandle, page: String) {
+    use tauri::Emitter;
+    let _ = app.emit("milayer://open-page", page);
+    focus_main(&app);
 }
 
 fn focus_main(app: &tauri::AppHandle) {

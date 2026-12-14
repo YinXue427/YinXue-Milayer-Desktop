@@ -1,0 +1,41 @@
+/* Midnight — Milayer 示例主题
+   所有规则都收在 data-theme-pack 下，换成别的主题时自动失效 */
+html[data-theme-pack="midnight"] {
+  --accent: #a9c1dd;
+  --bg-blur: 62px;
+  --bg-dark: .38;
+  --bg-bright: .92;
+}
+
+html[data-theme-pack="midnight"] .sidebar {
+  background: linear-gradient(180deg, rgba(13,17,27,.72), rgba(9,11,18,.9));
+  border-right-color: rgba(169,193,221,.12);
+}
+
+html[data-theme-pack="midnight"] .navbar {
+  background: linear-gradient(180deg, rgba(12,15,24,.78), rgba(12,15,24,.28));
+  border-bottom-color: rgba(169,193,221,.1);
+}
+
+html[data-theme-pack="midnight"] .frost-blur {
+  background: rgba(10,13,21,.55);
+}
+
+html[data-theme-pack="midnight"] .frost-tint {
+  background: linear-gradient(180deg, rgba(12,16,26,.7), rgba(12,16,26,.22));
+}
+
+html[data-theme-pack="midnight"] .lyric-line.active {
+  color: #e8f1ff;
+  text-shadow: 0 0 26px rgba(169,193,221,.3);
+}
+
+html[data-theme-pack="midnight"] .mini-player,
+html[data-theme-pack="midnight"] .player-bar {
+  background: rgba(12,16,26,.72);
+  border-color: rgba(169,193,221,.14);
+}
+
+html[data-theme-pack="midnight"] ::selection {
+  background: rgba(169,193,221,.28);
+}

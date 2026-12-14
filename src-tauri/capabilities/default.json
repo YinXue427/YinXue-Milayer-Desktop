@@ -5,7 +5,10 @@
   "windows": [
     "main",
     "tray-menu",
-    "taskbar-lyrics"
+    "taskbar-lyrics",
+    "settings",
+    "themes",
+    "about"
   ],
   "permissions": [
     "core:default",

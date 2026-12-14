@@ -1,0 +1,10 @@
+{
+  "id": "midnight",
+  "name": "Midnight 午夜",
+  "version": "1.0.0",
+  "author": "YinXue",
+  "description": "深蓝夜色，弱化边框，歌词更亮一档。示例主题，可直接改。",
+  "accent": "#a9c1dd",
+  "cover": "cover.svg",
+  "css": "theme.css"
+}

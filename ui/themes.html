@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>主题包 · Milayer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23111'/%3E%3Crect x='43' y='22' width='12' height='56' rx='6' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/subwindow.css?v=1">
+</head>
+<body class="sub-window" data-page="themes">
+
+<div class="win">
+  <header class="titlebar" data-tauri-drag-region>
+    <div class="tb-title" data-tauri-drag-region>
+      <svg class="tb-logo" viewBox="0 0 512 512" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#3a3a46"/><stop offset="1" stop-color="#0a0a0e"/></linearGradient></defs>
+        <rect width="512" height="512" rx="116" fill="url(#lg)"/>
+        <rect x="88" y="206" width="62" height="100" rx="31" fill="#fff" opacity=".45"/>
+        <rect x="225" y="116" width="62" height="280" rx="31" fill="#fff"/>
+        <rect x="362" y="168" width="62" height="176" rx="31" fill="#fff" opacity=".78"/>
+      </svg>
+      <span>主题包</span>
+    </div>
+    <button class="win-close" id="winClose" title="关闭" aria-label="关闭">
+      <svg viewBox="0 0 14 14"><path d="M3.6 3.6l6.8 6.8M10.4 3.6l-6.8 6.8"/></svg>
+    </button>
+  </header>
+
+  <div class="win-body" style="display:block;overflow-y:auto" id="scroll">
+    <div class="pane-wrap" style="overflow:visible;height:auto">
+      <div class="theme-head">
+        <div>
+          <h1>主题包</h1>
+          <p>一份 CSS 就能换掉整套外观。把 zip 丢进 themes 文件夹，或者直接安装。</p>
+        </div>
+        <div class="theme-actions">
+          <button class="btn-sm" id="openFolder">打开文件夹</button>
+          <button class="btn-sm primary" id="install">安装 zip</button>
+        </div>
+      </div>
+
+      <div class="theme-grid" id="grid"></div>
+
+      <div class="theme-links">
+        <button class="btn-sm" id="openDocs">读扩展文档</button>
+        <button class="btn-sm" id="openSample">看示例主题</button>
+      </div>
+
+      <div class="theme-tip">
+        <b>主题包长什么样</b> · zip 根目录放 <code style="padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.06)">theme.json</code> 和 <code style="padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.06)">theme.css</code>，
+        manifest 里写 id / name / author / cover / css。相对路径的图片会自动内联，不用打包服务器。
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="drop-mask" id="dropMask"><b>松手安装主题包</b><span>只接受 .zip，上限 12 MB</span></div>
+<div class="toast" id="toast"><span id="toastText"></span></div>
+<script src="js1/theme.js?v=1"></script>
+<script src="js1/themes-window.js?v=1"></script>
+</body>
+</html>
