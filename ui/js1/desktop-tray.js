@@ -51,6 +51,7 @@
       }
       var snap = {
         title: s.name || '',
+        nid: s.nid ? String(s.nid) : '',
         artist: s.artist || '',
         cover: cov,
         next_title: nextTitle,

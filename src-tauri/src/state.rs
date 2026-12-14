@@ -61,6 +61,8 @@ pub struct DesktopState {
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct PlayerSnap {
     pub title: String,
+    #[serde(default)]
+    pub nid: String,
     pub artist: String,
     pub cover: String,
     pub playing: bool,

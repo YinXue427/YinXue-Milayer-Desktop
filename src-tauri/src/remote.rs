@@ -1,6 +1,7 @@
 //! 手机遥控：局域网内开一个只读页面 + WebSocket 通道。
 //! 扫码即用，不需要装 App；所有连接都要带本次随机的 6 位口令。
 
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, RwLock};
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
@@ -15,11 +16,11 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::oneshot;
 
-use crate::state::DesktopState;
 
 #[derive(Serialize, Clone, Default)]
 pub struct RemoteState {
     pub title: String,
+    pub nid: String,
     pub artist: String,
     pub lyric: String,
     pub playing: bool,
@@ -30,6 +31,8 @@ pub struct RemoteState {
     pub cover: String,
     pub next_title: String,
     pub next_artist: String,
+    #[serde(default)]
+    pub muted: bool,
 }
 
 #[derive(Serialize, Clone)]
@@ -50,13 +53,18 @@ struct Server {
 pub struct RemoteManager {
     server: Mutex<Option<Server>>,
     pub state: Arc<RwLock<RemoteState>>,
+    /// 每台手机的出站通道，用来把搜索结果 / 推荐列表回给发起请求的那台
+    peers: Arc<Mutex<HashMap<String, tokio::sync::mpsc::UnboundedSender<String>>>>,
+    vol: crate::sysvol::SysVolume,
 }
 
 impl RemoteManager {
-    pub fn new() -> Self {
+    pub fn new(vol: crate::sysvol::SysVolume) -> Self {
         Self {
             server: Mutex::new(None),
             state: Arc::new(RwLock::new(RemoteState::default())),
+            peers: Arc::new(Mutex::new(HashMap::new())),
+            vol,
         }
     }
 }
@@ -65,6 +73,8 @@ struct Runtime {
     code: String,
     state: Arc<RwLock<RemoteState>>,
     app: AppHandle,
+    peers: Arc<Mutex<HashMap<String, tokio::sync::mpsc::UnboundedSender<String>>>>,
+    vol: crate::sysvol::SysVolume,
 }
 
 #[derive(Deserialize)]
@@ -122,6 +132,8 @@ pub async fn remote_start(
         code: code.clone(),
         state: manager.state.clone(),
         app: app.clone(),
+        peers: manager.peers.clone(),
+        vol: manager.vol.clone(),
     });
 
     let router = Router::new()
@@ -165,6 +177,14 @@ pub async fn remote_start(
     })
 }
 
+/// 前端查完搜索结果后，用这个把列表回给发起请求的手机
+#[tauri::command]
+pub fn remote_reply(manager: tauri::State<'_, RemoteManager>, client: String, text: String) {
+    if let Some(tx) = manager.peers.lock().unwrap().get(&client) {
+        let _ = tx.send(text);
+    }
+}
+
 #[tauri::command]
 pub async fn remote_stop(manager: tauri::State<'_, RemoteManager>) -> Result<(), String> {
     if let Some(server) = manager.server.lock().unwrap().take() {
@@ -193,12 +213,23 @@ async fn ws(
 
 async fn handle(socket: WebSocket, st: Arc<Runtime>) {
     let (mut sink, mut stream) = socket.split();
+    let cid = format!("{:08x}", rand::thread_rng().gen::<u32>());
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+    st.peers.lock().unwrap().insert(cid.clone(), tx);
     let mut tick = tokio::time::interval(std::time::Duration::from_millis(700));
+
     loop {
         tokio::select! {
             _ = tick.tick() => {
-                let state = st.state.read().unwrap().clone();
+                let mut state = st.state.read().unwrap().clone();
+                /* 音量以系统为准：手机上拖的就是电脑音量 */
+                state.volume = st.vol.level();
+                state.muted = st.vol.muted();
                 let text = serde_json::json!({"type":"state","data":state}).to_string();
+                if sink.send(Message::Text(text.into())).await.is_err() { break; }
+            }
+            out = rx.recv() => {
+                let Some(text) = out else { continue };
                 if sink.send(Message::Text(text.into())).await.is_err() { break; }
             }
             msg = stream.next() => {
@@ -207,14 +238,17 @@ async fn handle(socket: WebSocket, st: Arc<Runtime>) {
                     continue;
                 };
                 let Ok(v) = serde_json::from_str::<serde_json::Value>(&txt) else { continue };
-                let cmd = v.get("cmd").and_then(|x| x.as_str()).unwrap_or("");
-                let value = v.get("value").and_then(|x| x.as_f64());
+                let cmd = v.get("cmd").and_then(|x| x.as_str()).unwrap_or("").to_string();
                 if cmd.is_empty() { continue; }
-                let payload = serde_json::json!({"cmd": cmd, "value": value});
+                let mut payload = v.clone();
+                if let Some(obj) = payload.as_object_mut() {
+                    obj.insert("client".into(), serde_json::json!(cid));
+                }
                 let _ = st.app.emit("milayer://remote", payload);
             }
         }
     }
+    st.peers.lock().unwrap().remove(&cid);
 }
 
 fn lan_ip() -> Option<String> {

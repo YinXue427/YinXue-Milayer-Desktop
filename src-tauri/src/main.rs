@@ -7,6 +7,7 @@ mod media;
 mod offline;
 mod remote;
 mod state;
+mod sysvol;
 mod taskbar;
 
 #[cfg(desktop)]
@@ -33,6 +34,7 @@ fn main() {
     let port = backend::spawn();
     println!("[milayer] 内置 API 已启动: http://127.0.0.1:{port}");
 
+    let sysvol = sysvol::SysVolume::new();
     let builder = tauri::Builder::default();
 
     #[cfg(desktop)]
@@ -57,7 +59,8 @@ fn main() {
                 .build(),
         )
         .manage(PlayerCache(std::sync::Mutex::new(PlayerSnap::default())))
-        .manage(remote::RemoteManager::new())
+        .manage(sysvol.clone())
+        .manage(remote::RemoteManager::new(sysvol))
         .invoke_handler(tauri::generate_handler![
             tray_click,
             sync_player_state,
@@ -85,6 +88,10 @@ fn main() {
             remote::remote_status,
             remote::remote_start,
             remote::remote_stop,
+            remote::remote_reply,
+            sysvol::system_volume,
+            sysvol::system_volume_set,
+            sysvol::system_volume_mute,
             taskbar::taskbar_lyrics_supported,
             taskbar::taskbar_lyrics_set_enabled,
             taskbar::taskbar_lyrics_enabled
@@ -282,6 +289,7 @@ fn sync_player_state(
         &remote,
         remote::RemoteState {
             title: snap.title.clone(),
+            nid: snap.nid.clone(),
             artist: snap.artist.clone(),
             lyric: snap.lyric.clone(),
             playing: snap.playing,
@@ -292,6 +300,7 @@ fn sync_player_state(
             cover: snap.cover.clone(),
             next_title: snap.next_title.clone(),
             next_artist: snap.next_artist.clone(),
+            muted: false,
         },
     );
 }

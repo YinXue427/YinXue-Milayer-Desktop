@@ -190,23 +190,7 @@ var DesktopPanel = (function () {
           applyTaskbar(on, true);
         }
       });
-      NativeBridge.listen('milayer://remote', function (e) {
-        var p = e.payload || {};
-        var cmd = p.cmd;
-        try {
-          if (cmd === 'toggle' && typeof togglePlay === 'function') togglePlay();
-          else if (cmd === 'next' && typeof step === 'function') step(1);
-          else if (cmd === 'prev' && typeof step === 'function') step(-1);
-          else if (cmd === 'seek' && typeof audio !== 'undefined') {
-            audio.currentTime = Math.max(0, Number(p.value) || 0);
-          } else if (cmd === 'volume' && typeof audio !== 'undefined') {
-            var v = Math.max(0, Math.min(1, Number(p.value) || 0));
-            Store.set('volume', v);
-            if (window.Fade) { Fade.readSettings(); Fade.setVolumeNow(); }
-            else audio.volume = v;
-          }
-        } catch (err) { console.warn('[remote]', err); }
-      });
+      /* 遥控命令统一由 remote-bridge.js 处理（含搜索、推荐、点歌、系统音量） */
     }
   }
 

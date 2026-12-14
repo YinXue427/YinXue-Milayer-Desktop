@@ -97,9 +97,11 @@ discovery / dj / login / mv / playlist / record / search / simi / song / toplist
 
 ![任务栏歌词](screenshots/taskbar-lyrics.png)
 
-**手机遥控**——同一 Wi-Fi 下扫码打开，不需要装 App；封面、歌词、进度、音量和播放键都在一页里，拖动进度条直接 seek，下一首也能直接看到。
+**手机遥控**——同一 Wi-Fi 下扫码打开，不需要装 App。进度条和桌面端同一条：4px 轨道，悬停或拖动时涨到 6px 才露出圆点；音量走的是电脑系统音量，不是播放器内部音量；右上角可以直接搜歌、看每日推荐，点一首电脑立刻换歌。
 
 ![手机遥控](screenshots/remote.jpg)
+
+![手机遥控搜索与推荐](screenshots/remote-search.jpg)
 
 ## 目录
 
