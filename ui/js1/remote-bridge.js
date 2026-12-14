@@ -81,6 +81,12 @@
       source: 'netease',
       _insert: true
     };
+    /* 上次点歌留下的插播还没播到就再点一首：先把旧的摘掉，别在队列里堆一串 */
+    if (typeof cur === 'number' && cur >= 0) {
+      for (var k = songs.length - 1; k > cur; k--) {
+        if (songs[k] && songs[k]._insert) songs.splice(k, 1);
+      }
+    }
     var at = (typeof cur === 'number' && cur >= 0 && cur < songs.length) ? cur + 1 : songs.length;
     songs.splice(at, 0, song);
     playSong(at, false);
