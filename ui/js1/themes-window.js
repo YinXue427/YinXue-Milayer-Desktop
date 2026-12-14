@@ -58,15 +58,17 @@
     });
   }
 
-  function fallback(name) {
-    var ch = (name || 'M').trim().charAt(0).toUpperCase();
-    return '<div class="tc-fallback">' + esc(ch) + '</div>';
+  function fallback() {
+    return '<div class="tc-fallback" aria-hidden="true">' +
+      '<svg viewBox="0 0 48 48"><rect x="4" y="19" width="7" height="10" rx="3.5" opacity=".45"/>' +
+      '<rect x="17" y="9" width="7" height="30" rx="3.5"/>' +
+      '<rect x="30" y="15" width="7" height="18" rx="3.5" opacity=".72"/></svg></div>';
   }
 
   function card(t) {
     var cover = t.cover
       ? '<img src="' + t.cover + '" alt="">'
-      : fallback(t.name);
+      : fallback();
     var applied = t.applied;
     var cls = 'theme-card';
     return '' +

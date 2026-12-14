@@ -410,7 +410,7 @@ fn open_app_window(app: tauri::AppHandle, page: String) -> Result<(), String> {
 
     let (label, title, url, w, h, minw, minh) = match page.as_str() {
         "settings" => ("settings", "设置", "settings.html", 900.0, 660.0, 780.0, 560.0),
-        "themes" => ("themes", "主题包", "themes.html", 940.0, 680.0, 780.0, 560.0),
+        "themes" => ("themes", "主题包", "themes.html", 940.0, 620.0, 780.0, 520.0),
         "about" => ("about", "关于 Milayer", "about.html", 520.0, 560.0, 460.0, 520.0),
         _ => return Err("未知窗口".into()),
     };
