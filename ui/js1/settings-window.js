@@ -424,6 +424,19 @@
     try { T.event.listen('milayer://theme-changed', paintTheme); } catch (e) {}
   }
 
+  /* M3 滑杆：把已播段画到 --p */
+  function paintSlider(sl) {
+    var min = parseFloat(sl.min) || 0;
+    var max = parseFloat(sl.max) || 100;
+    var v = parseFloat(sl.value) || 0;
+    var p = max > min ? ((v - min) / (max - min)) * 100 : 0;
+    sl.style.setProperty('--p', Math.max(0, Math.min(100, p)).toFixed(2) + '%');
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.slider'), function (sl) {
+    paintSlider(sl);
+    sl.addEventListener('input', function () { paintSlider(sl); });
+  });
+
   /* 版本号 */
   try {
     if (has && T.app && T.app.getVersion) {

@@ -4,26 +4,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>关于 · Milayer</title>
-<link rel="stylesheet" href="css/subwindow.css?v=1">
+<link rel="stylesheet" href="css/subwindow.css?v=3">
 <style>
   .about-page{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
     padding:26px 30px 20px;text-align:center;gap:8px}
   .about-page .mark svg{width:84px;height:84px;border-radius:20px;box-shadow:0 16px 44px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08)}
-  .about-page h1{font-size:24px;font-weight:650;letter-spacing:-.02em;margin-top:10px}
-  .about-page .ver{font-size:11.5px;color:#83838c;font-variant-numeric:tabular-nums}
-  .about-page .desc{font-size:12.5px;color:#9a9aa3;line-height:1.75;max-width:30ch;margin-top:6px}
-  .links{display:flex;flex-direction:column;gap:7px;width:100%;max-width:280px;margin-top:18px}
-  .links button{height:34px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
-    font-size:12.5px;color:#e8e8ee;display:flex;align-items:center;justify-content:center;gap:7px;transition:.18s}
-  .links button:hover{background:rgba(255,255,255,.11)}
-  .links svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
-  .foot{margin-top:auto;padding-top:18px;font-size:10.5px;color:#6f6f79;line-height:1.7}
+  .about-page h1{font-size:24px;line-height:32px;font-weight:500;letter-spacing:-.01em;margin-top:10px}
+  .about-page .ver{font-size:12px;color:var(--m3-on-surface-variant);font-variant-numeric:tabular-nums}
+  .about-page .desc{font-size:13px;color:var(--m3-on-surface-variant);line-height:1.65;max-width:32ch;margin-top:6px}
+  .links{display:flex;flex-direction:column;gap:8px;width:100%;max-width:296px;margin-top:20px}
+  .links button{height:40px;border-radius:20px;background:transparent;border:1px solid var(--m3-outline);
+    font-size:13px;font-weight:500;color:var(--m3-on-surface);display:flex;align-items:center;justify-content:center;gap:8px;transition:background .2s var(--ease),border-color .2s}
+  .links button:hover{background:var(--state-hover);border-color:var(--m3-on-surface-variant)}
+  .links svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+  .foot{margin-top:auto;padding-top:18px;font-size:11px;color:var(--m3-on-surface-variant);line-height:1.7}
 </style>
 </head>
 <body class="sub-window" data-page="about">
 <div class="win">
   <header class="titlebar" data-tauri-drag-region>
-    <div class="tb-title" data-tauri-drag-region><span>关于</span></div>
+    <div class="tb-title" data-tauri-drag-region>
+      <svg class="tb-logo" viewBox="0 0 512 512" aria-hidden="true">
+        <defs><linearGradient id="ablg" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#3a3a46"/><stop offset="1" stop-color="#0a0a0e"/></linearGradient></defs>
+        <rect width="512" height="512" rx="116" fill="url(#ablg)"/>
+        <rect x="88" y="206" width="62" height="100" rx="31" fill="#fff" opacity=".45"/>
+        <rect x="225" y="116" width="62" height="280" rx="31" fill="#fff"/>
+        <rect x="362" y="168" width="62" height="176" rx="31" fill="#fff" opacity=".78"/>
+      </svg>
+      <span>关于</span>
+    </div>
     <button class="win-close" id="winClose" title="关闭" aria-label="关闭">
       <svg viewBox="0 0 14 14"><path d="M3.6 3.6l6.8 6.8M10.4 3.6l-6.8 6.8"/></svg>
     </button>

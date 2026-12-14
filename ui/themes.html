@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>主题包 · Milayer</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23111'/%3E%3Crect x='43' y='22' width='12' height='56' rx='6' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/subwindow.css?v=1">
+<link rel="stylesheet" href="css/subwindow.css?v=3">
 </head>
 <body class="sub-window" data-page="themes">
 
@@ -26,37 +26,51 @@
     </button>
   </header>
 
-  <div class="win-body" style="display:block;overflow-y:auto" id="scroll">
-    <div class="pane-wrap" style="overflow:visible;height:auto">
-      <div class="theme-head">
-        <div>
-          <h1>主题包</h1>
-          <p>一份 CSS 就能换掉整套外观。把 zip 丢进 themes 文件夹，或者直接安装。</p>
+  <div class="theme-scroll" id="scroll">
+    <main class="theme-page">
+      <div class="page-head">
+        <p class="page-lead">安装、切换本地的 CSS 主题，选中后立即生效。</p>
+        <div class="page-actions">
+          <button class="btn-sm text" id="openFolder">
+            <svg viewBox="0 0 24 24" class="ic"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.4h7a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+            打开文件夹
+          </button>
+          <button class="btn-sm primary" id="install">
+            <svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14"/></svg>
+            安装 zip
+          </button>
         </div>
-        <div class="theme-actions">
-          <button class="btn-sm" id="openFolder">打开文件夹</button>
-          <button class="btn-sm primary" id="install">安装 zip</button>
+      </div>
+
+      <div class="theme-list" id="grid"></div>
+
+      <section class="info-card" id="infoCard">
+        <div class="info-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="ic"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6c1.5 0 2.4-.8 2.4-1.9 0-.8-.4-1.3-.4-2 0-.9.7-1.6 1.7-1.6h1.6a3.5 3.5 0 0 0 3.5-3.5c0-4.7-4-8.6-8.8-8.6z"/><circle cx="7.6" cy="11.4" r="1.1"/><circle cx="10.4" cy="7.6" r="1.1"/><circle cx="15.2" cy="8.1" r="1.1"/></svg>
         </div>
-      </div>
-
-      <div class="theme-grid" id="grid"></div>
-
-      <div class="theme-links">
-        <button class="btn-sm" id="openDocs">读扩展文档</button>
-        <button class="btn-sm" id="openSample">看示例主题</button>
-      </div>
-
-      <div class="theme-tip">
-        <b>主题包长什么样</b> · zip 根目录放 <code style="padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.06)">theme.json</code> 和 <code style="padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.06)">theme.css</code>，
-        manifest 里写 id / name / author / cover / css。相对路径的图片会自动内联，不用打包服务器。
-      </div>
-    </div>
+        <div class="info-copy">
+          <h2>一份 CSS 就是一套主题</h2>
+          <p>zip 根目录放 <code>theme.json</code> 和 <code>theme.css</code>，也可以带封面、图片和字体。图片会自动内联，不需要打包服务器。</p>
+        </div>
+        <div class="info-actions">
+          <button class="btn-sm text" id="openDocs">CSS 文档</button>
+          <button class="btn-sm text" id="openSample">示例主题</button>
+        </div>
+      </section>
+    </main>
   </div>
 </div>
 
-<div class="drop-mask" id="dropMask"><b>松手安装主题包</b><span>只接受 .zip，上限 12 MB</span></div>
+<div class="drop-mask" id="dropMask">
+  <div class="drop-card">
+    <svg viewBox="0 0 24 24" class="ic"><path d="M12 3.5v11M8 11l4 4 4-4"/><path d="M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/></svg>
+    <b>松手安装</b>
+    <span>只接受 .zip，上限 12 MB</span>
+  </div>
+</div>
 <div class="toast" id="toast"><span id="toastText"></span></div>
-<script src="js1/theme.js?v=1"></script>
-<script src="js1/themes-window.js?v=1"></script>
+
+<script src="js1/theme.js?v=2"></script>
+<script src="js1/themes-window.js?v=3"></script>
 </body>
 </html>
