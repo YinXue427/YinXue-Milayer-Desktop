@@ -8,7 +8,6 @@
   if (has) document.documentElement.classList.add('is-tauri');
 
   var DOCS_URL = 'https://yinxue427.github.io/YinXue-Milayer-Site/docs-theme-css.html';
-  var SAMPLE_URL = 'https://github.com/YinXue427/YinXue-Milayer-Desktop/tree/main/samples/theme-midnight';
 
   function $(id) { return document.getElementById(id); }
   function invoke(cmd, args) {
@@ -51,7 +50,6 @@
   window.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeWin(); });
 
   var grid = $('grid');
-  var infoCard = $('infoCard');
   var themes = [];
   var confirmId = '';
   var confirmTimer = null;
@@ -87,7 +85,7 @@
       ? '<img src="' + esc(t.cover) + '" alt="">'
       : wave();
     var action = applied
-      ? '<button class="btn-sm text" data-act="clear">恢复默认</button>'
+      ? '<button class="btn-sm text" data-act="clear">停用</button>'
       : '<button class="btn-sm tonal" data-act="apply">应用</button>';
     var remove = confirmId === t.id
       ? '<button class="btn-sm danger" data-act="remove">确认删除</button>'
@@ -100,42 +98,35 @@
           '<h2>' + esc(t.name || t.id) + '</h2>' +
           (applied ? '<span class="status-chip"><i></i>使用中</span>' : '') +
         '</div>' +
-        '<p class="theme-byline">' + esc(byline || '未署名') + '</p>' +
-        '<p class="theme-desc">' + esc(t.description || '没有写说明。') + '</p>' +
+        (byline ? '<p class="theme-byline">' + esc(byline) + '</p>' : '') +
       '</div>' +
       '<div class="theme-actions">' + action + remove + '</div>' +
     '</article>';
   }
 
-  function emptyHtml(folder) {
+  function emptyHtml() {
     return '<div class="theme-empty">' +
       '<div class="empty-icon" aria-hidden="true">' +
         '<svg viewBox="0 0 24 24" class="ic"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6c1.5 0 2.4-.8 2.4-1.9 0-.8-.4-1.3-.4-2 0-.9.7-1.6 1.7-1.6h1.6a3.5 3.5 0 0 0 3.5-3.5c0-4.7-4-8.6-8.8-8.6z"/><circle cx="7.6" cy="11.4" r="1.1"/><circle cx="10.4" cy="7.6" r="1.1"/><circle cx="15.2" cy="8.1" r="1.1"/></svg>' +
       '</div>' +
-      '<h2>还没有主题包</h2>' +
-      '<p>把 zip 拖进这个窗口，或者放进 themes 文件夹。装好之后会出现在这里。</p>' +
+      '<h2>暂无主题</h2>' +
       '<div class="empty-actions">' +
-        '<button class="btn-sm primary" id="emptyInstall">安装 zip</button>' +
+        '<button class="btn-sm primary" id="emptyInstall">安装主题</button>' +
         '<button class="btn-sm text" id="emptyFolder">打开文件夹</button>' +
       '</div>' +
-      (folder ? '<div class="empty-path"><span>安装目录</span><code>' + esc(folder) + '</code></div>' : '') +
     '</div>';
   }
 
-  var folderPath = '';
-
   function render() {
     if (!themes.length) {
-      grid.innerHTML = emptyHtml(folderPath);
+      grid.innerHTML = emptyHtml();
       grid.classList.add('is-empty');
-      if (infoCard) infoCard.hidden = true;
       var ef = $('emptyFolder'), ei = $('emptyInstall');
       if (ef) ef.addEventListener('click', openFolder);
       if (ei) ei.addEventListener('click', install);
       return;
     }
     grid.classList.remove('is-empty');
-    if (infoCard) infoCard.hidden = false;
     grid.innerHTML = themes.map(row).join('');
   }
 
@@ -151,17 +142,13 @@
     if (!has) {
       // 浏览器预览：示例数据，只看排版
       themes = [
-        { id: 'midnight', name: 'Midnight 午夜', version: '1.0.0', author: 'YinXue', description: '深蓝夜色，弱化边框，歌词更亮一档。', applied: true, css_size: 812, cover: PREVIEW_COVER },
-        { id: 'paper', name: 'Paper', version: '0.9.2', author: 'community', description: '米白纸张与细线，适合白天用。', applied: false, css_size: 640 }
+        { id: 'midnight', name: 'Midnight 午夜', version: '1.0.0', author: 'YinXue', applied: true, css_size: 812, cover: PREVIEW_COVER },
+        { id: 'paper', name: 'Paper', version: '0.9.2', author: 'community', applied: false, css_size: 640 }
       ];
       render();
       return;
     }
-    invoke('theme_folder').then(function (p) {
-      folderPath = p || '';
-    }).catch(function () {}).then(function () {
-      return invoke('theme_list');
-    }).then(function (list) {
+    invoke('theme_list').then(function (list) {
       themes = Array.isArray(list) ? list : [];
       render();
     }).catch(function (e) {
@@ -194,7 +181,6 @@
   $('install').addEventListener('click', install);
   $('openFolder').addEventListener('click', openFolder);
   $('openDocs').addEventListener('click', function () { openUrl(DOCS_URL); });
-  $('openSample').addEventListener('click', function () { openUrl(SAMPLE_URL); });
 
   grid.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-act]');
