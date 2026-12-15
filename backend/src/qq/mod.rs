@@ -32,6 +32,7 @@ pub fn routes() -> Vec<Route> {
         r!("/song/url/v1", "QQ 播放地址（音质）", song_url),
         r!("/lyric", "QQ 歌词", lyric),
         r!("/lyric/new", "QQ 歌词（新）", lyric),
+        r!("/lyric/ttml", "QQ TTML 歌词", lyric_ttml),
         r!("/toplist", "QQ 榜单", toplist),
         r!("/personalized", "QQ 推荐歌单", personalized),
         r!("/recommend/songs", "QQ 每日推荐", recommend_songs),
@@ -397,6 +398,178 @@ async fn lyric(st: Ctx, p: Params) -> ApiResult<ApiResponse> {
         "tlyric": { "version": 1, "lyric": trans },
         "romalrc": { "version": 1, "lyric": "" },
         "yrc": { "version": 1, "lyric": "" },
+    })))
+}
+
+
+fn xml_escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+fn ttml_sec(ms: i32) -> String {
+    format!("{:.3}", (ms.max(0) as f64) / 1000.0)
+}
+
+/// QRC 会把「词：xxx / 曲：xxx / 编曲：xxx」和标题行也当作歌词行，
+/// 这些不适合出现在播放页，转换 TTML 时剔除。
+fn is_credit_line(text: &str, start_ms: i32) -> bool {
+    let t = text.trim();
+    if t.is_empty() {
+        return true;
+    }
+    const PREFIXES: [&str; 15] = [
+        "词：", "曲：", "作词：", "作曲：", "编曲：", "制作人：", "吉他：", "贝斯：",
+        "和声：", "录音：", "混音：", "母带：", "监制：", "出品：", "OP：",
+    ];
+    if PREFIXES.iter().any(|p| t.starts_with(p)) {
+        return true;
+    }
+    // 第一行「歌名 - 歌手」；只对开头 1 秒内的行生效，避免误伤正常歌词。
+    start_ms < 1000 && t.contains(" - ") && t.chars().count() <= 60
+}
+
+/// 把 QQ QRC 解析结果转成 Apple Music / AMLL 使用的 TTML。
+///
+/// QRC 的每一行带行级起止时间，行内每个字带字级起止时间；
+/// TTML 的 `<p>` 承接行，`<span>` 承接字，正好一一对应。
+fn qrc_to_ttml(data: &lyrics_helper::LyricsData) -> Option<String> {
+    use lyrics_helper::LineInfo;
+
+    let lines = data.lines.as_ref()?;
+    let mut out = String::from(
+        r#"<tt xmlns="http://www.w3.org/ns/ttml" xmlns:itunes="http://music.apple.com/lyric-ttml-internal" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" xmlns:tts="http://www.w3.org/ns/ttml#styling" xmlns:amll="http://www.example.com/ns/amll" itunes:timing="Word"><head><metadata><ttm:agent type="person" xml:id="v1"/></metadata></head>"#,
+    );
+    let mut body = String::new();
+    let mut body_end = 0i32;
+    let mut line_no = 0usize;
+
+    for line in lines {
+        let (syllables, start_time, end_time) = match line {
+            LineInfo::Syllable {
+                syllables,
+                start_time,
+                end_time,
+                ..
+            }
+            | LineInfo::FullSyllable {
+                syllables,
+                start_time,
+                end_time,
+                ..
+            } => (syllables, *start_time, *end_time),
+            _ => continue,
+        };
+        let start = start_time.unwrap_or_else(|| {
+            syllables
+                .first()
+                .map(lyrics_helper::SyllableItem::start_time)
+                .unwrap_or(0)
+        });
+        let end = end_time.unwrap_or_else(|| {
+            syllables
+                .last()
+                .map(lyrics_helper::SyllableItem::end_time)
+                .unwrap_or(start)
+        });
+        if end <= start {
+            continue;
+        }
+        let line_text: String = syllables
+            .iter()
+            .flat_map(|item| item.parts())
+            .map(|part| part.text.as_str())
+            .collect();
+        if is_credit_line(&line_text, start) {
+            continue;
+        }
+        line_no += 1;
+        body_end = body_end.max(end);
+        body.push_str(&format!(
+            r#"<p itunes:key="L{}" begin="{}" end="{}" ttm:agent="v1">"#,
+            line_no,
+            ttml_sec(start),
+            ttml_sec(end)
+        ));
+        for item in syllables {
+            for part in item.parts() {
+                if part.text.is_empty() {
+                    continue;
+                }
+                let ps = part.start_time.max(0);
+                let pe = part.end_time.max(ps + 1);
+                body.push_str(&format!(
+                    r#"<span begin="{}" end="{}">{}</span>"#,
+                    ttml_sec(ps),
+                    ttml_sec(pe),
+                    xml_escape(&part.text)
+                ));
+            }
+        }
+        body.push_str("</p>");
+    }
+
+    if body.is_empty() {
+        return None;
+    }
+    out.push_str(&format!(
+        r#"<body dur="{}"><div begin="0.000" end="{}">{}</div></body></tt>"#,
+        ttml_sec(body_end),
+        ttml_sec(body_end),
+        body
+    ));
+    Some(out)
+}
+
+async fn lyric_ttml(st: Ctx, p: Params) -> ApiResult<ApiResponse> {
+    let id = p.req("id")?;
+    let body = json!({
+        "result": {
+            "method": "GetPlayLyricInfo",
+            "module": "music.musichallSong.PlayLyricInfo",
+            "param": {
+                "crypt": 1,
+                "qrc": 1,
+                "roma": 0,
+                "songMID": id,
+                "trans": 0,
+                "type": 0,
+            }
+        }
+    });
+    let v = post(&st, &p, body).await?;
+    check_qq(&v)?;
+    let data = body_data(&v);
+    let cipher = data.get("lyric").and_then(Value::as_str).unwrap_or("").trim();
+    if cipher.is_empty() {
+        return Err(ApiError::new(404, json!({ "code": 404, "msg": "QQ 暂无 QRC 歌词" })));
+    }
+
+    let decrypted = lyrics_helper::decrypt_qrc(cipher)
+        .ok_or_else(|| ApiError::upstream("QQ QRC 解密失败"))?;
+    let doc = lyrics_helper::parsers::xml_utils::create(&decrypted)
+        .ok_or_else(|| ApiError::upstream("QQ QRC XML 解析失败"))?;
+    let mut found = std::collections::HashMap::new();
+    lyrics_helper::parsers::xml_utils::recursion_find_element(
+        &doc,
+        &[("Lyric_1", "lyric")],
+        &mut found,
+    );
+    let raw = found
+        .get("lyric")
+        .and_then(|node| node.attribute("LyricContent"))
+        .ok_or_else(|| ApiError::upstream("QQ QRC 缺少歌词正文"))?;
+    let parsed = lyrics_helper::parse_auto(raw)
+        .ok_or_else(|| ApiError::upstream("QQ QRC 歌词解析失败"))?;
+    let ttml = qrc_to_ttml(&parsed)
+        .ok_or_else(|| ApiError::new(404, json!({ "code": 404, "msg": "QQ 暂无逐字歌词" })))?;
+
+    Ok(ApiResponse::ok(json!({
+        "code": 200,
+        "format": "ttml",
+        "ttml": ttml,
     })))
 }
 

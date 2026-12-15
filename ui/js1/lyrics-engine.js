@@ -19,6 +19,11 @@
     { name: 'gbcl', build: function (id) { return 'https://amll-ttml-db.gbclstudio.cn/ncm-lyrics/' + id + '.ttml'; } },
     { name: 'stevexmh', build: function (id) { return 'https://amll-ttml-db.stevexmh.net/ncm/' + id; } }
   ];
+  var QQ_TTML_SOURCE = {
+    name: 'qq-qrc',
+    json: true,
+    build: function (id) { return API_BASE + '/lyric/ttml?id=' + encodeURIComponent(id); }
+  };
   var TTML_TIMEOUT = 6000;
   var MODE_KEY = 'lyricEngine';
   var engine = 'amll';
@@ -509,11 +514,14 @@
   function loadTTML(nid) {
     if (ttmlCache[nid]) return Promise.resolve(ttmlCache[nid]);
     loading = true;
+    var sources = (typeof musicSource !== 'undefined' && musicSource === 'qq')
+      ? [QQ_TTML_SOURCE]
+      : TTML_SOURCES;
     var idx = 0, lastErr = null;
 
     function attempt() {
-      if (idx >= TTML_SOURCES.length) return Promise.reject(lastErr || new Error('no source'));
-      var src = TTML_SOURCES[idx++];
+      if (idx >= sources.length) return Promise.reject(lastErr || new Error('no source'));
+      var src = sources[idx++];
       var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
       var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, TTML_TIMEOUT) : 0;
 
@@ -524,7 +532,7 @@
             he.httpStatus = r.status;
             throw he;
           }
-          return r.text();
+          return src.json ? r.json().then(function (d) { return (d && d.ttml) || ''; }) : r.text();
         })
         .then(function (txt) {
           if (!txt || txt.indexOf('<tt') === -1) throw new Error('not ttml');
@@ -581,7 +589,7 @@
     var s = (typeof cur === 'number' && cur >= 0 && cur < songs.length) ? songs[cur] : null;
     var hasLocal = !!(s && s.lyrics && s.lyrics.length);
     var nid = s && (s.nid || s.ncmId || s.id);
-    var canTtml = !!(s && s.source === 'netease' && nid);
+    var canTtml = !!(s && (s.source === 'netease' || s.source === 'qq') && nid);
 
     if (!s || (!hasLocal && !canTtml)) {
       showClassic();

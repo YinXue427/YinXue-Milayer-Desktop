@@ -31,6 +31,7 @@ x25519-dalek = { version = "2", features = ["static_secrets"] }
 qrcode = "0.14"
 tokio-tungstenite = { version = "0.29", features = ["rustls-tls-native-roots"] }
 futures-util = "0.3"
+lyrics-helper = { version = "0.6.3", default-features = false }
 
 [profile.release]
 lto = "fat"
