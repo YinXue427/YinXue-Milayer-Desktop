@@ -8,6 +8,9 @@ var APP_VERSION = '2.79-1211';
 var DEFAULT_API_BASE = 'http://127.0.0.1:17890';
 var API_BASE = DEFAULT_API_BASE;
 var userCookie = '';
+var musicSource = 'netease';
+function isQqSource(){ return musicSource === 'qq'; }
+function sourceName(){ return isQqSource() ? 'QQ 音乐' : '网易云音乐'; }
 
 var playMode = 'replace';   /* replace 替换队列（默认） / insert 插播下一首 */
 var songs = [], cur = -1, mode = 'loop', targetSongId = null, dragging = false, lyricIdx = -1, uid = 0;
@@ -62,7 +65,7 @@ function fmt(s){if(!s||!isFinite(s)||s<0)return '0:00';s=Math.floor(s);return Ma
 function esc(str){return String(str).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function baseName(n){return n.replace(/\.[^.]+$/,'').trim().toLowerCase();}
 function formatNum(n) { if (!n) return '0'; if (n >= 100000000) return (n / 100000000).toFixed(1) + '亿'; if (n >= 10000) return (n / 10000).toFixed(1) + '万'; return n.toString(); }
-function normalizePic(url, size = 300) { if (!url) return ''; let u = url.replace(/^http:/, 'https:'); if (u.startsWith('//')) u = 'https:' + u; return `${u}?param=${size}y${size}`; }
+function normalizePic(url, size = 300) { if (!url) return ''; let u = url.replace(/^http:/, 'https:'); if (u.startsWith('//')) u = 'https:' + u; return u + (u.includes('?') ? '&' : '?') + `param=${size}y${size}`; }
 
 var toastTimer = null;
 function toast(msg){

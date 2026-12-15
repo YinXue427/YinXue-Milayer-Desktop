@@ -4,6 +4,7 @@
 
 async function loadToplist() {
   try {
+    var sub = $('toplistSub'); if (sub) sub.textContent = sourceName() + '官方排行';
     const list = await API.getToplist();
     const targetIds = [19723756, 3779629, 3778678, 2884035];
     const picked = targetIds.map(id => list.find(x => x.id === id)).filter(Boolean);

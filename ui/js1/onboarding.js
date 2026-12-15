@@ -11,7 +11,7 @@
       target: null,
       icon: '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="16.5" cy="16" r="2.6"/></svg>',
       title: '欢迎来到 YinXue Milayer',
-      desc: '一个本地 + 网易云双音源的播放器。先用三步把歌词、账号和外观调成你的样子，再花半分钟看看主界面怎么用。右上角随时可以跳过。'
+      desc: '一个本地 + 网易云 / QQ 音乐双音源的播放器。先用三步把歌词、账号和外观调成你的样子，再花半分钟看看主界面怎么用。右上角随时可以跳过。'
     },
     {
       target: null,
@@ -54,6 +54,11 @@
       desc: '空格 播放 / 暂停，← → 快退 / 快进 5 秒，↑ ↓ 调音量，Esc 关掉弹窗或退出引导。设置页里还有主题色、背景模式、音质、歌词参数、缓存管理和配置导入导出。到这里就全部讲完了——去点一首歌吧。'
     }
   ];
+
+  if (typeof isQqSource === 'function' && isQqSource()) {
+    STEPS[2].title = '登录 QQ 音乐（可以跳过）';
+    STEPS[2].desc = '在设置里粘贴 y.qq.com 的 Cookie 后，能同步收藏的歌单、喜欢的歌曲和更高音质。不登也能用：榜单、搜索、本地导入这些都不受影响。';
+  }
 
   var idx = 0, host = null, spot = null, card = null;
 
@@ -167,6 +172,10 @@
   }
 
   function buildLoginBox(box) {
+    if (typeof isQqSource === 'function' && isQqSource()) {
+      box.innerHTML = '<div class="tour-login"><div class="qr-tip">QQ 音乐使用 Cookie 登录<br><b>可以跳过</b>，之后在「设置 → 音质」里粘贴 Cookie</div></div>';
+      return;
+    }
     box.innerHTML = '<div class="tour-login">'
       + '<div class="qr-box">'
       +   '<div class="qr-img"><span class="qr-hint">正在获取…</span></div>'

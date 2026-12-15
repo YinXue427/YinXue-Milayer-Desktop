@@ -164,6 +164,8 @@ function renderSidebarAccount(profile) {
   if (!isLoggedIn) {
     guest.style.display = 'flex';
     user.style.display = 'none';
+    var lb = $('sbLoginBtn');
+    if (lb) lb.textContent = isQqSource() ? '去设置粘贴 Cookie' : '登录网易云';
     return;
   }
   guest.style.display = 'none';
@@ -173,13 +175,13 @@ function renderSidebarAccount(profile) {
   const avatar = $('sbUserAvatar');
   if (p.avatarUrl) avatar.src = normalizePic(p.avatarUrl, 120);
   else avatar.removeAttribute('src');
-  $('sbUserName').textContent = p.nickname || '网易云用户';
+  $('sbUserName').textContent = p.nickname || (isQqSource() ? 'QQ 音乐用户' : '网易云用户');
 
   const parts = [];
   if (p.vipType === 11 || p.vipType === 1 || p.vipType === 110) parts.push('VIP');
   if (p.followeds != null) parts.push(`${formatNum(p.followeds)} 粉丝`);
   if (p.follows != null) parts.push(`${formatNum(p.follows)} 关注`);
-  $('sbUserSub').textContent = parts.join(' · ') || '网易云音乐';
+  $('sbUserSub').textContent = parts.join(' · ') || sourceName();
 }
 
 var sbProfileCache = null;
@@ -236,13 +238,14 @@ var sbProfileCache = null;
 
   const loginBtn = $('sbLoginBtn');
   if (loginBtn) loginBtn.addEventListener('click', () => {
+    if (isQqSource()) { toast('请在「设置 → 音质」里粘贴 QQ 音乐 Cookie'); return; }
     $('loginMask').classList.add('on');
     startQrLogin();
   });
 
   const logoutBtn = $('sbLogoutBtn');
   if (logoutBtn) logoutBtn.addEventListener('click', () => {
-    if (!confirm('确定要退出当前网易云账号吗？')) return;
+    if (!confirm('确定要退出当前' + sourceName() + '账号吗？')) return;
     userCookie = ''; isLoggedIn = false; Store.set('netease_cookie', '');
     if (typeof resetAccountState === 'function') resetAccountState();
     if (typeof updateLoginUI === 'function') updateLoginUI();

@@ -106,6 +106,21 @@ svg{display:block}
 .link-btn{font-size:11.5px;color:var(--m3-on-surface-variant);padding:4px 8px;border-radius:14px;transition:background .2s}
 .link-btn:hover{color:var(--m3-on-surface);background:var(--state-hover)}
 
+
+.text-area{
+  width:100%;margin-top:10px;padding:11px 13px;border-radius:12px;
+  background:var(--m3-surface-2);border:1px solid var(--m3-outline-variant);
+  color:var(--m3-on-surface);font:12px/1.55 "Cascadia Code",Consolas,monospace;
+  resize:vertical;min-height:76px;outline:none;
+  transition:border-color .2s var(--ease),background .2s var(--ease);
+}
+.text-area::placeholder{color:var(--m3-on-surface-variant);opacity:.65}
+.text-area:focus{border-color:var(--m3-outline);background:var(--m3-surface-3)}
+.row-actions{display:flex;align-items:center;gap:8px;margin-top:10px}
+.row-actions .btn-sm{height:32px}
+#qqCookieRow{display:none}
+#qqCookieRow.on{display:block}
+
 /* ---------- 右侧内容 ---------- */
 .pane-wrap{
   flex:1;min-width:0;overflow-y:auto;overscroll-behavior:contain;

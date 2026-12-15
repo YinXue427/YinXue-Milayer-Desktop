@@ -56,6 +56,21 @@ var API = {
     if (Object.keys(merged).length) opts.headers = merged;
     return fetch(finalUrl, opts);
   },
+  /* 在线音源：网易云 / QQ 音乐，由内置后端按当前音源分发同一组路径 */
+  async setSource(source) {
+    const want = source === 'qq' ? 'qq' : 'netease';
+    const res = await fetch(`${API_BASE}/source`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: want })
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || data.code !== 200) {
+      throw new Error((data && data.msg) || '当前接口不支持音源切换');
+    }
+    this._source = want;
+    return data;
+  },
   async getToplist() {
     const res = await this.fetch(`${API_BASE}/toplist`);
     const data = await res.json();

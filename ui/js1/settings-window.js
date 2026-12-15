@@ -180,6 +180,55 @@
   bindSlider('blur', 'valBlur', function (v) { return v + 'px'; }, 'blur');
   bindSlider('dark', 'valDark', function (v) { return v + '%'; }, 'dark');
 
+  /* ---------- 音源 ---------- */
+  var sourceSeg = $('sourceSeg');
+  var qqRow = $('qqCookieRow');
+  var qqInput = $('qqCookie');
+  var source = Store.get('music_source', 'netease') === 'qq' ? 'qq' : 'netease';
+
+  function paintSource(v) {
+    source = v === 'qq' ? 'qq' : 'netease';
+    if (sourceSeg) sourceSeg.querySelectorAll('button').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.v === source);
+    });
+    var state = $('sourceState');
+    if (state) state.textContent = source === 'qq' ? 'QQ 音乐' : '网易云音乐';
+    if (qqRow) qqRow.classList.toggle('on', source === 'qq');
+    var hint = $('sourceHint');
+    if (hint) hint.textContent = source === 'qq'
+      ? (Store.get('qq_cookie', '') ? 'QQ 音乐已启用；切换后重新加载首页和搜索结果。' : 'QQ 音乐未填写 Cookie，只能播放免费歌曲。')
+      : '切换后重新加载首页和搜索结果；播放中的歌曲不受影响。';
+  }
+  if (qqInput) qqInput.value = Store.get('qq_cookie', '') || '';
+  paintSource(source);
+
+  if (sourceSeg) sourceSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-v]');
+    if (!b) return;
+    paintSource(b.dataset.v);
+    Store.set('music_source', source);
+    broadcast('music_source', source);
+    toast(source === 'qq' ? '已切换到 QQ 音乐' : '已切换到网易云音乐');
+  });
+
+  var saveQq = $('saveQqCookie');
+  if (saveQq) saveQq.addEventListener('click', function () {
+    var v = (qqInput && qqInput.value.trim()) || '';
+    Store.set('qq_cookie', v);
+    broadcast('qq_cookie', v);
+    paintSource(source);
+    toast(v ? 'QQ Cookie 已保存' : 'QQ Cookie 已清空');
+  });
+
+  var clearQq = $('clearQqCookie');
+  if (clearQq) clearQq.addEventListener('click', function () {
+    if (qqInput) qqInput.value = '';
+    Store.set('qq_cookie', '');
+    broadcast('qq_cookie', '');
+    paintSource(source);
+    toast('QQ Cookie 已清除');
+  });
+
   /* ---------- 音质 ---------- */
   var audioSeg = $('audioSeg');
   var AUDIO = {

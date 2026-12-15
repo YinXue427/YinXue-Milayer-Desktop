@@ -12,9 +12,15 @@ if (mainLineEl) {
 
 audio.volume = 0.8;
 /* 恢复登录态与喜欢列表 */
-userCookie = Store.get('netease_cookie', '') || '';
+musicSource = Store.get('music_source', 'netease') === 'qq' ? 'qq' : 'netease';
+userCookie = Store.get(musicSource === 'qq' ? 'qq_cookie' : 'netease_cookie', '') || '';
 likedNids = new Set(Store.get('liked_nids', []) || []);
-if (userCookie) verifyCookie();
+/* 音源状态在后端是全局的，先把本地选择同步过去，再拉首页和登录态 */
+API.setSource(musicSource).catch(function () {}).finally(function () {
+  if (userCookie) verifyCookie();
+  else if (typeof updateLoginUI === 'function') updateLoginUI();
+  loadHomeContent();
+});
 
 syncMode(); syncPlayIcon(); updateFsIcon();
 MediaSession.init();
@@ -31,7 +37,6 @@ if (hasRestored) {
   if (typeof switchSearchTab === 'function') switchSearchTab(0);
 }
 
-loadHomeContent();
 renderSearchGrid();
 
 /* 上次进度：先记下位置；是否开机就出声由「启动时自动播放」开关决定（默认关） */

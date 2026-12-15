@@ -217,7 +217,7 @@ function renderAccountProfile(p) {
   let badges = '';
   if (p.level != null) badges += `<span class="account-level">Lv.${p.level}</span>`;
   if (p.vipType === 11 || p.vipType === 1) badges += `<span class="account-level" style="background:rgba(255,160,160,.16);color:#ff9d9d;">VIP</span>`;
-  $('accountNickname').innerHTML = `${esc(p.nickname || '网易云用户')} ${badges}`;
+  $('accountNickname').innerHTML = `${esc(p.nickname || (isQqSource() ? 'QQ 音乐用户' : '网易云用户'))} ${badges}`;
 
   const sign = $('accountSign');
   if (p.signature) { sign.textContent = p.signature; sign.style.display = 'block'; }
@@ -229,7 +229,7 @@ function renderAccountProfile(p) {
   if (p.eventCount != null) parts.push(`${formatNum(p.eventCount)} 动态`);
   if (p.gender === 1) parts.push('男');
   if (p.gender === 2) parts.push('女');
-  $('accountMeta').textContent = parts.join(' · ') || '网易云音乐用户';
+  $('accountMeta').textContent = parts.join(' · ') || sourceName() + '用户';
 }
 
 function renderAccountPlaylists(playlists) {
@@ -353,7 +353,7 @@ if (accountLoginBtn) accountLoginBtn.addEventListener('click', () => {
 
 var accountLogoutBtn = $('accountLogoutBtn');
 if (accountLogoutBtn) accountLogoutBtn.addEventListener('click', () => {
-  if (confirm('确定要退出当前网易云账号吗？')) {
+  if (confirm('确定要退出当前' + sourceName() + '账号吗？')) {
     userCookie = ''; isLoggedIn = false; Store.set('netease_cookie', '');
     resetAccountState();
     updateLoginUI(); toast('已退出登录');

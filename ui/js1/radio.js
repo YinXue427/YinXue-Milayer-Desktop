@@ -413,7 +413,7 @@ function renderRadio() {
 
   const refresh = $('radioRefresh');
   if (refresh) refresh.addEventListener('click', () => {
-    if (!isLoggedIn) { toast('登录后才能挑推荐'); openRadioLogin(); return; }
+    if (!isLoggedIn) { toast(isQqSource() ? '先在设置里粘贴 QQ Cookie' : '登录后才能挑推荐'); openRadioLogin(); return; }
     radioSeeds = [];
     loadRadioSeeds(true);
   });
@@ -434,6 +434,7 @@ function renderRadio() {
 })();
 
 function openRadioLogin() {
+  if (isQqSource()) { toast('请在「设置 → 音质」里粘贴 QQ 音乐 Cookie'); return; }
   const mask = $('loginMask');
   if (mask) mask.classList.add('on');
   if (typeof startQrLogin === 'function') startQrLogin();

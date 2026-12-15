@@ -50,6 +50,10 @@ function resetFavState() {
 /* 需要登录的操作统一入口 */
 function requireLogin(actionName) {
   if (isLoggedIn && userCookie) return true;
+  if (isQqSource()) {
+    toast('请先在「设置 → 音质」里粘贴 QQ 音乐 Cookie');
+    return false;
+  }
   toast(`请先登录网易云账号（${actionName}会同步到云端）`);
   const mask = $('loginMask');
   if (mask) mask.classList.add('on');
@@ -118,7 +122,7 @@ async function toggleFavPlaylist(item) {
       // 回读校验：确认云端真的变了，避免"返回成功但没生效"
       const applied = await verifyPlaylistSub(item.nid, !on);
       if (!applied) {
-        toast('网易云未实际生效（可能触发风控），请稍后在网易云 App 内操作一次后重试');
+        toast(sourceName() + '未实际生效（可能触发风控），请稍后在 App 内操作一次后重试');
         return null;
       }
       if (on) {
@@ -132,12 +136,12 @@ async function toggleFavPlaylist(item) {
         });
       }
       refreshFavViews();
-      toast(on ? '已取消收藏（云端已同步）' : '已收藏，可在网易云 App 查看');
+      toast(on ? '已取消收藏（云端已同步）' : ('已收藏，可在 ' + sourceName() + ' App 查看'));
       return !on;
     }
 
     if (res && res.code === 405) {
-      toast('网易云风控拦截了收藏操作：请先在网易云 App 里手动收藏任意歌单一次，再回来重试');
+      toast(sourceName() + '风控拦截了收藏操作：请先在 App 里手动收藏任意歌单一次，再回来重试');
     } else if (res && res.code === 301) {
       toast('登录已失效，请重新登录');
     } else {
@@ -187,7 +191,7 @@ async function toggleFavArtist(info) {
     }
     const msg = (res && (res.message || res.msg)) || '';
     if (res && res.code === 405) {
-      toast('网易云提示操作过于频繁，请稍等 1 分钟后再试');
+      toast(sourceName() + '提示操作过于频繁，请稍等 1 分钟后再试');
     } else {
       toast('操作失败：' + (msg || '请稍后重试'));
     }
@@ -202,6 +206,7 @@ async function toggleFavArtist(info) {
 
 /* 回读校验：确认歌单收藏状态真的变成 want */
 async function verifyPlaylistSub(nid, want) {
+  if (isQqSource()) return true;
   try {
     const res = await API.fetch(`${API_BASE}/playlist/detail?id=${nid}`);
     const data = await res.json();

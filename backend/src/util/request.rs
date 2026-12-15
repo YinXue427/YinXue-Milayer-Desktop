@@ -137,9 +137,33 @@ impl reqwest::dns::Resolve for PreferIpv4 {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MusicSource {
+    Netease,
+    Qq,
+}
+
+impl MusicSource {
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "netease" | "ncm" | "wyy" => Some(Self::Netease),
+            "qq" | "qqmusic" | "tencent" => Some(Self::Qq),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Netease => "netease",
+            Self::Qq => "qq",
+        }
+    }
+}
+
 pub struct AppState {
     pub http: reqwest::Client,
     pub config: Config,
+    pub music_source: tokio::sync::RwLock<MusicSource>,
     xeapi_key: tokio::sync::Mutex<Option<crate::util::xeapi::XeapiKey>>,
 }
 
@@ -160,9 +184,14 @@ impl AppState {
             builder = builder.dns_resolver(std::sync::Arc::new(PreferIpv4));
         }
         let http = builder.build().expect("build reqwest client");
+        let source = std::env::var("MILAYER_MUSIC_SOURCE")
+            .ok()
+            .and_then(|v| MusicSource::parse(&v))
+            .unwrap_or(MusicSource::Netease);
         Arc::new(Self {
             http,
             config,
+            music_source: tokio::sync::RwLock::new(source),
             xeapi_key: tokio::sync::Mutex::new(None),
         })
     }

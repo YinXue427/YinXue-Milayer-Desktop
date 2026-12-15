@@ -505,7 +505,7 @@ try {
           <img src="https://i0.hdslb.com/bfs/face/90762b7ced599272975cdbdbc3822998680b3737.jpg@96w_96h_1c_1s_!web-avatar.webp" class="about-avatar" id="aboutAvatar" referrerpolicy="no-referrer" alt="Avatar">
           <h2 class="about-name">YinXue Milayer</h2>
           <div class="about-version" id="aboutVersion">v2.79-1211</div>
-          <p class="about-desc">一款视觉唯美、功能强大的本地 + 网易云音乐播放器</p>
+          <p class="about-desc">一款视觉唯美、功能强大的本地 + 网易云 / QQ 音乐播放器</p>
           <div class="about-actions">
             <a href="http://yinxue.wuaze.com" target="_blank" class="btn ghost about-link">作者主页: yinxue.wuaze.com</a>
             <a href="https://replow.org" target="_blank" rel="noopener" class="btn ghost about-link">赞助支持: replow.org</a>
@@ -730,7 +730,7 @@ try {
           <div class="section-block">
             <div class="section-head">
               <h2>官方榜单</h2>
-              <span class="head-sub">网易云音乐官方排行</span>
+              <span class="head-sub" id="toplistSub">网易云音乐官方排行</span>
             </div>
             <div class="grid-list" id="toplistGrid"></div>
           </div>
@@ -763,7 +763,7 @@ try {
             <div class="radio-empty" id="radioSeedEmpty" style="display:none;">正在取推荐…</div>
             <div class="radio-login" id="radioLogin" style="display:none;">
               <div class="radio-login-title">随心听需要登录</div>
-              <div class="radio-login-desc">要读到你喜欢的歌、每日推荐和私人雷达，得先连上网易云账号。榜单部分登录后才一起混进来。</div>
+              <div class="radio-login-desc" id="radioLoginDesc">要读到你喜欢的歌、每日推荐和私人雷达，得先连上网易云账号。榜单部分登录后才一起混进来。</div>
               <button class="btn primary" id="radioLoginBtn">登录网易云</button>
             </div>
           </div>
@@ -836,8 +836,8 @@ try {
             <div class="account-guest-avatar">
               <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
             </div>
-            <h2 class="account-guest-title">登录网易云音乐</h2>
-            <p class="account-guest-desc">登录后同步你的歌单、我喜欢的音乐、每日推荐与私人雷达</p>
+            <h2 class="account-guest-title" id="accountGuestTitle">登录网易云音乐</h2>
+            <p class="account-guest-desc" id="accountGuestDesc">登录后同步你的歌单、我喜欢的音乐、每日推荐与私人雷达</p>
             <button class="btn primary" id="accountLoginBtn">立即登录</button>
           </div>
 
@@ -1209,7 +1209,7 @@ try {
 
 <div class="modal-mask" id="loginMask">
   <div class="modal" style="max-width: 360px;">
-    <div class="modal-head"><h2>扫码登录网易云</h2><button class="icon-btn" id="loginClose"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="modal-head"><h2 id="loginTitle">扫码登录网易云</h2><button class="icon-btn" id="loginClose"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="modal-body" style="align-items: center; text-align: center; padding-top: 20px;">
       <div id="qrContainer" style="width: 200px; height: 200px; background: #fff; border-radius: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 16px;"><span style="color: #999; font-size: 14px;">加载中...</span></div>
       <div id="qrStatus" style="font-size: 14px; color: var(--muted); margin-bottom: 16px;">请使用网易云音乐 App 扫描二维码</div>

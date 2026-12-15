@@ -111,9 +111,9 @@ function scheduleGridRefresh() {
 function updateNowPlayingText(){
   const s = (cur >= 0 && cur < songs.length) ? songs[cur] : null;
   $('sideName').textContent = s ? s.name : '未播放';
-  $('sideArtist').textContent = s ? s.artist : '网易云音乐';
+  $('sideArtist').textContent = s ? s.artist : sourceName();
   $('miniName').textContent = s ? s.name : '未播放';
-  $('miniArtist').textContent = s ? s.artist : '网易云音乐';
+  $('miniArtist').textContent = s ? s.artist : sourceName();
   $('outroCredit').textContent = s ? `${s.name} - ${s.artist}` : '';
   MediaSession.update(s);
   if (typeof syncLikeBtn === 'function') syncLikeBtn();

@@ -3,8 +3,9 @@
 
 use crate::error::{ApiError, ApiResult};
 use crate::modules::{self, Ctx, Route};
+use crate::qq;
 use crate::util::cookie::Cookie;
-use crate::util::request::{ApiResponse, AppState};
+use crate::util::request::{ApiResponse, AppState, MusicSource};
 use crate::util::Params;
 use axum::body::Body;
 use axum::extract::{OriginalUri, Request, State};
@@ -17,9 +18,16 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 pub fn build_router(state: Arc<AppState>) -> Router {
-    let table: Arc<HashMap<&'static str, Route>> = {
+    let ncm_table: Arc<HashMap<&'static str, Route>> = {
         let mut map = HashMap::new();
         for route in modules::registry() {
+            map.insert(route.path, route);
+        }
+        Arc::new(map)
+    };
+    let qq_table: Arc<HashMap<&'static str, Route>> = {
+        let mut map = HashMap::new();
+        for route in qq::routes() {
             map.insert(route.path, route);
         }
         Arc::new(map)
@@ -30,11 +38,16 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/docs", any(index_page))
         .route("/__ping", any(ping))
         .route("/health", any(ping))
+        .route("/source", any(source_handler))
         .fallback(any(dispatch))
-        .with_state((state, table))
+        .with_state((state, ncm_table, qq_table))
 }
 
-type SharedState = (Arc<AppState>, Arc<HashMap<&'static str, Route>>);
+type SharedState = (
+    Arc<AppState>,
+    Arc<HashMap<&'static str, Route>>,
+    Arc<HashMap<&'static str, Route>>,
+);
 
 async fn ping() -> Response {
     let body = format!(
@@ -50,15 +63,15 @@ async fn ping() -> Response {
         .into_response()
 }
 
-async fn index_page(State((state, table)): State<SharedState>) -> Response {
-    let mut routes: Vec<&Route> = table.values().collect();
+async fn index_page(State((state, ncm, qq)): State<SharedState>) -> Response {
+    let mut routes: Vec<&Route> = ncm.values().chain(qq.values()).collect();
     routes.sort_by(|a, b| a.path.cmp(b.path));
     let html = render_index(&state, &routes);
     Html(html).into_response()
 }
 
 async fn dispatch(
-    State((state, table)): State<SharedState>,
+    State((state, ncm_table, qq_table)): State<SharedState>,
     OriginalUri(uri): OriginalUri,
     req: Request,
 ) -> Response {
@@ -68,6 +81,12 @@ async fn dispatch(
         return empty_with_cors(&state, &req, StatusCode::NO_CONTENT);
     }
 
+    let source = *state.music_source.read().await;
+    let table = if source == MusicSource::Qq {
+        &qq_table
+    } else {
+        &ncm_table
+    };
     let Some(route) = table.get(path.as_str()).copied() else {
         let mut resp = json_response(
             StatusCode::NOT_FOUND,
@@ -151,6 +170,51 @@ async fn dispatch(
         apply_cors_with_origin(&state, None, &mut resp);
     }
     resp
+}
+
+async fn source_handler(State((state, _, _)): State<SharedState>, req: Request) -> Response {
+    if req.method() == Method::OPTIONS {
+        return empty_with_cors(&state, &req, StatusCode::NO_CONTENT);
+    }
+    let origin = req
+        .headers()
+        .get(header::ORIGIN)
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.to_string());
+    let reply = |status: StatusCode, body: Value| {
+        let mut resp = json_response(status, body, vec![]);
+        apply_cors_with_origin(&state, origin.as_deref(), &mut resp);
+        resp
+    };
+    if req.method() == Method::GET {
+        let current = *state.music_source.read().await;
+        return reply(
+            StatusCode::OK,
+            json!({ "code": 200, "data": { "source": current.as_str() } }),
+        );
+    }
+    if req.method() != Method::POST && req.method() != Method::PUT {
+        return reply(
+            StatusCode::METHOD_NOT_ALLOWED,
+            json!({ "code": 405, "msg": "Method Not Allowed" }),
+        );
+    }
+    let body = axum::body::to_bytes(req.into_body(), 4096)
+        .await
+        .unwrap_or_default();
+    let map = parse_body(&body);
+    let raw = map.get("source").and_then(Value::as_str).unwrap_or("");
+    let Some(source) = MusicSource::parse(raw) else {
+        return reply(
+            StatusCode::BAD_REQUEST,
+            json!({ "code": 400, "msg": "source 只能是 netease 或 qq" }),
+        );
+    };
+    *state.music_source.write().await = source;
+    reply(
+        StatusCode::OK,
+        json!({ "code": 200, "data": { "source": source.as_str() } }),
+    )
 }
 
 fn resolve_cookie(params: &Map<String, Value>, header_cookie: &str, state: &AppState) -> Cookie {

@@ -3,6 +3,8 @@
    ============================================================ */
 
 function updateLoginUI() {
+  const lt = $('loginTitle'); if (lt) lt.textContent = isQqSource() ? 'QQ 音乐登录' : '扫码登录网易云';
+  const sbl = $('sbLoginBtn'); if (sbl) sbl.textContent = isQqSource() ? '去设置粘贴 Cookie' : '登录网易云';
   const btn = $('navLoginBtn');
   if (btn) {
     // 已登录不在主页显示"退出登录"，退出入口统一放在"我的"页
@@ -10,6 +12,16 @@ function updateLoginUI() {
     btn.textContent = '登录';
     btn.classList.remove('primary');
   }
+  var agt = $('accountGuestTitle'), agd = $('accountGuestDesc');
+  if (agt) agt.textContent = isQqSource() ? '连接 QQ 音乐' : '登录网易云音乐';
+  if (agd) agd.textContent = isQqSource()
+    ? '在设置 → 音质里粘贴 Cookie，同步歌单、喜欢的歌曲和播放权限'
+    : '登录后同步你的歌单、我喜欢的音乐、每日推荐与私人雷达';
+  var rld = $('radioLoginDesc'), rlb = $('radioLoginBtn');
+  if (rld) rld.textContent = isQqSource()
+    ? '要读到你喜欢的歌和更高音质，先在设置里粘贴 QQ 音乐 Cookie。榜单和搜索不受影响。'
+    : '要读到你喜欢的歌、每日推荐和私人雷达，得先连上网易云账号。榜单部分登录后才一起混进来。';
+  if (rlb) rlb.textContent = isQqSource() ? '去设置粘贴 Cookie' : '登录网易云';
   if (typeof syncLikeBtn === 'function') syncLikeBtn();
 }
 async function verifyCookie() {
@@ -19,7 +31,7 @@ async function verifyCookie() {
     if (data.data?.profile?.userId || data.profile?.userId) {
       isLoggedIn = true;
     } else {
-      isLoggedIn = false; userCookie = ''; Store.set('netease_cookie', '');
+      isLoggedIn = false; userCookie = ''; Store.set(musicSource === 'qq' ? 'qq_cookie' : 'netease_cookie', '');
     }
   } catch(e) { isLoggedIn = false; }
   updateLoginUI();
@@ -37,6 +49,10 @@ async function verifyCookie() {
 }
 var navLoginBtnEl = $('navLoginBtn');
 if (navLoginBtnEl) navLoginBtnEl.addEventListener('click', () => {
+  if (musicSource === 'qq') {
+    toast('QQ 音源请在「设置 → 音质」里粘贴 Cookie');
+    return;
+  }
   $('loginMask').classList.add('on'); startQrLogin();
 });
 var loginCloseEl = $('loginClose');
@@ -59,6 +75,10 @@ function qrEl(cls, id) {
 }
 
 async function startQrLogin(scope) {
+  if (musicSource === 'qq') {
+    toast('QQ 音源请在「设置 → 音质」里粘贴 Cookie');
+    return;
+  }
   qrScope = scope || null;
   stopQrPolling();
   qrEl('.qr-status','qrStatus').textContent = '正在获取二维码...'; qrEl('.qr-status','qrStatus').className = ''; qrEl('.qr-refresh','qrRefreshBtn').style.display = 'none';

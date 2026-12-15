@@ -76,6 +76,40 @@
             if (s.source === 'netease') { s.url = null; s.loading = false; s.level = null; }
           });
           break;
+        case 'music_source':
+          set('music_source', value);
+          musicSource = value === 'qq' ? 'qq' : 'netease';
+          userCookie = Store.get(musicSource === 'qq' ? 'qq_cookie' : 'netease_cookie', '') || '';
+          likedNids = new Set(Store.get('liked_nids', []) || []);
+          if (typeof songs !== 'undefined') songs.forEach(function (s) {
+            if (s.source === 'netease') { s.url = null; s.loading = false; s.level = null; }
+          });
+          API.setSource(musicSource).then(function () {
+            if (userCookie) verifyCookie();
+            else {
+              isLoggedIn = false;
+              if (typeof updateLoginUI === 'function') updateLoginUI();
+              if (typeof renderAccountFavArtists === 'function') renderAccountFavArtists();
+              if (typeof renderAccountFavPlaylists === 'function') renderAccountFavPlaylists();
+              if (typeof refreshSidebar === 'function') refreshSidebar(null);
+            }
+            loadHomeContent();
+            toast(musicSource === 'qq' ? '已切换到 QQ 音乐' : '已切换到网易云音乐');
+          }).catch(function (e) {
+            toast('切换失败：' + (e.message || '当前接口不支持音源切换'));
+          });
+          break;
+        case 'qq_cookie':
+          set('qq_cookie', value);
+          if (musicSource === 'qq') {
+            userCookie = value || '';
+            if (userCookie) verifyCookie();
+            else {
+              isLoggedIn = false;
+              if (typeof updateLoginUI === 'function') updateLoginUI();
+            }
+          }
+          break;
         case 'play_mode':
           if (typeof playMode !== 'undefined') playMode = value;
           set('play_mode', value);
