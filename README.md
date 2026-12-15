@@ -6,6 +6,7 @@ Milayer 的桌面 / 平板客户端：**Tauri 2 外壳 + 内置 Rust 后端 + �
 [官网](https://milayer.kesug.com/) ·
 [主仓库（前端与 Web 版）](https://github.com/YinXue427/YinXue-Milayer) ·
 [后端接口](https://api.replow.org) ·
+[QQ 后端仓库](https://github.com/YinXue427/qq-music-api-rs) ·
 **[下载最新版](https://github.com/YinXue427/YinXue-Milayer-Desktop/releases/latest)**
 
 ![platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20Android-4a7dff)
@@ -33,7 +34,7 @@ Linux 的 `.deb` / `.AppImage` 和 Android 的 `.apk` 见[构建](#构建)，从
 ## 它是什么
 
 主仓库那套前端（`ui/` 里一份完整副本）跑在 Tauri 的 WebView 里，
-同时进程内起一个 `ncm-api-rs`（axum）服务监听 `127.0.0.1:17890`。
+同时进程内起一个 `ncm-api-rs`（axum）服务监听 `127.0.0.1:17890`，同一进程里也带 QQ 音乐音源模块，设置页切换后按路由表转发。
 
 ```
 ┌──────────────────── Milayer.exe / .deb / .apk ────────────────────┐
@@ -43,15 +44,17 @@ Linux 的 `.deb` / `.AppImage` 和 Android 的 `.apk` 见[构建](#构建)，从
 │                    │                                              │
 │  Rust 主进程        ▼                                              │
 │    backend/   ncm-api-rs (axum 0.8 + reqwest/rustls)              │
-│               转发网易云接口，处理 cookie / 加密 / 解密              │
+│               网易云 + QQ 双音源，处理 cookie / 加密 / 扫码登录      │
 └───────────────────────────────────────────────────────────────────┘
 ```
 
 **为什么内置后端**：网页版受同源策略和跨域限制，很多接口要绕；桌面版直接在本地起服务，
 前端看到的是"同机 HTTP"，音频流、歌词、搜索全走本地，没有跨域问题，也不依赖第三方中转。
 
-`backend/` 是从主仓库抽出的 `ncm-api-rs` crate，模块覆盖 album / artist / comment /
-discovery / dj / login / mv / playlist / record / search / simi / song / toplist / user。
+`backend/` 是从主仓库抽出的 `ncm-api-rs` crate，网易云模块覆盖 album / artist / comment /
+discovery / dj / login / mv / playlist / record / search / simi / song / toplist / user；
+QQ 音乐模块在 `backend/src/qq/`（签名、字段映射、扫码登录、MQTT、QRC→TTML），
+与独立仓库 [qq-music-api-rs](https://github.com/YinXue427/qq-music-api-rs) 保持同一份代码。
 
 ## 看一眼
 
@@ -112,7 +115,7 @@ discovery / dj / login / mv / playlist / record / search / simi / song / toplist
 | `ui/js1/window-controls.js` | 三大按钮 + 拖窗 |
 | `ui/js1/desktop-tray.js` | 托盘事件分发 + 播放状态上报 |
 | `ui/tray-menu.html` | 托盘菜单窗口页面 |
-| `backend/` | `ncm-api-rs`，axum 0.8 服务，`Config::from_env()` 读环境变量 |
+| `backend/` | `ncm-api-rs`（网易云 + QQ），axum 0.8 服务，`Config::from_env()` 读环境变量 |
 | `src-tauri/` | Tauri 壳。`main.rs` 先 `backend::spawn()` 再起窗口 |
 | `src-tauri/gen/android/` | `tauri android init` 生成的 Gradle 工程，可直接用 Android Studio 打开 |
 | `ci/build.yml` | 三平台 CI：Windows NSIS / Linux deb+AppImage / Android APK |
