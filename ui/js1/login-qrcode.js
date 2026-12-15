@@ -6,7 +6,8 @@ function updateLoginUI() {
   const qq = isQqSource();
   const lm = $('loginMask'); if (lm) lm.dataset.brand = qq ? 'qq' : 'netease';
   const lt = $('loginTitle'); if (lt) lt.textContent = qq ? '登录 QQ 音乐' : '登录网易云音乐';
-  const ls = $('loginSub'); if (ls) ls.textContent = qq ? '扫码同步歌单、喜欢和每日推荐' : '扫码同步歌单、我喜欢的音乐和每日推荐';
+  const ls = $('loginSub'); if (ls) ls.textContent = qq ? '扫码同步歌单、喜欢和每日推荐' : '登录后同步你的音乐资料';
+  const lb = $('loginBrand'); if (lb) lb.textContent = qq ? 'QQ 音乐' : '网易云音乐';
   const sbl = $('sbLoginBtn'); if (sbl) sbl.textContent = qq ? '登录 QQ 音乐' : '登录网易云音乐';
   const btn = $('navLoginBtn');
   if (btn) {
@@ -144,8 +145,8 @@ var qqQrTimer = null;
 var qqLoginMode = 'app';
 var QQ_MODE_COPY = {
   app: { sub: '扫码同步歌单、喜欢和每日推荐', status: '打开 QQ 音乐扫一扫' },
-  qq: { sub: '用 QQ 扫码授权登录', status: '打开 QQ 扫一扫' },
-  wx: { sub: '用微信扫码授权登录', status: '打开微信扫一扫' }
+  qq: { sub: '扫码同步歌单、喜欢和每日推荐', status: '打开 QQ 扫一扫' },
+  wx: { sub: '扫码同步歌单、喜欢和每日推荐', status: '打开微信扫一扫' }
 };
 
 function stopQqPolling() {
@@ -183,6 +184,8 @@ function setQqStatus(text, state) {
   }
   var rf = qqLoginEl('.qr-refresh', 'qrRefreshBtn');
   if (rf) rf.style.display = state === 'error' ? 'inline-flex' : 'none';
+  var box = qqLoginEl('.qr-img', 'qrContainer');
+  if (box) box.style.opacity = state === 'error' ? '.4' : '1';
 }
 
 async function startQqQrLogin(scope) {
@@ -203,6 +206,7 @@ async function startQqQrLogin(scope) {
     setQqStatus(copy.status, '');
     startQqPolling();
   } catch (e) {
+    if (box) box.innerHTML = '<span class="qq-qr-error">二维码未加载</span>';
     setQqStatus('二维码加载失败，请重试', 'error');
   }
 }

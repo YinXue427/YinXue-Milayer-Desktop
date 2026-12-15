@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>YinXue Milayer · 音乐播放器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='.28' y2='1'%3E%3Cstop offset='0' stop-color='%233a3a46'/%3E%3Cstop offset='.55' stop-color='%2317171e'/%3E%3Cstop offset='1' stop-color='%2308080c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22.7' fill='url(%23b)'/%3E%3Crect x='17.2' y='40.2' width='12.1' height='19.5' rx='6' fill='%23fff' opacity='.56'/%3E%3Crect x='43.9' y='22.7' width='12.1' height='54.7' rx='6' fill='%23fff'/%3E%3Crect x='70.7' y='32.8' width='12.1' height='34.4' rx='6' fill='%23fff' opacity='.86'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/main.css?v=333">
+  <link rel="stylesheet" href="css/main.css?v=334">
   <link rel="stylesheet" href="css/desktop.css?v=1">
   <link rel="stylesheet" href="css/amll.css?v=248">
   <style>
@@ -1209,36 +1209,58 @@ try {
 
 <div class="modal-mask qq-login-mask" id="loginMask">
   <div class="modal qq-login" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
-    <button class="qq-login-close" id="loginClose" aria-label="关闭">
-      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-    <div class="qq-login-head">
-      <div class="qq-login-logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M9 18V6.8c0-.5.3-.9.8-1l8-1.7c.6-.1 1.2.3 1.2 1v11.1a3.1 3.1 0 1 1-1.6-2.7V7.1L10.6 8.3v8.9A3.1 3.1 0 1 1 9 14.5V18Z"/></svg>
+    <aside class="qq-login-aside">
+      <div class="qq-login-brand">
+        <span class="qq-login-brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 18V6.8c0-.5.3-.9.8-1l8-1.7c.6-.1 1.2.3 1.2 1v11.1a3.1 3.1 0 1 1-1.6-2.7V7.1L10.6 8.3v8.9A3.1 3.1 0 1 1 9 14.5V18Z"/></svg>
+        </span>
+        <span id="loginBrand">QQ 音乐</span>
       </div>
-      <div class="qq-login-title">
-        <h2 id="loginTitle">登录 QQ 音乐</h2>
-        <p id="loginSub">扫码同步歌单、喜欢和每日推荐</p>
+      <div class="qq-login-qr-wrap">
+        <div class="qq-qr-card">
+          <div class="qq-qr qr-img" id="qrContainer"><span class="qq-qr-loading">正在获取二维码</span></div>
+        </div>
+        <div class="qq-login-status" id="qrStatusRow">
+          <span class="qq-status-dot"></span>
+          <span id="qrStatus" class="qr-status">正在获取二维码…</span>
+        </div>
+        <button class="qq-refresh qr-refresh" id="qrRefreshBtn">刷新二维码</button>
       </div>
-    </div>
-    <div class="qq-login-body">
-      <div class="qq-qr-card">
-        <div class="qq-qr qr-img" id="qrContainer"><span class="qq-qr-loading">正在获取二维码</span></div>
-        <div class="qq-qr-corner tl"></div><div class="qq-qr-corner tr"></div>
-        <div class="qq-qr-corner bl"></div><div class="qq-qr-corner br"></div>
+    </aside>
+    <section class="qq-login-main">
+      <button class="qq-login-close" id="loginClose" aria-label="关闭">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <h2 id="loginTitle">登录 QQ 音乐</h2>
+      <p id="loginSub">扫码同步歌单、喜欢和每日推荐</p>
+      <div class="qq-mode-list" role="tablist" aria-label="扫码方式">
+        <button class="qq-mode on" data-mode="app" role="tab" aria-selected="true">
+          <span class="qq-mode-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 18V6.8c0-.5.3-.9.8-1l8-1.7c.6-.1 1.2.3 1.2 1v11.1a3.1 3.1 0 1 1-1.6-2.7V7.1L10.6 8.3v8.9A3.1 3.1 0 1 1 9 14.5V18Z"/></svg>
+          </span>
+          <span class="qq-mode-text"><span class="qq-mode-title">QQ 音乐</span><span class="qq-mode-desc">手机 App 扫码</span></span>
+          <span class="qq-mode-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span>
+        </button>
+        <button class="qq-mode" data-mode="qq" role="tab" aria-selected="false">
+          <span class="qq-mode-icon qq-mode-icon-text" aria-hidden="true">QQ</span>
+          <span class="qq-mode-text"><span class="qq-mode-title">QQ</span><span class="qq-mode-desc">用 QQ 扫码</span></span>
+          <span class="qq-mode-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span>
+        </button>
+        <button class="qq-mode" data-mode="wx" role="tab" aria-selected="false">
+          <span class="qq-mode-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.2c0-2.6 2.4-4.7 5.4-4.7s5.4 2.1 5.4 4.7-2.4 4.7-5.4 4.7c-.6 0-1.2-.1-1.8-.2L6 16l.6-2.2c-1.3-.9-2.1-2.2-2.1-3.6Z"/><path d="M13.4 13.2c.8 0 1.5-.1 2.2-.3l2.4 1.2-.5-2c1-.8 1.6-1.9 1.6-3.1 0-2.1-1.8-3.8-4.1-3.8"/></svg>
+          </span>
+          <span class="qq-mode-text"><span class="qq-mode-title">微信</span><span class="qq-mode-desc">用微信扫码</span></span>
+          <span class="qq-mode-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span>
+        </button>
       </div>
-      <div class="qq-login-status" id="qrStatusRow">
-        <span class="qq-status-dot"></span>
-        <span id="qrStatus" class="qr-status">正在获取二维码…</span>
-      </div>
-      <button class="qq-refresh qr-refresh" id="qrRefreshBtn">刷新二维码</button>
-    </div>
-    <div class="qq-mode-tabs" role="tablist" aria-label="扫码方式">
-      <button class="qq-mode on" data-mode="app" role="tab" aria-selected="true">QQ音乐</button>
-      <button class="qq-mode" data-mode="qq" role="tab" aria-selected="false">QQ</button>
-      <button class="qq-mode" data-mode="wx" role="tab" aria-selected="false">微信</button>
-    </div>
-    <p class="qq-login-note">扫码后在手机上确认登录</p>
+      <ul class="qq-login-benefits" aria-label="登录后可同步">
+        <li>收藏与歌单</li>
+        <li>每日推荐与私人雷达</li>
+        <li>更高音质</li>
+      </ul>
+      <p class="qq-login-note">扫码后在手机上确认登录</p>
+    </section>
   </div>
 </div>
 
@@ -1282,7 +1304,7 @@ try {
 <script src="js1/mv-player.js"></script>
 <script src="js1/import-local.js"></script>
 <script src="js1/account.js"></script>
-<script src="js1/login-qrcode.js?v=4"></script>
+<script src="js1/login-qrcode.js?v=6"></script>
 <script src="js1/devcookie.js?v=2"></script>
 <script src="js1/sidebar.js?v=255"></script>
 <script src="js1/hotkeys.js?v=2"></script>

@@ -2943,89 +2943,62 @@ body.player-open #miniOrb { display: none !important; }
 .eq-pre b { font: 11px var(--mono, monospace); color: rgba(255,255,255,.7); min-width: 62px; text-align: right; }
 .eq-lim-label { font-size: 12px; color: rgba(255,255,255,.55); white-space: nowrap; }
 
-/* ============ QQ 音乐扫码登录 ============ */
+/* ============ 扫码登录 ============ */
 .qq-login-mask {
-  background: rgba(0, 0, 0, .58);
+  background: rgba(0, 0, 0, .6);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   z-index: 140;
 }
 .qq-login {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
   width: 100%;
-  max-width: 372px;
+  max-width: 600px;
   padding: 0;
-  border-radius: 28px;
-  border: 1px solid rgba(255, 255, 255, .09);
-  background: #17171b;
-  box-shadow: 0 28px 72px rgba(0, 0, 0, .62);
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, .085);
+  background: #17171a;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .3);
   overflow: hidden;
   position: relative;
 }
-.qq-login-close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: rgba(255, 255, 255, .46);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: background .18s, color .18s;
-  z-index: 2;
+.qq-login-aside {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px 20px 20px;
+  background: #111113;
+  border-right: 1px solid rgba(255, 255, 255, .06);
 }
-.qq-login-close:hover { background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .9); }
-.qq-login-close svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.qq-login-head {
+.qq-login-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 24px 24px 8px;
-}
-.qq-login-logo {
-  width: 42px;
-  height: 42px;
-  flex: none;
-  border-radius: 13px;
-  display: grid;
-  place-items: center;
-  background: #1d3327;
-  color: #52d98a;
-}
-.qq-login-logo svg { width: 22px; height: 22px; fill: currentColor; }
-.qq-login-mask[data-brand="netease"] .qq-login-logo { background: #3a1f24; color: #ff6b78; }
-.qq-login-title { min-width: 0; }
-.qq-login-title h2 {
-  margin: 0;
-  font-size: 19px;
-  line-height: 1.25;
-  font-weight: 650;
-  letter-spacing: -.01em;
-  color: #f2f2f5;
-}
-.qq-login-title p {
-  margin: 4px 0 0;
+  gap: 8px;
+  height: 20px;
   font-size: 12px;
-  line-height: 1.4;
-  color: rgba(255, 255, 255, .44);
+  font-weight: 550;
+  letter-spacing: .01em;
+  color: rgba(255, 255, 255, .52);
 }
-.qq-login-body {
+.qq-login-brand-icon { width: 16px; height: 16px; flex: none; color: #31c27c; }
+.qq-login-brand-icon svg { width: 16px; height: 16px; display: block; fill: currentColor; }
+.qq-login-mask[data-brand="netease"] .qq-login-brand-icon { color: #ff6b78; }
+.qq-login-qr-wrap {
+  width: 100%;
+  margin: auto 0;
+  padding-top: 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 10px 24px 0;
 }
 .qq-qr-card {
-  position: relative;
-  width: 228px;
-  height: 228px;
-  padding: 20px;
-  border-radius: 18px;
-  background: #fff;
+  width: 220px;
+  height: 220px;
+  padding: 12px;
   box-sizing: border-box;
+  border-radius: 14px;
+  background: #fff;
 }
 .qq-qr {
   width: 100%;
@@ -3034,119 +3007,231 @@ body.player-open #miniOrb { display: none !important; }
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 3px;
   background: #fff;
 }
 .qq-qr img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.qq-qr-loading { font-size: 12px; color: #8b8b92; }
-.qq-qr-corner {
-  position: absolute;
-  width: 15px;
-  height: 15px;
-  border: 2px solid #7fa9ff;
-  pointer-events: none;
-}
-.qq-qr-corner.tl { top: 6px; left: 6px; border-right: 0; border-bottom: 0; border-radius: 7px 0 0 0; }
-.qq-qr-corner.tr { top: 6px; right: 6px; border-left: 0; border-bottom: 0; border-radius: 0 7px 0 0; }
-.qq-qr-corner.bl { bottom: 6px; left: 6px; border-right: 0; border-top: 0; border-radius: 0 0 0 7px; }
-.qq-qr-corner.br { bottom: 6px; right: 6px; border-left: 0; border-top: 0; border-radius: 0 0 7px 0; }
+.qq-qr-loading,
+.qq-qr-error { font-size: 12px; line-height: 18px; color: #8b8b92; }
 .qq-login-status {
+  width: 220px;
+  min-height: 18px;
+  margin-top: 10px;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-start;
   gap: 7px;
-  min-height: 20px;
-  margin-top: 12px;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: rgba(255, 255, 255, .56);
-  text-align: center;
+  font-size: 12px;
+  line-height: 18px;
+  color: rgba(255, 255, 255, .52);
+  text-align: left;
 }
 .qq-status-dot {
   width: 6px;
   height: 6px;
+  margin-top: 6px;
   flex: none;
   border-radius: 50%;
-  background: #7fa9ff;
-  box-shadow: 0 0 0 0 rgba(127, 169, 255, .4);
-  animation: qq-dot 1.8s ease-out infinite;
+  background: #31c27c;
 }
-.qq-login-status.scanned .qq-status-dot { background: #f2c94c; animation: none; }
-.qq-login-status.success .qq-status-dot { background: #52d98a; animation: none; }
-.qq-login-status.error .qq-status-dot { background: #ff7d73; animation: none; }
-.qq-login-status.error { color: #ff9b92; }
-.qq-login-status.success { color: #7fe0a7; }
-@keyframes qq-dot {
-  0% { box-shadow: 0 0 0 0 rgba(127, 169, 255, .38); }
-  70% { box-shadow: 0 0 0 7px rgba(127, 169, 255, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(127, 169, 255, 0); }
-}
+.qq-login-status.scanned .qq-status-dot { background: #e8b34a; }
+.qq-login-status.success .qq-status-dot { background: #31c27c; }
+.qq-login-status.error .qq-status-dot { background: #f06a62; }
+.qq-login-status.error { color: #f39a94; }
+.qq-login-status.success { color: #8fe0b2; }
 .qq-refresh {
   display: none;
-  margin-top: 10px;
-  height: 34px;
-  padding: 0 16px;
+  align-items: center;
+  justify-content: flex-start;
+  width: 220px;
+  height: 28px;
+  margin-top: 2px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: #2b2b34;
-  color: #e6e6ea;
+  background: transparent;
+  color: #31c27c;
   font: inherit;
   font-size: 12px;
+  text-align: left;
   cursor: pointer;
-  transition: background .18s;
 }
-.qq-refresh:hover { background: #34343f; }
-.qq-login-rule {
+.qq-refresh:hover { color: #6fdfa4; }
+.qq-login-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 28px 28px 24px;
+}
+.qq-login-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, .42);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background .14s ease, color .14s ease;
+  z-index: 2;
+}
+.qq-login-close:hover { background: rgba(255, 255, 255, .06); color: rgba(255, 255, 255, .88); }
+.qq-login-close svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.qq-login-main h2 {
+  margin: 0;
+  padding-right: 36px;
+  font-size: 23px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  color: #f4f4f6;
+}
+.qq-login-main > p:first-of-type {
+  margin: 7px 0 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: rgba(255, 255, 255, .5);
+}
+.qq-mode-list {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.qq-mode {
+  width: 100%;
+  min-height: 50px;
+  padding: 5px 8px 5px 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 18px 24px 12px;
-  color: rgba(255, 255, 255, .3);
-  font-size: 11px;
-}
-.qq-login-rule::before, .qq-login-rule::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: rgba(255, 255, 255, .075);
-}
-.qq-mode-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 3px;
-  margin: 18px 24px 0;
-  padding: 3px;
-  border-radius: 12px;
-  background: #1a1a20;
-  border: 1px solid rgba(255, 255, 255, .055);
-}
-.qq-mode {
-  height: 36px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: rgba(255, 255, 255, .48);
-  font: inherit;
-  font-size: 12.5px;
+  text-align: left;
   cursor: pointer;
-  transition: background .18s, color .18s;
+  transition: background .14s ease, border-color .14s ease;
 }
-.qq-mode:hover { color: rgba(255, 255, 255, .78); background: rgba(255, 255, 255, .045); }
-.qq-mode.on { background: #2a3f63; color: #dbe7ff; }
-.qq-login-mask[data-brand="netease"] .qq-mode.on { background: #4a2530; color: #ffdbe0; }
+.qq-mode:hover { background: rgba(255, 255, 255, .04); }
+.qq-mode.on { background: #1d2521; border-color: rgba(49, 194, 124, .18); }
+.qq-mode-icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, .055);
+  color: rgba(255, 255, 255, .62);
+}
+.qq-mode-icon svg { width: 16px; height: 16px; display: block; }
+.qq-mode[data-mode="app"] .qq-mode-icon { color: #31c27c; background: #17261d; }
+.qq-mode[data-mode="qq"] .qq-mode-icon { color: #65c8ee; background: #15262e; }
+.qq-mode[data-mode="wx"] .qq-mode-icon { color: #5fd68c; background: #15271c; }
+.qq-mode-icon-text { font: 700 9px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .02em; }
+.qq-mode-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.qq-mode-title { font-size: 13.5px; line-height: 19px; font-weight: 550; color: rgba(255, 255, 255, .84); }
+.qq-mode-desc { font-size: 11.5px; line-height: 16px; color: rgba(255, 255, 255, .44); }
+.qq-mode.on .qq-mode-title { color: #eef8f2; }
+.qq-mode.on .qq-mode-desc { color: rgba(255, 255, 255, .5); }
+.qq-mode-check {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: #31c27c;
+  opacity: 0;
+  transform: scale(.92);
+  transition: opacity .14s ease, transform .14s ease;
+}
+.qq-mode-check svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.qq-mode.on .qq-mode-check { opacity: 1; transform: none; }
+.qq-login-benefits {
+  display: none;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  flex-direction: column;
+  gap: 12px;
+}
+.qq-login-benefits li {
+  position: relative;
+  padding-left: 20px;
+  font-size: 12.5px;
+  line-height: 20px;
+  color: rgba(255, 255, 255, .55);
+}
+.qq-login-benefits li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff6b78;
+  opacity: .8;
+}
 .qq-login-note {
-  margin: 11px 24px 20px;
-  text-align: center;
-  font-size: 11px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, .28);
+  margin: auto 0 0;
+  padding-top: 18px;
+  font-size: 11.5px;
+  line-height: 17px;
+  color: rgba(255, 255, 255, .34);
 }
+.qq-mode:focus-visible,
+.qq-login-close:focus-visible,
+.qq-refresh:focus-visible {
+  outline: 2px solid rgba(49, 194, 124, .7);
+  outline-offset: 2px;
+}
+.qq-login-mask[data-brand="netease"] .qq-mode-list { display: none; }
+.qq-login-mask[data-brand="netease"] .qq-login-benefits { display: flex; }
+.qq-login-mask[data-brand="netease"] .qq-login-main { justify-content: center; }
+.qq-login-mask[data-brand="netease"] .qq-login-note { margin-top: 18px; padding-top: 0; }
+
 @media (max-height: 700px) {
-  .qq-login-head { padding-top: 18px; }
-  .qq-qr-card { width: 184px; height: 184px; }
+  .qq-login-main { padding-top: 22px; padding-bottom: 20px; }
+  .qq-mode-list { margin-top: 18px; }
+  .qq-mode { min-height: 46px; }
+  .qq-qr-card { width: 196px; height: 196px; }
+  .qq-login-status, .qq-refresh { width: 196px; }
 }
 
-.qq-login-mask[data-brand="netease"] .qq-login-rule,
-.qq-login-mask[data-brand="netease"] .qq-mode-tabs,
-.qq-login-mask[data-brand="netease"] .qq-login-note { display: none; }
-.qq-login-mask[data-brand="netease"] .qq-login-body { padding-bottom: 24px; }
+@media (max-width: 640px) {
+  .qq-login {
+    grid-template-columns: 1fr;
+    max-width: 360px;
+    max-height: calc(100vh - 24px);
+    overflow: auto;
+  }
+  .qq-login-aside {
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+    padding: 18px 20px;
+  }
+  .qq-login-qr-wrap { margin: 14px 0 0; padding-top: 0; }
+  .qq-login-main { padding: 22px 20px 20px; }
+  .qq-login-close { top: 10px; right: 10px; }
+}
