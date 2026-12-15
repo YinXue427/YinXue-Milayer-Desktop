@@ -5,6 +5,8 @@
 
 mod client;
 mod map;
+mod mqtt;
+mod qr;
 
 use crate::error::{ApiError, ApiResult};
 use crate::modules::{Ctx, Route};
@@ -15,7 +17,7 @@ use serde_json::{json, Map, Value};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 macro_rules! r {
-    ($path:literal, $desc:literal, $handler:ident) => {
+    ($path:literal, $desc:literal, $handler:path) => {
         Route::new($path, $desc, |c, p| Box::pin($handler(c, p)))
     };
 }
@@ -50,9 +52,9 @@ pub fn routes() -> Vec<Route> {
         r!("/playlist/subscribe", "QQ 收藏歌单", subscribe),
         r!("/artist/sub", "QQ 关注歌手", artist_sub),
         r!("/artist/sublist", "QQ 关注歌手列表", artist_sublist),
-        r!("/login/qr/key", "QQ 扫码登录", qr_unsupported),
-        r!("/login/qr/create", "QQ 扫码登录", qr_unsupported),
-        r!("/login/qr/check", "QQ 扫码登录", qr_unsupported),
+        r!("/login/qr/key", "QQ 扫码登录", qr::qr_key),
+        r!("/login/qr/create", "QQ 扫码登录", qr::qr_create),
+        r!("/login/qr/check", "QQ 扫码登录", qr::qr_check),
     ]
 }
 
@@ -1237,12 +1239,4 @@ async fn artist_sublist(st: Ctx, p: Params) -> ApiResult<ApiResponse> {
         })
         .collect();
     Ok(ApiResponse::ok(json!({ "code": 200, "data": { "artists": artists, "count": artists.len() } })))
-}
-
-async fn qr_unsupported(_st: Ctx, _p: Params) -> ApiResult<ApiResponse> {
-    Ok(ApiResponse::ok(json!({
-        "code": 200,
-        "data": null,
-        "msg": "QQ 音源请使用 Cookie 登录：设置 → 音质 → QQ 音乐 Cookie",
-    })))
 }

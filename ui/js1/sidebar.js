@@ -165,7 +165,7 @@ function renderSidebarAccount(profile) {
     guest.style.display = 'flex';
     user.style.display = 'none';
     var lb = $('sbLoginBtn');
-    if (lb) lb.textContent = isQqSource() ? '去设置粘贴 Cookie' : '登录网易云';
+    if (lb) lb.textContent = isQqSource() ? '登录 QQ 音乐' : '登录网易云音乐';
     return;
   }
   guest.style.display = 'none';

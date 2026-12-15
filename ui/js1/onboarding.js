@@ -172,17 +172,15 @@
   }
 
   function buildLoginBox(box) {
-    if (typeof isQqSource === 'function' && isQqSource()) {
-      box.innerHTML = '<div class="tour-login"><div class="qr-tip">QQ 音乐使用 Cookie 登录<br><b>可以跳过</b>，之后在「设置 → 音质」里粘贴 Cookie</div></div>';
-      return;
-    }
+    var qq = typeof isQqSource === 'function' && isQqSource();
     box.innerHTML = '<div class="tour-login">'
       + '<div class="qr-box">'
       +   '<div class="qr-img"><span class="qr-hint">正在获取…</span></div>'
       +   '<div class="qr-status"></div>'
       +   '<button class="qr-refresh">刷新二维码</button>'
       + '</div>'
-      + '<div class="qr-tip">用网易云音乐 App 扫码<br><b>也可以跳过</b>，之后在「我的」里登录</div>'
+      + '<div class="qr-tip">' + (qq ? '用 QQ 音乐 App 扫码' : '用网易云音乐 App 扫码')
+      + '<br><b>也可以跳过</b>，之后在「我的」里登录</div>'
       + '</div>';
     var scope = box.querySelector('.tour-login');
     var rf = box.querySelector('.qr-refresh');

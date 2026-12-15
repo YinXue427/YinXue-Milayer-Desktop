@@ -1,10 +1,13 @@
 /* ============================================================
-   网易云扫码登录
+   扫码登录：网易云音乐 / QQ 音乐
    ============================================================ */
 
 function updateLoginUI() {
-  const lt = $('loginTitle'); if (lt) lt.textContent = isQqSource() ? 'QQ 音乐登录' : '扫码登录网易云';
-  const sbl = $('sbLoginBtn'); if (sbl) sbl.textContent = isQqSource() ? '去设置粘贴 Cookie' : '登录网易云';
+  const qq = isQqSource();
+  const lm = $('loginMask'); if (lm) lm.dataset.brand = qq ? 'qq' : 'netease';
+  const lt = $('loginTitle'); if (lt) lt.textContent = qq ? '登录 QQ 音乐' : '登录网易云音乐';
+  const ls = $('loginSub'); if (ls) ls.textContent = qq ? '扫码同步歌单、喜欢和每日推荐' : '扫码同步歌单、我喜欢的音乐和每日推荐';
+  const sbl = $('sbLoginBtn'); if (sbl) sbl.textContent = qq ? '登录 QQ 音乐' : '登录网易云音乐';
   const btn = $('navLoginBtn');
   if (btn) {
     // 已登录不在主页显示"退出登录"，退出入口统一放在"我的"页
@@ -13,15 +16,15 @@ function updateLoginUI() {
     btn.classList.remove('primary');
   }
   var agt = $('accountGuestTitle'), agd = $('accountGuestDesc');
-  if (agt) agt.textContent = isQqSource() ? '连接 QQ 音乐' : '登录网易云音乐';
-  if (agd) agd.textContent = isQqSource()
-    ? '在设置 → 音质里粘贴 Cookie，同步歌单、喜欢的歌曲和播放权限'
+  if (agt) agt.textContent = qq ? '连接 QQ 音乐' : '登录网易云音乐';
+  if (agd) agd.textContent = qq
+    ? '扫码登录，同步歌单、喜欢的歌曲和每日推荐'
     : '登录后同步你的歌单、我喜欢的音乐、每日推荐与私人雷达';
   var rld = $('radioLoginDesc'), rlb = $('radioLoginBtn');
-  if (rld) rld.textContent = isQqSource()
-    ? '要读到你喜欢的歌和更高音质，先在设置里粘贴 QQ 音乐 Cookie。榜单和搜索不受影响。'
+  if (rld) rld.textContent = qq
+    ? '扫码登录后，同步喜欢的歌、每日推荐和更高音质。榜单和搜索不受影响。'
     : '要读到你喜欢的歌、每日推荐和私人雷达，得先连上网易云账号。榜单部分登录后才一起混进来。';
-  if (rlb) rlb.textContent = isQqSource() ? '去设置粘贴 Cookie' : '登录网易云';
+  if (rlb) rlb.textContent = qq ? '登录 QQ 音乐' : '登录网易云音乐';
   if (typeof syncLikeBtn === 'function') syncLikeBtn();
 }
 async function verifyCookie() {
@@ -49,18 +52,15 @@ async function verifyCookie() {
 }
 var navLoginBtnEl = $('navLoginBtn');
 if (navLoginBtnEl) navLoginBtnEl.addEventListener('click', () => {
-  if (musicSource === 'qq') {
-    toast('QQ 音源请在「设置 → 音质」里粘贴 Cookie');
-    return;
-  }
-  $('loginMask').classList.add('on'); startQrLogin();
+  $('loginMask').classList.add('on');
+  startQrLogin();
 });
 var loginCloseEl = $('loginClose');
-if (loginCloseEl) loginCloseEl.addEventListener('click', () => { var lm = document.getElementById('loginMask'); if (lm) lm.classList.remove('on'); stopQrPolling(); });
+if (loginCloseEl) loginCloseEl.addEventListener('click', () => { var lm = document.getElementById('loginMask'); if (lm) lm.classList.remove('on'); stopQrPolling(); stopQqPolling(); });
 var loginMaskEl = $('loginMask');
-if (loginMaskEl) loginMaskEl.addEventListener('click', e => { if (e.target === $('loginMask')) { $('loginMask').classList.remove('on'); stopQrPolling(); } });
+if (loginMaskEl) loginMaskEl.addEventListener('click', e => { if (e.target === $('loginMask')) { $('loginMask').classList.remove('on'); stopQrPolling(); stopQqPolling(); } });
 var qrRefreshBtnEl = qrEl('.qr-refresh','qrRefreshBtn');
-if (qrRefreshBtnEl) qrRefreshBtnEl.addEventListener('click', function () { startQrLogin(); });
+if (qrRefreshBtnEl) qrRefreshBtnEl.addEventListener('click', function () { startQrLogin(qrScope); });
 function stopQrPolling() { if (qrTimer) { clearInterval(qrTimer); qrTimer = null; } }
 
 
@@ -75,13 +75,13 @@ function qrEl(cls, id) {
 }
 
 async function startQrLogin(scope) {
+  qrScope = scope || null;
   if (musicSource === 'qq') {
-    toast('QQ 音源请在「设置 → 音质」里粘贴 Cookie');
+    startQqQrLogin(qrScope);
     return;
   }
-  qrScope = scope || null;
   stopQrPolling();
-  qrEl('.qr-status','qrStatus').textContent = '正在获取二维码...'; qrEl('.qr-status','qrStatus').className = ''; qrEl('.qr-refresh','qrRefreshBtn').style.display = 'none';
+  qrEl('.qr-status','qrStatus').textContent = '正在获取二维码...'; qrEl('.qr-status','qrStatus').className = 'qr-status'; qrEl('.qr-refresh','qrRefreshBtn').style.display = 'none';
   qrEl('.qr-img','qrContainer').innerHTML = '<span style="color:#999;font-size:14px;">加载中...</span>';
   try {
     const keyRes = await API.fetch(`${API_BASE}/login/qr/key`);
@@ -95,7 +95,7 @@ async function startQrLogin(scope) {
     qrEl('.qr-status','qrStatus').textContent = '请使用网易云音乐 App 扫码';
     startQrPolling();
   } catch (e) {
-    qrEl('.qr-status','qrStatus').textContent = '加载失败，请重试'; qrEl('.qr-status','qrStatus').className = 'error'; qrEl('.qr-refresh','qrRefreshBtn').style.display = 'inline-flex';
+    qrEl('.qr-status','qrStatus').textContent = '加载失败，请重试'; qrEl('.qr-status','qrStatus').className = 'qr-status error'; qrEl('.qr-refresh','qrRefreshBtn').style.display = 'inline-flex';
   }
 }
 
@@ -108,13 +108,13 @@ function startQrPolling() {
       const data = await res.json();
       const code = data.code || data.body?.code;
       if (code === 800) {
-        stopQrPolling(); qrEl('.qr-status','qrStatus').textContent = '二维码已过期，请刷新'; qrEl('.qr-status','qrStatus').className = 'error'; qrEl('.qr-refresh','qrRefreshBtn').style.display = 'inline-flex';
+        stopQrPolling(); qrEl('.qr-status','qrStatus').textContent = '二维码已过期，请刷新'; qrEl('.qr-status','qrStatus').className = 'qr-status error'; qrEl('.qr-refresh','qrRefreshBtn').style.display = 'inline-flex';
       } else if (code === 801) {
         qrEl('.qr-status','qrStatus').textContent = '等待扫码...';
       } else if (code === 802) {
-        qrEl('.qr-status','qrStatus').textContent = '已扫码，请在手机上确认'; qrEl('.qr-status','qrStatus').className = 'success';
+        qrEl('.qr-status','qrStatus').textContent = '已扫码，请在手机上确认'; qrEl('.qr-status','qrStatus').className = 'qr-status success';
       } else if (code === 803) {
-        stopQrPolling(); qrEl('.qr-status','qrStatus').textContent = '登录成功！'; qrEl('.qr-status','qrStatus').className = 'success';
+        stopQrPolling(); qrEl('.qr-status','qrStatus').textContent = '登录成功！'; qrEl('.qr-status','qrStatus').className = 'qr-status success';
         const ck = data.cookie || data.body?.cookie;
         if (ck) {
           userCookie = Array.isArray(ck) ? ck.join('; ') : ck;
@@ -133,3 +133,126 @@ function startQrPolling() {
     } catch(e) {}
   }, 2000);
 }
+
+
+/* ============================================================
+   QQ 音乐扫码登录
+   ============================================================ */
+
+var qqQrKey = '';
+var qqQrTimer = null;
+var qqLoginMode = 'app';
+var QQ_MODE_COPY = {
+  app: { sub: '扫码同步歌单、喜欢和每日推荐', status: '打开 QQ 音乐扫一扫' },
+  qq: { sub: '用 QQ 扫码授权登录', status: '打开 QQ 扫一扫' },
+  wx: { sub: '用微信扫码授权登录', status: '打开微信扫一扫' }
+};
+
+function stopQqPolling() {
+  if (qqQrTimer) { clearInterval(qqQrTimer); qqQrTimer = null; }
+}
+
+function qqLoginEl(cls, id) {
+  if (qrScope && qrScope.querySelector) {
+    var n = qrScope.querySelector(cls);
+    if (n) return n;
+  }
+  return document.getElementById(id);
+}
+
+function setQqMode(mode) {
+  qqLoginMode = QQ_MODE_COPY[mode] ? mode : 'app';
+  var copy = QQ_MODE_COPY[qqLoginMode];
+  var sub = $('loginSub'); if (sub) sub.textContent = copy.sub;
+  document.querySelectorAll('.qq-mode').forEach(function (b) {
+    var on = b.dataset.mode === qqLoginMode;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  if (!qqQrKey) return;
+  var st = qqLoginEl('.qr-status', 'qrStatus');
+  if (st && st.textContent.indexOf('扫码') >= 0) st.textContent = copy.status;
+}
+
+function setQqStatus(text, state) {
+  var st = qqLoginEl('.qr-status', 'qrStatus');
+  if (st) st.textContent = text;
+  var row = qqLoginEl('.qq-login-status', 'qrStatusRow');
+  if (row) {
+    row.className = 'qq-login-status' + (state ? ' ' + state : '');
+  }
+  var rf = qqLoginEl('.qr-refresh', 'qrRefreshBtn');
+  if (rf) rf.style.display = state === 'error' ? 'inline-flex' : 'none';
+}
+
+async function startQqQrLogin(scope) {
+  qrScope = scope || null;
+  stopQrPolling();
+  stopQqPolling();
+  qqQrKey = '';
+  var copy = QQ_MODE_COPY[qqLoginMode] || QQ_MODE_COPY.app;
+  setQqStatus('正在获取二维码…', '');
+  var box = qqLoginEl('.qr-img', 'qrContainer');
+  if (box) box.innerHTML = '<span class="qq-qr-loading">正在获取二维码</span>';
+  try {
+    const res = await API.fetch(`${API_BASE}/login/qr/create`);
+    const data = await res.json();
+    if (!data.data || !data.data.qrimg || !data.data.key) throw new Error('生成二维码失败');
+    qqQrKey = data.data.key;
+    if (box) box.innerHTML = `<img src="${data.data.qrimg}" alt="QQ 音乐登录二维码">`;
+    setQqStatus(copy.status, '');
+    startQqPolling();
+  } catch (e) {
+    setQqStatus('二维码加载失败，请重试', 'error');
+  }
+}
+
+function startQqPolling() {
+  stopQqPolling();
+  qqQrTimer = setInterval(async () => {
+    if (!qqQrKey) return;
+    try {
+      const res = await API.fetch(`${API_BASE}/login/qr/check?key=${qqQrKey}`);
+      const data = await res.json();
+      const code = data.code;
+      if (code === 800) {
+        stopQqPolling();
+        setQqStatus('二维码已过期，请刷新', 'error');
+      } else if (code === 801) {
+        setQqStatus(QQ_MODE_COPY[qqLoginMode].status, '');
+      } else if (code === 802) {
+        const nick = data.data && data.data.nickname ? data.data.nickname : '';
+        setQqStatus(nick ? `${nick}，请在手机上确认` : '已扫码，请在手机上确认', 'scanned');
+      } else if (code === 804) {
+        stopQqPolling();
+        setQqStatus('已取消登录', 'error');
+      } else if (code === 803) {
+        stopQqPolling();
+        setQqStatus('登录成功', 'success');
+        const ck = data.cookie || (data.data && data.data.cookie);
+        if (ck) {
+          userCookie = Array.isArray(ck) ? ck.join('; ') : ck;
+          Store.set('qq_cookie', userCookie);
+          isLoggedIn = true;
+          if (typeof resetAccountState === 'function') resetAccountState();
+          updateLoginUI();
+          toast('登录成功');
+          setTimeout(() => {
+            var lm = document.getElementById('loginMask'); if (lm) lm.classList.remove('on');
+            if (typeof loadHomeContent === 'function') loadHomeContent();
+            if (typeof currentTabIndex !== 'undefined' && currentTabIndex === 3 && typeof loadAccountContent === 'function') loadAccountContent();
+          }, 900);
+        }
+      }
+    } catch (e) {}
+  }, 1600);
+}
+
+document.querySelectorAll('.qq-mode').forEach(function (b) {
+  b.addEventListener('click', function () {
+    setQqMode(b.dataset.mode);
+    if (musicSource === 'qq') startQqQrLogin(qrScope);
+  });
+});
+
+setQqMode('app');

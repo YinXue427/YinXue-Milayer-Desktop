@@ -16,7 +16,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT')return;
   if(e.key==='Escape'){
     if(importMask.classList.contains('on')){closeModal();return;}
-    if($('loginMask').classList.contains('on')){$('loginMask').classList.remove('on');stopQrPolling();return;}
+    if($('loginMask').classList.contains('on')){$('loginMask').classList.remove('on');stopQrPolling();if(typeof stopQqPolling==='function')stopQqPolling();return;}
     if($('queueMask').classList.contains('on')){$('queueMask').classList.remove('on');return;}
     if(videoMask.classList.contains('on')){closeVideoModal();return;}
     if($('artistModal').classList.contains('on')){$('artistModal').classList.remove('on');return;}

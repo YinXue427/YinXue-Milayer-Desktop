@@ -2942,3 +2942,211 @@ body.player-open #miniOrb { display: none !important; }
 .eq-pre input { flex: 1; accent-color: #9db4ff; }
 .eq-pre b { font: 11px var(--mono, monospace); color: rgba(255,255,255,.7); min-width: 62px; text-align: right; }
 .eq-lim-label { font-size: 12px; color: rgba(255,255,255,.55); white-space: nowrap; }
+
+/* ============ QQ 音乐扫码登录 ============ */
+.qq-login-mask {
+  background: rgba(0, 0, 0, .58);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  z-index: 140;
+}
+.qq-login {
+  width: 100%;
+  max-width: 372px;
+  padding: 0;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  background: #17171b;
+  box-shadow: 0 28px 72px rgba(0, 0, 0, .62);
+  overflow: hidden;
+  position: relative;
+}
+.qq-login-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, .46);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background .18s, color .18s;
+  z-index: 2;
+}
+.qq-login-close:hover { background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .9); }
+.qq-login-close svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.qq-login-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 24px 8px;
+}
+.qq-login-logo {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: #1d3327;
+  color: #52d98a;
+}
+.qq-login-logo svg { width: 22px; height: 22px; fill: currentColor; }
+.qq-login-mask[data-brand="netease"] .qq-login-logo { background: #3a1f24; color: #ff6b78; }
+.qq-login-title { min-width: 0; }
+.qq-login-title h2 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  color: #f2f2f5;
+}
+.qq-login-title p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, .44);
+}
+.qq-login-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 24px 0;
+}
+.qq-qr-card {
+  position: relative;
+  width: 228px;
+  height: 228px;
+  padding: 20px;
+  border-radius: 18px;
+  background: #fff;
+  box-sizing: border-box;
+}
+.qq-qr {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #fff;
+}
+.qq-qr img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.qq-qr-loading { font-size: 12px; color: #8b8b92; }
+.qq-qr-corner {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  border: 2px solid #7fa9ff;
+  pointer-events: none;
+}
+.qq-qr-corner.tl { top: 6px; left: 6px; border-right: 0; border-bottom: 0; border-radius: 7px 0 0 0; }
+.qq-qr-corner.tr { top: 6px; right: 6px; border-left: 0; border-bottom: 0; border-radius: 0 7px 0 0; }
+.qq-qr-corner.bl { bottom: 6px; left: 6px; border-right: 0; border-top: 0; border-radius: 0 0 0 7px; }
+.qq-qr-corner.br { bottom: 6px; right: 6px; border-left: 0; border-top: 0; border-radius: 0 0 7px 0; }
+.qq-login-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 20px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, .56);
+  text-align: center;
+}
+.qq-status-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: #7fa9ff;
+  box-shadow: 0 0 0 0 rgba(127, 169, 255, .4);
+  animation: qq-dot 1.8s ease-out infinite;
+}
+.qq-login-status.scanned .qq-status-dot { background: #f2c94c; animation: none; }
+.qq-login-status.success .qq-status-dot { background: #52d98a; animation: none; }
+.qq-login-status.error .qq-status-dot { background: #ff7d73; animation: none; }
+.qq-login-status.error { color: #ff9b92; }
+.qq-login-status.success { color: #7fe0a7; }
+@keyframes qq-dot {
+  0% { box-shadow: 0 0 0 0 rgba(127, 169, 255, .38); }
+  70% { box-shadow: 0 0 0 7px rgba(127, 169, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(127, 169, 255, 0); }
+}
+.qq-refresh {
+  display: none;
+  margin-top: 10px;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #2b2b34;
+  color: #e6e6ea;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .18s;
+}
+.qq-refresh:hover { background: #34343f; }
+.qq-login-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 24px 12px;
+  color: rgba(255, 255, 255, .3);
+  font-size: 11px;
+}
+.qq-login-rule::before, .qq-login-rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, .075);
+}
+.qq-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  margin: 18px 24px 0;
+  padding: 3px;
+  border-radius: 12px;
+  background: #1a1a20;
+  border: 1px solid rgba(255, 255, 255, .055);
+}
+.qq-mode {
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(255, 255, 255, .48);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background .18s, color .18s;
+}
+.qq-mode:hover { color: rgba(255, 255, 255, .78); background: rgba(255, 255, 255, .045); }
+.qq-mode.on { background: #2a3f63; color: #dbe7ff; }
+.qq-login-mask[data-brand="netease"] .qq-mode.on { background: #4a2530; color: #ffdbe0; }
+.qq-login-note {
+  margin: 11px 24px 20px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, .28);
+}
+@media (max-height: 700px) {
+  .qq-login-head { padding-top: 18px; }
+  .qq-qr-card { width: 184px; height: 184px; }
+}
+
+.qq-login-mask[data-brand="netease"] .qq-login-rule,
+.qq-login-mask[data-brand="netease"] .qq-mode-tabs,
+.qq-login-mask[data-brand="netease"] .qq-login-note { display: none; }
+.qq-login-mask[data-brand="netease"] .qq-login-body { padding-bottom: 24px; }
