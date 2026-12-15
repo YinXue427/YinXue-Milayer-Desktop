@@ -1,0 +1,10 @@
+{
+  "id": "noir",
+  "name": "Noir 夜黑",
+  "version": "1.0.0",
+  "author": "YinXue",
+  "description": "Milayer 原版外观。纯黑底、银白强调色、低饱和面板。",
+  "accent": "#ffffff",
+  "cover": "cover.svg",
+  "css": "theme.css"
+}

@@ -1,0 +1,14 @@
+/* Noir 夜黑 — Milayer 原版主题
+   只恢复原版变量，不覆盖组件结构；换回这套时，其他主题的规则会随 style 节点一起移除。 */
+html[data-theme-pack="noir"] {
+  --accent: #ffffff;
+  --bg: #050505;
+  --panel: #141418;
+  --panel2: #1d1d23;
+  --line: rgba(255, 255, 255, .07);
+  --text: #ffffff;
+  --muted: #a3a3ad;
+  --bg-blur: 50px;
+  --bg-dark: .25;
+  --bg-bright: 1;
+}
