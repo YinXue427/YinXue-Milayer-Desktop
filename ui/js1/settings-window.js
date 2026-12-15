@@ -192,7 +192,7 @@
       b.classList.toggle('on', b.dataset.v === source);
     });
     var state = $('sourceState');
-    if (state) state.textContent = source === 'qq' ? 'QQ 音乐' : '网易云音乐';
+    if (state) state.textContent = '已启用';
     if (qqRow) qqRow.classList.toggle('on', source === 'qq');
     var hint = $('sourceHint');
     if (hint) hint.textContent = source === 'qq'
