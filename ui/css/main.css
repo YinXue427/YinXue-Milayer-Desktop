@@ -3136,48 +3136,103 @@ body.player-open #miniOrb { display: none !important; }
   color: #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .1);
 }
-.qq-login-benefits {
+.qq-mode-list-ncm {
   display: none;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.qq-phone-form {
+  display: none;
+  margin-top: 18px;
   flex-direction: column;
   gap: 12px;
 }
-.qq-login-benefits li {
-  position: relative;
-  padding-left: 20px;
+.qq-field { display: flex; flex-direction: column; gap: 6px; }
+.qq-field-label {
+  font-size: 11.5px;
+  line-height: 16px;
+  font-weight: 550;
+  color: rgba(255, 255, 255, .44);
+}
+.qq-input-wrap {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .04);
+  transition: border-color .14s ease, background-color .14s ease;
+}
+.qq-input-wrap:focus-within {
+  border-color: rgba(210, 59, 70, .72);
+  background: rgba(255, 255, 255, .06);
+}
+.qq-input-wrap input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #f4f4f6;
+  font: inherit;
+  font-size: 13px;
+}
+.qq-input-wrap input::placeholder { color: rgba(255, 255, 255, .28); }
+.qq-cc {
+  padding-right: 8px;
+  border-right: 1px solid rgba(255, 255, 255, .1);
   font-size: 12.5px;
-  line-height: 20px;
   color: rgba(255, 255, 255, .55);
 }
-.qq-login-benefits li::before {
-  content: "";
-  position: absolute;
-  left: 4px;
-  top: 7px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #ff6b78;
-  opacity: .8;
-}
-.qq-login-note {
-  margin: 18px 0 0;
-  padding-top: 0;
+.qq-form-error {
+  min-height: 16px;
+  margin: 0;
   font-size: 11.5px;
-  line-height: 17px;
-  color: rgba(255, 255, 255, .34);
+  line-height: 16px;
+  color: #f39a94;
 }
+.qq-submit {
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: #d23b46;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(210, 59, 70, .2), inset 0 1px 0 rgba(255, 255, 255, .16);
+  transition: background-color .14s ease, box-shadow .14s ease, opacity .14s ease;
+}
+.qq-submit:hover { background: #de4651; }
+.qq-submit:active { background: #b92f39; }
+.qq-submit:disabled { opacity: .55; cursor: default; box-shadow: none; }
+.qq-login--phone {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 400px;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+}
+.qq-login--phone .qq-login-aside { display: none; }
+.qq-login--phone .qq-login-main {
+  justify-content: flex-start;
+  padding: 28px;
+}
+.qq-login--phone .qq-mode-list { margin-top: 22px; }
+.qq-login--phone .qq-phone-form { display: flex; }
+
 .qq-mode:focus-visible,
 .qq-login-close:focus-visible,
 .qq-refresh:focus-visible {
   outline: 2px solid rgba(49, 194, 124, .7);
   outline-offset: 2px;
 }
-.qq-login-mask[data-brand="netease"] .qq-mode-list { display: none; }
-.qq-login-mask[data-brand="netease"] .qq-login-benefits { display: flex; }
+.qq-login-mask[data-brand="netease"] .qq-mode-list-qq { display: none; }
+.qq-login-mask[data-brand="netease"] .qq-mode-list-ncm { display: grid; }
 .qq-login-mask[data-brand="netease"] .qq-login-main { justify-content: center; }
+.qq-login--phone .qq-login-main { justify-content: flex-start; }
 
 
 @media (max-height: 700px) {

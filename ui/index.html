@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>YinXue Milayer · 音乐播放器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='.28' y2='1'%3E%3Cstop offset='0' stop-color='%233a3a46'/%3E%3Cstop offset='.55' stop-color='%2317171e'/%3E%3Cstop offset='1' stop-color='%2308080c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22.7' fill='url(%23b)'/%3E%3Crect x='17.2' y='40.2' width='12.1' height='19.5' rx='6' fill='%23fff' opacity='.56'/%3E%3Crect x='43.9' y='22.7' width='12.1' height='54.7' rx='6' fill='%23fff'/%3E%3Crect x='70.7' y='32.8' width='12.1' height='34.4' rx='6' fill='%23fff' opacity='.86'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/main.css?v=335">
+  <link rel="stylesheet" href="css/main.css?v=336">
   <link rel="stylesheet" href="css/desktop.css?v=1">
   <link rel="stylesheet" href="css/amll.css?v=248">
   <style>
@@ -1233,17 +1233,32 @@ try {
       </button>
       <h2 id="loginTitle">登录 QQ 音乐</h2>
       <p id="loginSub">扫码同步歌单、喜欢和每日推荐</p>
-      <div class="qq-mode-list" role="tablist" aria-label="扫码方式">
+      <div class="qq-mode-list qq-mode-list-qq" role="tablist" aria-label="扫码方式">
         <button class="qq-mode on" data-mode="app" role="tab" aria-selected="true">QQ 音乐</button>
         <button class="qq-mode" data-mode="qq" role="tab" aria-selected="false">QQ</button>
         <button class="qq-mode" data-mode="wx" role="tab" aria-selected="false">微信</button>
       </div>
-      <ul class="qq-login-benefits" aria-label="登录后可同步">
-        <li>收藏与歌单</li>
-        <li>每日推荐与私人雷达</li>
-        <li>更高音质</li>
-      </ul>
-      <p class="qq-login-note">扫码后在手机上确认登录</p>
+      <div class="qq-mode-list qq-mode-list-ncm" role="tablist" aria-label="登录方式">
+        <button class="qq-mode on" data-ncm-mode="qr" role="tab" aria-selected="true">扫码登录</button>
+        <button class="qq-mode" data-ncm-mode="phone" role="tab" aria-selected="false">手机号</button>
+      </div>
+      <form class="qq-phone-form" id="ncmPhoneForm" novalidate>
+        <label class="qq-field">
+          <span class="qq-field-label">手机号</span>
+          <span class="qq-input-wrap">
+            <span class="qq-cc">+86</span>
+            <input id="ncmPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="请输入手机号">
+          </span>
+        </label>
+        <label class="qq-field">
+          <span class="qq-field-label">密码</span>
+          <span class="qq-input-wrap">
+            <input id="ncmPassword" type="password" autocomplete="current-password" placeholder="请输入密码">
+          </span>
+        </label>
+        <p class="qq-form-error" id="ncmPhoneError" role="alert"></p>
+        <button class="qq-submit" id="ncmPhoneSubmit" type="submit">登录</button>
+      </form>
     </section>
   </div>
 </div>
@@ -1288,7 +1303,7 @@ try {
 <script src="js1/mv-player.js"></script>
 <script src="js1/import-local.js"></script>
 <script src="js1/account.js"></script>
-<script src="js1/login-qrcode.js?v=6"></script>
+<script src="js1/login-qrcode.js?v=7"></script>
 <script src="js1/devcookie.js?v=2"></script>
 <script src="js1/sidebar.js?v=255"></script>
 <script src="js1/hotkeys.js?v=2"></script>

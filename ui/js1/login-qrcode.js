@@ -4,7 +4,21 @@
 
 function updateLoginUI() {
   const qq = isQqSource();
-  const lm = $('loginMask'); if (lm) lm.dataset.brand = qq ? 'qq' : 'netease';
+  const lm = $('loginMask');
+  const nextBrand = qq ? 'qq' : 'netease';
+  const brandChanged = !lm || lm.dataset.brand !== nextBrand;
+  const closed = !lm || !lm.classList.contains('on');
+  if (lm) lm.dataset.brand = nextBrand;
+  if (brandChanged || closed) {
+    var modal = document.querySelector('.qq-login');
+    if (modal) modal.classList.remove('qq-login--phone');
+    ncmLoginMode = 'qr';
+    document.querySelectorAll('.qq-mode-list-ncm .qq-mode').forEach(function (b) {
+      var on = b.dataset.ncmMode === 'qr';
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
   const lt = $('loginTitle'); if (lt) lt.textContent = qq ? '登录 QQ 音乐' : '登录网易云音乐';
   const ls = $('loginSub'); if (ls) ls.textContent = qq ? '扫码同步歌单、喜欢和每日推荐' : '登录后同步你的音乐资料';
   const lb = $('loginBrand'); if (lb) lb.textContent = qq ? 'QQ 音乐' : '网易云音乐';
@@ -77,6 +91,15 @@ function qrEl(cls, id) {
 
 async function startQrLogin(scope) {
   qrScope = scope || null;
+  if (musicSource !== 'qq' && ncmLoginMode === 'phone') {
+    ncmLoginMode = 'qr';
+    var modal = document.querySelector('.qq-login'); if (modal) modal.classList.remove('qq-login--phone');
+    document.querySelectorAll('.qq-mode-list-ncm .qq-mode').forEach(function (b) {
+      var on = b.dataset.ncmMode === 'qr';
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
   if (musicSource === 'qq') {
     startQqQrLogin(qrScope);
     return;
@@ -143,6 +166,7 @@ function startQrPolling() {
 var qqQrKey = '';
 var qqQrTimer = null;
 var qqLoginMode = 'app';
+var ncmLoginMode = 'qr';
 var QQ_MODE_COPY = {
   app: { sub: '扫码同步歌单、喜欢和每日推荐', status: '打开 QQ 音乐扫一扫' },
   qq: { sub: '扫码同步歌单、喜欢和每日推荐', status: '打开 QQ 扫一扫' },
@@ -165,7 +189,7 @@ function setQqMode(mode) {
   qqLoginMode = QQ_MODE_COPY[mode] ? mode : 'app';
   var copy = QQ_MODE_COPY[qqLoginMode];
   var sub = $('loginSub'); if (sub) sub.textContent = copy.sub;
-  document.querySelectorAll('.qq-mode').forEach(function (b) {
+  document.querySelectorAll('.qq-mode-list-qq .qq-mode').forEach(function (b) {
     var on = b.dataset.mode === qqLoginMode;
     b.classList.toggle('on', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -252,11 +276,79 @@ function startQqPolling() {
   }, 1600);
 }
 
-document.querySelectorAll('.qq-mode').forEach(function (b) {
+document.querySelectorAll('.qq-mode-list-qq .qq-mode').forEach(function (b) {
   b.addEventListener('click', function () {
     setQqMode(b.dataset.mode);
     if (musicSource === 'qq') startQqQrLogin(qrScope);
   });
 });
+
+document.querySelectorAll('.qq-mode-list-ncm .qq-mode').forEach(function (b) {
+  b.addEventListener('click', function () {
+    if (musicSource !== 'qq') setNcmMode(b.dataset.ncmMode);
+  });
+});
+
+function setNcmMode(mode) {
+  ncmLoginMode = mode === 'phone' ? 'phone' : 'qr';
+  document.querySelectorAll('.qq-mode-list-ncm .qq-mode').forEach(function (b) {
+    var on = b.dataset.ncmMode === ncmLoginMode;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  var modal = document.querySelector('.qq-login'); if (modal) modal.classList.toggle('qq-login--phone', ncmLoginMode === 'phone');
+  var err = $('ncmPhoneError'); if (err) err.textContent = '';
+  if (ncmLoginMode === 'phone') {
+    stopQrPolling();
+    var phoneInput = $('ncmPhone');
+    if (phoneInput) setTimeout(function () { phoneInput.focus(); }, 60);
+  } else {
+    startQrLogin(qrScope);
+  }
+}
+
+async function submitNcmPhone(e) {
+  e.preventDefault();
+  var phone = ($('ncmPhone') && $('ncmPhone').value || '').trim();
+  var password = $('ncmPassword') && $('ncmPassword').value || '';
+  var err = $('ncmPhoneError');
+  var btn = $('ncmPhoneSubmit');
+  function fail(msg) { if (err) err.textContent = msg; }
+  if (err) err.textContent = '';
+  if (!/^\d{6,14}$/.test(phone)) return fail('请输入正确的手机号');
+  if (!password) return fail('请输入密码');
+  if (btn) { btn.disabled = true; btn.textContent = '登录中…'; }
+  try {
+    const res = await API.fetch(`${API_BASE}/login/cellphone`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: phone, password: password, countrycode: '86' })
+    });
+    const data = await res.json();
+    const ck = data.cookie || (data.body && data.body.cookie) || (data.data && data.data.cookie);
+    if (!ck) {
+      fail(data.message || data.msg || (data.body && data.body.message) || '手机号或密码不正确');
+    } else {
+      userCookie = Array.isArray(ck) ? ck.join('; ') : ck;
+      Store.set('netease_cookie', userCookie);
+      isLoggedIn = true;
+      if (typeof resetAccountState === 'function') resetAccountState();
+      updateLoginUI();
+      toast('登录成功');
+      setTimeout(function () {
+        var lm = document.getElementById('loginMask'); if (lm) lm.classList.remove('on');
+        if (typeof loadHomeContent === 'function') loadHomeContent();
+        if (typeof currentTabIndex !== 'undefined' && currentTabIndex === 3 && typeof loadAccountContent === 'function') loadAccountContent();
+      }, 900);
+    }
+  } catch (err2) {
+    fail('登录失败，请稍后重试');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '登录'; }
+  }
+}
+
+var ncmPhoneForm = $('ncmPhoneForm');
+if (ncmPhoneForm) ncmPhoneForm.addEventListener('submit', submitNcmPhone);
 
 setQqMode('app');
