@@ -9,6 +9,7 @@ mod remote;
 mod state;
 mod sysvol;
 mod taskbar;
+mod market;
 mod theme;
 
 #[cfg(desktop)]
@@ -98,6 +99,8 @@ fn main() {
             taskbar::taskbar_lyrics_enabled,
             open_app_window,
             open_main_page,
+            market::market_list,
+            market::market_install,
             theme::theme_list,
             theme::theme_boot,
             theme::theme_apply,

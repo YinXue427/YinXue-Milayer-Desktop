@@ -412,7 +412,7 @@
     if (!has) return;
     invoke('theme_boot').then(function (b) {
       var el = $('themeState');
-      if (el) el.textContent = b && b.name ? b.name : '默认外观';
+      if (el) el.textContent = b && b.name ? b.name : 'Noir 夜黑';
     }).catch(function () {});
   }
   paintTheme();

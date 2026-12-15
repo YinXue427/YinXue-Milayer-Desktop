@@ -58,6 +58,8 @@ svg{display:block}
 }
 .tb-title{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;color:var(--m3-on-surface);letter-spacing:.005em}
 .tb-logo{width:20px;height:20px;border-radius:6px;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.titlebar .theme-seg{position:absolute;left:50%;transform:translateX(-50%)}
+.titlebar .theme-seg button{height:28px;padding:0 13px;font-size:12px}
 .tb-actions{display:flex;align-items:center;gap:2px;margin-left:auto}
 .tb-action{
   width:40px;height:40px;border-radius:20px;display:grid;place-items:center;
@@ -255,6 +257,17 @@ svg{display:block}
 .theme-page{max-width:1000px;margin:0 auto}
 
 .theme-list{display:flex;flex-direction:column;gap:10px}
+.market-state{
+  min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  padding:40px 24px;border-radius:16px;background:var(--m3-surface-1);
+  font-size:13px;color:var(--m3-on-surface-variant);text-align:center;
+}
+.market-state .btn-sm{margin-top:2px}
+.spinner{
+  width:18px;height:18px;border-radius:50%;border:2px solid var(--m3-surface-5);
+  border-top-color:var(--accent);animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
 .theme-item{
   display:flex;align-items:center;gap:16px;
   padding:12px;border-radius:16px;

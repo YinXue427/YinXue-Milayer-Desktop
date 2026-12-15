@@ -50,7 +50,13 @@
   window.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeWin(); });
 
   var grid = $('grid');
+  var marketGrid = $('marketGrid');
+  var marketState = $('marketState');
   var themes = [];
+  var marketThemes = [];
+  var marketLoaded = false;
+  var marketLoading = false;
+  var view = 'installed';
   var confirmId = '';
   var confirmTimer = null;
 
@@ -79,17 +85,22 @@
   }
 
   function row(t) {
-    var applied = !!t.applied;
-    var byline = [t.author, t.version ? 'v' + t.version : '', sizeLabel(t.css_size)].filter(Boolean).join(' · ');
+    var builtin = !!t.builtin;
+    var applied = builtin ? !themes.some(function (x) { return x.applied; }) : !!t.applied;
+    var byline = builtin
+      ? '内置 · 默认'
+      : [t.author, t.version ? 'v' + t.version : '', sizeLabel(t.css_size)].filter(Boolean).join(' · ');
     var cover = t.cover
       ? '<img src="' + esc(t.cover) + '" alt="">'
       : wave();
-    var action = applied
-      ? '<button class="btn-sm text" data-act="clear">停用</button>'
-      : '<button class="btn-sm tonal" data-act="apply">应用</button>';
-    var remove = confirmId === t.id
+    var action = builtin
+      ? (applied ? '' : '<button class="btn-sm text" data-act="default">应用</button>')
+      : (applied
+        ? '<button class="btn-sm text" data-act="clear">停用</button>'
+        : '<button class="btn-sm tonal" data-act="apply">应用</button>');
+    var remove = builtin ? '' : (confirmId === t.id
       ? '<button class="btn-sm danger" data-act="remove">确认删除</button>'
-      : '<button class="icon-btn danger" data-act="remove" title="删除主题" aria-label="删除主题">' + trashIcon() + '</button>';
+      : '<button class="icon-btn danger" data-act="remove" title="删除主题" aria-label="删除主题">' + trashIcon() + '</button>');
 
     return '<article class="theme-item' + (applied ? ' on' : '') + '" data-id="' + esc(t.id) + '">' +
       '<div class="theme-thumb">' + cover + '</div>' +
@@ -118,16 +129,115 @@
   }
 
   function render() {
-    if (!themes.length) {
-      grid.innerHTML = emptyHtml();
-      grid.classList.add('is-empty');
-      var ef = $('emptyFolder'), ei = $('emptyInstall');
-      if (ef) ef.addEventListener('click', openFolder);
-      if (ei) ei.addEventListener('click', install);
+    var def = { id: '__default', name: 'Noir 夜黑', author: '内置', builtin: true, cover: PREVIEW_NOIR };
+    grid.innerHTML = [def].concat(themes).map(row).join('');
+  }
+
+  function marketRow(t) {
+    var installed = themes.some(function (x) { return x.id === t.id; });
+    var cover = t.cover ? '<img src="' + esc(t.cover) + '" alt="">' : wave();
+    var byline = [t.author, t.version ? 'v' + t.version : '', sizeLabel(t.size)].filter(Boolean).join(' · ');
+    var action = installed
+      ? '<button class="btn-sm text" disabled>已安装</button>'
+      : '<button class="btn-sm tonal" data-market="' + esc(t.id) + '">安装</button>';
+    return '<article class="theme-item" data-id="' + esc(t.id) + '">' +
+      '<div class="theme-thumb">' + cover + '</div>' +
+      '<div class="theme-main">' +
+        '<div class="theme-title"><h2>' + esc(t.name || t.id) + '</h2></div>' +
+        (byline ? '<p class="theme-byline">' + esc(byline) + '</p>' : '') +
+      '</div>' +
+      '<div class="theme-actions">' + action + '</div>' +
+    '</article>';
+  }
+
+  function marketMessage(html) {
+    marketGrid.hidden = true;
+    marketState.hidden = false;
+    marketState.innerHTML = html;
+  }
+
+  function renderMarket() {
+    if (!marketThemes.length) {
+      marketMessage('<span>市场暂无主题</span>');
       return;
     }
-    grid.classList.remove('is-empty');
-    grid.innerHTML = themes.map(row).join('');
+    marketState.hidden = true;
+    marketGrid.hidden = false;
+    marketGrid.innerHTML = marketThemes.map(marketRow).join('');
+  }
+
+  function readMarketCache() {
+    try {
+      var raw = localStorage.getItem('yin_market_cache_v1');
+      if (!raw) return null;
+      var box = JSON.parse(raw);
+      if (!box || !Array.isArray(box.themes) || !box.ts) return null;
+      return box;
+    } catch (e) { return null; }
+  }
+
+  function writeMarketCache(list) {
+    try {
+      localStorage.setItem('yin_market_cache_v1', JSON.stringify({ ts: Date.now(), themes: list }));
+    } catch (e) {}
+  }
+
+  function loadMarket(force) {
+    if (marketLoading) return;
+    if (marketLoaded && !force) { renderMarket(); return; }
+    var cached = readMarketCache();
+    if (!force && cached && Date.now() - cached.ts < 10 * 60 * 1000) {
+      marketThemes = cached.themes;
+      marketLoaded = true;
+      renderMarket();
+      return;
+    }
+    marketLoading = true;
+    marketThemes = [];
+    marketMessage('<div class="spinner"></div><span>加载中</span>');
+
+    if (!has) {
+      setTimeout(function () {
+        marketThemes = [
+          { id: 'noir', name: 'Noir 夜黑', version: '1.0.0', author: 'YinXue', size: 1276, cover: PREVIEW_NOIR },
+          { id: 'midnight', name: 'Midnight 午夜', version: '1.0.0', author: 'YinXue', size: 1420, cover: PREVIEW_COVER }
+        ];
+        marketLoaded = true;
+        marketLoading = false;
+        renderMarket();
+      }, 200);
+      return;
+    }
+
+    invoke('market_list').then(function (list) {
+      marketThemes = Array.isArray(list) ? list : [];
+      marketLoaded = true;
+      marketLoading = false;
+      writeMarketCache(marketThemes);
+      renderMarket();
+    }).catch(function () {
+      marketLoading = false;
+      marketMessage('<span>市场连接失败</span><button class="btn-sm text" id="marketRetry">重试</button>');
+      var retry = $('marketRetry');
+      if (retry) retry.addEventListener('click', function () { loadMarket(true); });
+    });
+  }
+
+  function setView(next) {
+    view = next;
+    var buttons = document.querySelectorAll('[data-view]');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].classList.toggle('on', buttons[i].dataset.view === next);
+    }
+    grid.hidden = next !== 'installed';
+    if (next === 'market') {
+      if (marketLoaded) renderMarket();
+      else loadMarket(false);
+    } else {
+      marketGrid.hidden = true;
+      marketState.hidden = true;
+    }
+    $('scroll').scrollTop = 0;
   }
 
   var PREVIEW_COVER = 'data:image/svg+xml,' + encodeURIComponent(
@@ -138,17 +248,18 @@
     '</svg>'
   );
 
+  var PREVIEW_NOIR = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0ODAiIGhlaWdodD0iMjcwIiB2aWV3Qm94PSIwIDAgNDgwIDI3MCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIuNiIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxYjFiMjEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDUwNTA2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiYXIiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmZmZmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2I5YjljNCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZ2xvdyIgY3g9Ii41IiBjeT0iLjQ1IiByPSIuNTUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmZmZmYiIHN0b3Atb3BhY2l0eT0iLjE0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNDgwIiBoZWlnaHQ9IjI3MCIgZmlsbD0idXJsKCNiZykiLz4KICA8cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iNDc4IiBoZWlnaHQ9IjI2OCIgcng9IjIwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMDgiLz4KICA8ZWxsaXBzZSBjeD0iMjQwIiBjeT0iMTM1IiByeD0iMTUwIiByeT0iODIiIGZpbGw9InVybCgjZ2xvdykiLz4KICA8ZyBmaWxsPSJ1cmwoI2JhcikiPgogICAgPHJlY3QgeD0iMTk2IiB5PSIxMDQiIHdpZHRoPSIxOCIgaGVpZ2h0PSI2MiIgcng9IjkiIG9wYWNpdHk9Ii40MiIvPgogICAgPHJlY3QgeD0iMjMxIiB5PSI3NCIgd2lkdGg9IjE4IiBoZWlnaHQ9IjEyMiIgcng9IjkiLz4KICAgIDxyZWN0IHg9IjI2NiIgeT0iOTQiIHdpZHRoPSIxOCIgaGVpZ2h0PSI4MiIgcng9IjkiIG9wYWNpdHk9Ii43NCIvPgogIDwvZz4KPC9zdmc+Cg==';
+
   function load() {
     if (!has) {
       // 浏览器预览：示例数据，只看排版
       themes = [
-        { id: 'midnight', name: 'Midnight 午夜', version: '1.0.0', author: 'YinXue', applied: true, css_size: 812, cover: PREVIEW_COVER },
         { id: 'paper', name: 'Paper', version: '0.9.2', author: 'community', applied: false, css_size: 640 }
       ];
       render();
-      return;
+      return Promise.resolve();
     }
-    invoke('theme_list').then(function (list) {
+    return invoke('theme_list').then(function (list) {
       themes = Array.isArray(list) ? list : [];
       render();
     }).catch(function (e) {
@@ -182,6 +293,34 @@
   $('openFolder').addEventListener('click', openFolder);
   $('openDocs').addEventListener('click', function () { openUrl(DOCS_URL); });
 
+  var viewButtons = document.querySelectorAll('[data-view]');
+  for (var vi = 0; vi < viewButtons.length; vi++) {
+    viewButtons[vi].addEventListener('click', function (e) {
+      setView(e.currentTarget.dataset.view);
+    });
+  }
+
+  marketGrid.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-market]');
+    if (!btn) return;
+    var id = btn.dataset.market;
+    if (!has) { toast('安装只在桌面版可用'); return; }
+    btn.disabled = true;
+    btn.textContent = '安装中';
+    invoke('market_install', { id: id }).then(function (info) {
+      toast('已安装「' + ((info && info.name) || id) + '」');
+      marketLoaded = true;
+      return load();
+    }).then(function () {
+      if (view === 'market') renderMarket();
+      setView('installed');
+    }).catch(function (err) {
+      btn.disabled = false;
+      btn.textContent = '安装';
+      toast('安装失败：' + err);
+    });
+  });
+
   grid.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-act]');
     if (!btn) return;
@@ -197,10 +336,10 @@
         confirmId = '';
         load();
       }).catch(function (err) { toast('应用失败：' + err); });
-    } else if (act === 'clear') {
+    } else if (act === 'clear' || act === 'default') {
       invoke('theme_clear').then(function () {
         if (window.ThemePack) ThemePack.apply(null);
-        toast('已恢复默认外观');
+        toast('已恢复 Noir 夜黑');
         load();
       }).catch(function (err) { toast('操作失败：' + err); });
     } else if (act === 'remove') {
