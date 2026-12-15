@@ -93,9 +93,8 @@ fn resolve_url(base: &str, rel: &str) -> Result<String, String> {
     if rel.is_empty() {
         return Ok(String::new());
     }
-    let parsed = reqwest::Url::parse(rel).or_else(|_| {
-        reqwest::Url::parse(base).and_then(|b| b.join(rel))
-    });
+    let parsed =
+        reqwest::Url::parse(rel).or_else(|_| reqwest::Url::parse(base).and_then(|b| b.join(rel)));
     let url = parsed.map_err(|e| format!("资源地址错误：{e}"))?;
     if url.scheme() != "https" {
         return Err("市场资源必须使用 HTTPS".into());
