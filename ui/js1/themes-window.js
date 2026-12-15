@@ -313,7 +313,7 @@
     btn.disabled = true;
     btn.textContent = '安装中';
     invoke('market_install', { id: id }).then(function (info) {
-      toast('已安装「' + ((info && info.name) || id) + '」');
+      toast('已安装「' + ((info && info.name) || id) + '」，点应用启用');
       marketLoaded = true;
       return load();
     }).then(function () {
