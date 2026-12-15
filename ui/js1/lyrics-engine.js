@@ -24,6 +24,12 @@
     json: true,
     build: function (id) { return API_BASE + '/lyric/ttml?id=' + encodeURIComponent(id); }
   };
+  /* 第三方只读库：AMLL TTML DB。不是实时转换，只覆盖库里已有的 QQ 歌曲；
+     本地 QRC 转换失败时兜底。 */
+  var QQ_TTML_DB = {
+    name: 'amll-qq-db',
+    build: function (id) { return 'https://amll-ttml-db.stevexmh.net/qq/' + encodeURIComponent(id); }
+  };
   var TTML_TIMEOUT = 6000;
   var MODE_KEY = 'lyricEngine';
   var engine = 'amll';
@@ -515,7 +521,7 @@
     if (ttmlCache[nid]) return Promise.resolve(ttmlCache[nid]);
     loading = true;
     var sources = (typeof musicSource !== 'undefined' && musicSource === 'qq')
-      ? [QQ_TTML_SOURCE]
+      ? [QQ_TTML_SOURCE, QQ_TTML_DB]
       : TTML_SOURCES;
     var idx = 0, lastErr = null;
 
@@ -557,7 +563,8 @@
         .catch(function (e) {
           lastErr = e;
           /* 404/410 = 库里确实没这首，备用源是同一份数据，再打一次只会在控制台刷一条 CORS 红字 */
-          if (e && (e.httpStatus === 404 || e.httpStatus === 410)) throw e;
+          if (e && (e.httpStatus === 404 || e.httpStatus === 410)
+              && (sources.length === 1 || src.name !== 'qq-qrc')) throw e;
           return attempt();
         })
         .then(
