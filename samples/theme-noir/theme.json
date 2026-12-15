@@ -6,5 +6,11 @@
   "description": "Milayer 原版外观。纯黑底、银白强调色、低饱和面板。",
   "accent": "#ffffff",
   "cover": "cover.svg",
-  "css": "theme.css"
+  "css": "theme.css",
+  "tags": [
+    "dark",
+    "minimal",
+    "default"
+  ],
+  "min_app": "2.79.0"
 }

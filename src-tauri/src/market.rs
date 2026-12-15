@@ -12,6 +12,7 @@ const INDEX_URL: &str =
     "https://raw.githubusercontent.com/YinXue427/YinXue-Milayer-Themes/main/index.json";
 const MAX_INDEX: usize = 512 * 1024;
 const MAX_ZIP: usize = 12 * 1024 * 1024;
+const BUILTIN_ID: &str = "noir";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct MarketTheme {
@@ -134,6 +135,9 @@ pub async fn market_list() -> Result<Vec<MarketTheme>, String> {
 
 #[tauri::command]
 pub async fn market_install(app: AppHandle, id: String) -> Result<ThemeInfo, String> {
+    if id == BUILTIN_ID {
+        return Err("Noir 夜黑是内置主题，无需安装".into());
+    }
     if id.is_empty()
         || id.len() > 32
         || !id

@@ -134,12 +134,17 @@
   }
 
   function marketRow(t) {
-    var installed = themes.some(function (x) { return x.id === t.id; });
+    var builtin = t.id === 'noir';
+    var installed = builtin || themes.some(function (x) { return x.id === t.id; });
     var cover = t.cover ? '<img src="' + esc(t.cover) + '" alt="">' : wave();
-    var byline = [t.author, t.version ? 'v' + t.version : '', sizeLabel(t.size)].filter(Boolean).join(' · ');
-    var action = installed
-      ? '<button class="btn-sm text" disabled>已安装</button>'
-      : '<button class="btn-sm tonal" data-market="' + esc(t.id) + '">安装</button>';
+    var byline = builtin
+      ? '内置 · 默认'
+      : [t.author, t.version ? 'v' + t.version : '', sizeLabel(t.size)].filter(Boolean).join(' · ');
+    var action = builtin
+      ? '<button class="btn-sm text" disabled>内置</button>'
+      : installed
+        ? '<button class="btn-sm text" disabled>已安装</button>'
+        : '<button class="btn-sm tonal" data-market="' + esc(t.id) + '">安装</button>';
     return '<article class="theme-item" data-id="' + esc(t.id) + '">' +
       '<div class="theme-thumb">' + cover + '</div>' +
       '<div class="theme-main">' +
@@ -199,8 +204,8 @@
     if (!has) {
       setTimeout(function () {
         marketThemes = [
-          { id: 'noir', name: 'Noir 夜黑', version: '1.0.0', author: 'YinXue', size: 1276, cover: PREVIEW_NOIR },
-          { id: 'midnight', name: 'Midnight 午夜', version: '1.0.0', author: 'YinXue', size: 1420, cover: PREVIEW_COVER }
+          { id: 'midnight', name: 'Midnight 午夜', version: '1.0.0', author: 'YinXue', size: 1483, cover: PREVIEW_COVER },
+          { id: 'noir', name: 'Noir 夜黑', version: '1.0.0', author: 'YinXue', size: 1276, cover: PREVIEW_NOIR }
         ];
         marketLoaded = true;
         marketLoading = false;
