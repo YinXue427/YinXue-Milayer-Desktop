@@ -16,19 +16,28 @@ pub struct AppPaths {
     pub db: PathBuf,
     pub covers: PathBuf,
     pub offline: PathBuf,
+    /// 可执行文件根目录下的显式下载 / 本地音乐库目录
+    pub music: PathBuf,
 }
 
 impl AppPaths {
     pub fn new(data: PathBuf) -> std::io::Result<Self> {
         let covers = data.join("covers");
         let offline = data.join("offline");
+        let root = data
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| data.clone());
+        let music = root.join("music");
         std::fs::create_dir_all(&covers)?;
         std::fs::create_dir_all(&offline)?;
+        std::fs::create_dir_all(&music)?;
         Ok(Self {
             db: data.join("milayer.db"),
             data,
             covers,
             offline,
+            music,
         })
     }
 }

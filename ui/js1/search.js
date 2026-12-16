@@ -212,6 +212,7 @@ async function fetchSearchType(key, kw) {
       const pic = normalizePic((s.al && s.al.picUrl) || (s.album && s.album.picUrl) || '');
       return {
         id: ++uid, nid: s.id, name: s.name || '未知歌曲', artist: albumName ? `${artists} · ${albumName}` : artists,
+        _artists: artists, _album: albumName,
         url: null, cover: pic || null, hasExternalCover: !!pic, lyrics: [], dur: (s.dt || s.duration || 0) / 1000, base: '', source: searchSource
       };
     });

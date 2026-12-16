@@ -3,6 +3,7 @@
 
 mod audio_engine;
 mod backend;
+mod download;
 mod library;
 mod media;
 mod offline;
@@ -108,6 +109,9 @@ fn main() {
             library::library_rescan,
             library::library_tracks,
             library::library_lrc,
+            download::download_batch,
+            download::download_music_dir,
+            download::download_open_music_dir,
             offline::offline_lookup,
             offline::offline_list,
             offline::offline_stats,
@@ -181,6 +185,7 @@ fn main() {
             let roots: state::AllowedRoots = Arc::new(RwLock::new(Vec::new()));
             library::boot(&paths, &roots).map_err(std::io::Error::other)?;
             offline::init_db(&paths.db).map_err(std::io::Error::other)?;
+            library::auto_scan(app.handle().clone(), paths.clone(), roots.clone());
             let info = media::start(paths.clone(), roots.clone());
             app.manage(audio_engine::AudioEngine::new(app.handle().clone()));
             app.manage(DesktopState {

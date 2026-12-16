@@ -23,6 +23,7 @@ async function loadDetailView(item) {
   if (ds) ds.scrollTop = 0;
   setView('detail');
   if (typeof syncDetailFavBtn === 'function') syncDetailFavBtn();
+  if (typeof syncDetailDownloadBtn === 'function') syncDetailDownloadBtn();
 
   if (bgMode === 'cover' || bgMode === 'fluid') updateGlobalBg(item.cover);
   
@@ -41,7 +42,9 @@ async function loadDetailView(item) {
     else if (item.source === 'album' && data.songs) rawSongs = data.songs;
     
     if (!rawSongs || !rawSongs.length) {
-      toast('该列表暂无歌曲'); $('detailSub').textContent = '0 首歌曲'; return;
+      toast('该列表暂无歌曲'); $('detailSub').textContent = '0 首歌曲';
+      if (typeof syncDetailDownloadBtn === 'function') syncDetailDownloadBtn();
+      return;
     }
     
     detailSongs = rawSongs.map(s => {
@@ -52,6 +55,7 @@ async function loadDetailView(item) {
       return {
         id: ++uid, nid: s.id, name: s.name || '未知歌曲',
         artist: albumName ? `${artists} · ${albumName}` : artists,
+        _artists: artists, _album: albumName,
         url: null, cover: pic || null, hasExternalCover: !!pic,
         lyrics: [], dur: (s.dt || s.duration || 0) / 1000, base: '', source: detailSource
       };
@@ -296,6 +300,7 @@ $('searchSlider').addEventListener('click', e => {
     e.stopPropagation();
     const act = actEl.dataset.act;
     if (act === 'del') { searchResults[type].splice(i, 1); renderSearchGrid(); }
+    else if (act === 'download') { if (window.DownloadManager) DownloadManager.openDialog([item]); }
     else if (act === 'queue') {
       /* 加入播放队列而不打断当前播放：网易云和 QQ 的歌可以同时留在同一个队列 */
       const dup = songs.some(s => String(s.nid) === String(item.nid) && s.source === item.source);

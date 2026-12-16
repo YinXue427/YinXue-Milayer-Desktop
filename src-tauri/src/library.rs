@@ -96,7 +96,48 @@ pub fn boot(paths: &AppPaths, roots: &AllowedRoots) -> Result<(), String> {
     load_roots(paths, roots);
     add_root(roots, &paths.covers);
     add_root(roots, &paths.offline);
+    add_root(roots, &paths.music);
+    let _ = ensure_music_folder(paths);
     Ok(())
+}
+
+/// 确保根目录 `music/` 作为固定音乐库文件夹存在，返回其 folder id。
+pub fn ensure_music_folder(paths: &AppPaths) -> Result<i64, String> {
+    let _ = std::fs::create_dir_all(&paths.music);
+    let canonical = paths.music.canonicalize().unwrap_or_else(|_| paths.music.clone());
+    let path_str = canonical.to_string_lossy().to_string();
+    let conn = db(&paths.db)?;
+    let added = std::time::SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    conn.execute(
+        "INSERT INTO folders(path, added) VALUES(?1, ?2) ON CONFLICT(path) DO NOTHING",
+        params![path_str, added],
+    )
+    .map_err(|e| e.to_string())?;
+    conn.query_row(
+        "SELECT id FROM folders WHERE path=?1",
+        params![path_str],
+        |r| r.get(0),
+    )
+    .map_err(|e| e.to_string())
+}
+
+/// 启动时后台扫描根目录 `music/`（不阻塞窗口创建）。
+pub fn auto_scan(app: AppHandle, paths: AppPaths, roots: AllowedRoots) {
+    if let Ok(id) = ensure_music_folder(&paths) {
+        add_root(&roots, &paths.music);
+        start_scan(app, paths, roots, Some(id));
+    }
+}
+
+/// 下载完成后只重扫根目录 `music/`。
+pub fn rescan_music(app: &AppHandle, paths: &AppPaths, roots: &AllowedRoots) {
+    if let Ok(id) = ensure_music_folder(paths) {
+        add_root(roots, &paths.music);
+        start_scan(app.clone(), paths.clone(), roots.clone(), Some(id));
+    }
 }
 
 #[tauri::command]
@@ -509,8 +550,11 @@ fn read_track(paths: &AppPaths, folder_id: i64, path: &Path) -> Result<ParsedTra
     }
 
     let lrc_path = path.with_extension("lrc");
+    let ttml_path = path.with_extension("ttml");
     let lrc = if lrc_path.exists() {
         lrc_path.to_string_lossy().to_string()
+    } else if ttml_path.exists() {
+        ttml_path.to_string_lossy().to_string()
     } else {
         String::new()
     };

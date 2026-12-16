@@ -14,8 +14,10 @@ function renderCards(container, list, isDetail) {
     if (isPlaying) card.classList.add('on');
     card.dataset.i = i;
 
+    const isOnline = isOnlineSource(item.source);
     const actsHtml = isSong && !isDetail ? `
       <div class="card-acts">
+        ${isOnline ? '<button class="icon-btn" data-act="download" title="下载歌曲" aria-label="下载歌曲"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4.2v10.6"/><path d="M7.6 10.8L12 15.2l4.4-4.4"/><path d="M5 19.5h14"/></svg></button>' : ''}
         <button class="icon-btn" data-act="queue" title="加入播放队列" aria-label="加入播放队列"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
         <button class="icon-btn" data-act="lyric" title="导入歌词">${ICON.lyric}</button>
         <button class="icon-btn" data-act="cover" title="设置封面">${ICON.image}</button>
@@ -48,6 +50,7 @@ function renderCards(container, list, isDetail) {
     } else { coverEl.innerHTML = fallbackHtml; }
     container.appendChild(card);
   });
+  if (container && container.id === 'detailGridList' && typeof syncDetailDownloadBtn === 'function') syncDetailDownloadBtn();
 }
 
 function renderHomeGrid() {

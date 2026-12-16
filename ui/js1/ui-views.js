@@ -161,7 +161,7 @@ function switchTab(index) {
   const wide = window.matchMedia('(min-width: 1000px)').matches;
   tabSlider.style.transform = wide
     ? 'none'
-    : `translateX(-${index * 100 / 4}%)`;
+    : `translateX(-${index * 100 / Math.max(1, navTabs.length)}%)`;
   const activeTab = navTabs[index];
   if (activeTab) {
     navIndicator.style.width = activeTab.offsetWidth + 'px';
@@ -172,6 +172,10 @@ function switchTab(index) {
   // "我的"页：进入界面时才加载账号内容（延迟加载）
   if (index === 3 && typeof loadAccountContent === 'function') loadAccountContent();
   if (index === 1 && typeof loadRadioSeeds === 'function') loadRadioSeeds();
+  if (window.LocalLib && LocalLib.openTab) {
+    if (index === 4) LocalLib.openTab();
+    else if (LocalLib.closeTab) LocalLib.closeTab();
+  }
 }
 
 /* ---------- 我的 → 设置 / 关于 子视图 ---------- */

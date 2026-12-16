@@ -128,12 +128,20 @@ QQ 音乐模块在 `backend/src/qq/`（签名、字段映射、三通道扫码�
 Milayer/
 ├── milayer.exe
 ├── themes/            # 主题 zip 包（放这里自动识别）
+├── music/             # 下载的歌曲与同名歌词（.lrc / .ttml），音乐库 tab 自动读取
 ├── data/              # 用户数据：milayer.db、covers/、offline/、themes/ 解包缓存、active-theme.txt
 └── cache/             # cache/audio-cache/ 音频缓存；cache/webview/ WebView2 配置（localStorage 设置与登录态）
 ```
 
 由 `src-tauri/tauri.conf.json` 的 `appDirectoriesOverride` 统一重定向，
 `app_data_dir → ./data`、`app_cache_dir → ./cache`、`app_local_data_dir → ./cache/webview`。
+
+## 歌曲下载与音乐库
+
+- **单曲 / 歌单批量下载**：搜索结果的下载按钮、播放页的下载按钮、歌单详情页右上角「下载全部」均可发起；弹窗里选择歌词格式（LRC / TTML / 不下载）。
+- **多线程与元数据**：`src-tauri/src/download.rs` 用 4 路并发请求本地后端 `/song/url/v1` 解析直链，流式下载到 exe 根目录 `music/`；随后用 `lofty` 写入标题、歌手、专辑艺人、专辑、序号并抓取封面嵌入；文件名格式 `歌手 - 歌名.ext`，同名歌词写成 `.lrc` 或 `.ttml`（网易云新版混合歌词先归一化为标准 LRC；QQ 的 TTML 直接取 `/lyric/ttml`，没有时由 LRC 生成）。
+- **音乐库 tab**：侧边栏 / 顶栏新增「音乐库」，启动时自动扫描根目录 `music/`，也包含手动添加的文件夹；支持按歌曲 / 歌手 / 专辑搜索，点击卡片直接本地播放，同名 `.lrc` / `.ttml` 歌词自动加载。
+- 下载进度通过 `download://progress` 事件推送到右下角进度浮条；完成后自动重扫 `music/` 并刷新音乐库。
 
 ## 构建
 

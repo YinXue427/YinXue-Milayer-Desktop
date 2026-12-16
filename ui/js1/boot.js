@@ -141,4 +141,5 @@ if (window.NativeBridge && NativeBridge.tauri) {
 }
 if (window.AudioEngine && AudioEngine.mount) AudioEngine.mount();
 if (window.LocalLib && LocalLib.boot) LocalLib.boot();
+if (window.DownloadManager && DownloadManager.mount) DownloadManager.mount();
 if (window.DesktopPanel && DesktopPanel.boot) DesktopPanel.boot();

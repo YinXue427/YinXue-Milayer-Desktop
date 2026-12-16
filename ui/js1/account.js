@@ -18,6 +18,7 @@ function mapRawSong(s) {
   return {
     id: ++uid, nid: s.id, name: s.name || '未知歌曲',
     artist: albumName ? `${artists} · ${albumName}` : artists,
+    _artists: artists, _album: albumName,
     url: null, cover: pic || null, hasExternalCover: !!pic,
     lyrics: [], dur: (s.dt || s.duration || 0) / 1000, base: '', source: musicSource
   };
@@ -266,6 +267,7 @@ function openListDetailSkeleton(title, desc) {
   $('detailCover').removeAttribute('src');
   $('detailGridList').innerHTML = '';
   detailSongs = [];
+  if (typeof syncDetailDownloadBtn === 'function') syncDetailDownloadBtn();
   if (bgMode === 'cover' || bgMode === 'fluid') updateGlobalBg('');
 
   // 骨架屏：占位卡片，避免空白页
@@ -279,6 +281,7 @@ function fillDetailWithSongs(rawSongs, subtitle) {
   if (!detailSongs.length) {
     $('detailSub').textContent = '0 首歌曲';
     $('detailGridList').innerHTML = '<div class="account-loading">暂无内容</div>';
+    if (typeof syncDetailDownloadBtn === 'function') syncDetailDownloadBtn();
     return;
   }
 
