@@ -2,6 +2,20 @@
    扫码登录：网易云音乐 / QQ 音乐
    ============================================================ */
 
+var LOGIN_BRAND_LOGOS = {
+  qqmusic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#31c27c"/><path d="M9 18V6.8c0-.5.3-.9.8-1l8-1.7c.6-.1 1.2.3 1.2 1v11.1a3.1 3.1 0 1 1-1.6-2.7V7.1L10.6 8.3v8.9A3.1 3.1 0 1 1 9 14.5V18Z" fill="#fff"/></svg>',
+  qq: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#12B7F5"/><ellipse cx="12" cy="14" rx="5.4" ry="6" fill="#fff"/><circle cx="12" cy="7.7" r="4" fill="#fff"/><ellipse cx="10.4" cy="7.5" rx=".68" ry=".95" fill="#17171a"/><ellipse cx="13.6" cy="7.5" rx=".68" ry=".95" fill="#17171a"/><path d="M10.9 9.1h2.2c.32 0 .5.34.32.6l-.8 1.03c-.32.42-.92.42-1.24 0l-.8-1.03c-.18-.26 0-.6.32-.6Z" fill="#F7A600"/><path d="M7.2 11.6c1.2.8 3 .45 4.8.45s3.6.35 4.8-.45" fill="none" stroke="#E5484D" stroke-width="1.35" stroke-linecap="round"/></svg>',
+  wechat: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#07C160"/><path d="M10.2 5.6c-3.4 0-6.1 2.2-6.1 4.9 0 1.5.86 2.85 2.2 3.73l-.56 1.9 2.15-1.08c.72.2 1.5.32 2.31.32.27 0 .54-.015.8-.04-.2-.55-.3-1.14-.3-1.76 0-2.5 2.5-4.5 5.6-4.5.17 0 .34 0 .5.02-.74-1.9-3.04-3.24-5.8-3.24Z" fill="#fff"/><circle cx="8.1" cy="9.2" r=".72" fill="#07C160"/><circle cx="12.3" cy="9.2" r=".72" fill="#07C160"/><path d="M19.8 14.7c0-2.1-2.2-3.8-4.9-3.8s-4.9 1.7-4.9 3.8 2.2 3.8 4.9 3.8c.64 0 1.25-.09 1.82-.26l1.75.9-.45-1.58c1.1-.7 1.78-1.77 1.78-2.86Z" fill="#fff"/><circle cx="13.5" cy="14.5" r=".6" fill="#07C160"/><circle cx="17.1" cy="14.5" r=".6" fill="#07C160"/></svg>',
+  netease: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#e13a3a"/><path d="M9.6 18V6.9c0-.5.3-.9.8-1l7.3-1.55c.6-.13 1.2.3 1.2 1V15.2a2.9 2.9 0 1 1-1.6-2.5V7.2l-6 1.3v8.2A2.9 2.9 0 1 1 9.6 14.5V18Z" fill="#fff"/></svg>'
+};
+function setLoginBrand(platform) {
+  var key = LOGIN_BRAND_LOGOS[platform] ? platform : 'qqmusic';
+  var icon = $('loginBrandIcon');
+  if (icon) icon.innerHTML = LOGIN_BRAND_LOGOS[key];
+  var text = $('loginBrand');
+  if (text) text.textContent = key === 'netease' ? '网易云音乐' : key === 'qqmusic' ? 'QQ 音乐' : key === 'qq' ? 'QQ' : '微信';
+}
+
 function updateLoginUI() {
   const qq = isQqSource();
   const lm = $('loginMask');
@@ -21,7 +35,7 @@ function updateLoginUI() {
   }
   const lt = $('loginTitle'); if (lt) lt.textContent = qq ? '登录 QQ 音乐' : '登录网易云音乐';
   const ls = $('loginSub'); if (ls) ls.textContent = qq ? '扫码同步歌单、喜欢和每日推荐' : '登录后同步你的音乐资料';
-  const lb = $('loginBrand'); if (lb) lb.textContent = qq ? 'QQ 音乐' : '网易云音乐';
+  setLoginBrand(qq ? (qqLoginMode === 'qq' ? 'qq' : qqLoginMode === 'wx' ? 'wechat' : 'qqmusic') : 'netease');
   const sbl = $('sbLoginBtn'); if (sbl) sbl.textContent = qq ? '登录 QQ 音乐' : '登录网易云音乐';
   const btn = $('navLoginBtn');
   if (btn) {
@@ -188,6 +202,9 @@ function qqLoginEl(cls, id) {
 function setQqMode(mode) {
   qqLoginMode = QQ_MODE_COPY[mode] ? mode : 'app';
   var copy = QQ_MODE_COPY[qqLoginMode];
+  if (typeof musicSource !== 'undefined' && musicSource === 'qq') {
+    setLoginBrand(qqLoginMode === 'qq' ? 'qq' : qqLoginMode === 'wx' ? 'wechat' : 'qqmusic');
+  }
   var sub = $('loginSub'); if (sub) sub.textContent = copy.sub;
   document.querySelectorAll('.qq-mode-list-qq .qq-mode').forEach(function (b) {
     var on = b.dataset.mode === qqLoginMode;
