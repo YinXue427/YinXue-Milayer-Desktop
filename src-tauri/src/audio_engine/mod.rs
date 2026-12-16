@@ -115,6 +115,8 @@ pub struct TrackItem {
     pub insert: bool,
     #[serde(default)]
     pub radio: bool,
+    #[serde(default)]
+    pub cover: String,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -155,6 +157,18 @@ impl From<EqPayload> for EqConfig {
         bands.resize(10, 0.0);
         EqConfig { enabled: p.enabled, bands, preamp: p.preamp, limiter: p.limiter }
     }
+}
+
+/// 主界面重建时注入给前端的启动快照：让页面直接接上仍在后台运行的引擎。
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineBootState {
+    pub status: EngineStatus,
+    pub track: Option<TrackItem>,
+    pub next: Option<TrackItem>,
+    pub mode: String,
+    pub volume: f64,
+    pub queue_len: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -319,7 +333,7 @@ impl AudioEngine {
         Ok(())
     }
 
-    fn play(&self) -> Result<(), String> {
+    pub(crate) fn play(&self) -> Result<(), String> {
         let tx = self.ensure_worker()?;
         let mut d = self.inner.desired.lock().unwrap();
         // 上一次加载报错后重试：清掉错误标记，让协调线程重新准备
@@ -348,7 +362,7 @@ impl AudioEngine {
         Ok(())
     }
 
-    fn pause(&self) -> Result<(), String> {
+    pub(crate) fn pause(&self) -> Result<(), String> {
         let mut d = self.inner.desired.lock().unwrap();
         d.playing = false;
         if let Some(tx) = self.inner.tx.lock().unwrap().as_ref() {
@@ -390,7 +404,7 @@ impl AudioEngine {
         Ok(())
     }
 
-    fn seek(&self, secs: f64) -> Result<(), String> {
+    pub(crate) fn seek(&self, secs: f64) -> Result<(), String> {
         let secs = secs.max(0.0);
         let mut d = self.inner.desired.lock().unwrap();
         // 只有目标曲目已经下发过 Load 才能直接 seek；否则记成 pending_seek，等 Load 时作为 start_at
@@ -459,6 +473,106 @@ impl AudioEngine {
             .map(|s| s.clone())
             .unwrap_or_default()
     }
+
+    /// 后台与主界面重建共用的公开快照（锁顺序：desired -> status）。
+    pub fn boot_state(&self) -> EngineBootState {
+        let d = self.inner.desired.lock().unwrap();
+        let status = self
+            .inner
+            .status
+            .lock()
+            .map(|s| s.clone())
+            .unwrap_or_default();
+        let n = d.playlist.len();
+        let idx = d.current;
+        let track = if idx >= 0 && (idx as usize) < n {
+            Some(d.playlist[idx as usize].clone())
+        } else {
+            None
+        };
+        let next = if idx >= 0 && (idx as usize) < n {
+            match compute_next(&d.playlist, idx as usize, &d.mode) {
+                NextAction::Track(j) | NextAction::LoopCurrent(j) if j >= 0 && (j as usize) < n => {
+                    Some(d.playlist[j as usize].clone())
+                }
+                NextAction::None if n > 0 && d.mode != "one" => Some(d.playlist[0].clone()),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        EngineBootState {
+            status,
+            track,
+            next,
+            mode: d.mode.clone(),
+            volume: d.volume,
+            queue_len: n,
+        }
+    }
+
+    /// 托盘 / 系统媒体键在无主窗口时直接控制引擎：切播放暂停。
+    pub(crate) fn toggle(&self) -> Result<(), String> {
+        let active = self
+            .inner
+            .status
+            .lock()
+            .map(|s| s.playing || s.buffering)
+            .unwrap_or(false);
+        if active {
+            self.pause()
+        } else {
+            self.play()
+        }
+    }
+
+    /// 托盘 / 系统媒体键在无主窗口时直接切歌；行为对齐前端 step()。
+    pub(crate) fn skip(&self, delta: i32) -> Result<(), String> {
+        // 先确保输出线程已启动，否则后台切歌后 prepare_current 拿不到控制通道会卡住
+        self.ensure_worker()?;
+        let mut d = self.inner.desired.lock().unwrap();
+        let n = d.playlist.len() as i32;
+        if n <= 0 {
+            return Ok(());
+        }
+        let cur = if d.current >= 0 && d.current < n { d.current } else { 0 };
+        let target = if d.mode == "shuffle" && n > 1 {
+            let mut j = cur;
+            for _ in 0..8 {
+                j = (rand::random::<u32>() % (n as u32)) as i32;
+                if j != cur {
+                    break;
+                }
+            }
+            if j == cur { (cur + 1) % n } else { j }
+        } else if delta >= 0 {
+            (cur + 1) % n
+        } else {
+            (cur - 1 + n) % n
+        };
+        d.serial = d.serial.wrapping_add(1);
+        d.current = target;
+        d.current_key = track_key(&d.playlist[target as usize]);
+        d.loading_current = None;
+        d.loaded_current = None;
+        d.loaded_path = None;
+        d.loading_next = None;
+        d.preloaded_next = None;
+        d.failed_current = None;
+        d.failed_next = None;
+        d.pending_seek = None;
+        d.playing = true;
+        if let Ok(mut st) = self.inner.status.lock() {
+            st.ended = false;
+            st.error.clear();
+        }
+        if let Some(tx) = self.inner.tx.lock().unwrap().as_ref() {
+            // 先静音旧曲，等协调线程准备好新曲再 Load（避免下载期间旧曲继续响）
+            let _ = tx.send(AudioCmd::Pause);
+            let _ = tx.send(AudioCmd::ClearNext);
+        }
+        Ok(())
+    }
 }
 
 #[tauri::command]
@@ -509,6 +623,11 @@ pub fn audio_engine_set_eq(state: tauri::State<'_, AudioEngine>, cfg: EqPayload)
 #[tauri::command]
 pub fn audio_engine_get_status(state: tauri::State<'_, AudioEngine>) -> EngineStatus {
     state.get_status()
+}
+
+#[tauri::command]
+pub fn audio_engine_boot_state(state: tauri::State<'_, AudioEngine>) -> EngineBootState {
+    state.boot_state()
 }
 
 fn track_key(t: &TrackItem) -> String {
@@ -589,6 +708,8 @@ fn tick(inner: &Arc<Inner>) {
     let mut title_update: Option<String> = None;
     let mut current_done = false;
 
+    let main_present = inner.app.get_webview_window("main").is_some();
+
     {
         let mut d = inner.desired.lock().unwrap();
 
@@ -617,6 +738,44 @@ fn tick(inner: &Arc<Inner>) {
             }
         }
 
+        // 后台无主界面且下一首没来得及预加载：曲目自然播完后直接推进到下一首并重新加载
+        if !main_present && d.playing && st.ended && !st.buffering && !d.playlist.is_empty() {
+            let cur_idx = if d.current >= 0 && (d.current as usize) < d.playlist.len() {
+                d.current as usize
+            } else {
+                0
+            };
+            let mut nx = compute_next(&d.playlist, cur_idx, &d.mode);
+            if matches!(nx, NextAction::None) {
+                nx = NextAction::Track(0);
+            }
+            let target = match nx {
+                NextAction::Track(j) | NextAction::LoopCurrent(j) => j,
+                NextAction::None => 0,
+            };
+            d.serial = d.serial.wrapping_add(1);
+            d.current = target;
+            d.current_key = track_key(&d.playlist[target as usize]);
+            d.loading_current = None;
+            d.loaded_current = None;
+            d.loaded_path = None;
+            d.loading_next = None;
+            d.preloaded_next = None;
+            d.failed_current = None;
+            d.failed_next = None;
+            d.pending_seek = None;
+            d.playing = true;
+            if let Some(tx) = inner.tx.lock().unwrap().as_ref() {
+                let _ = tx.send(AudioCmd::Pause);
+                let _ = tx.send(AudioCmd::ClearNext);
+            }
+            if let Ok(mut s2) = inner.status.lock() {
+                s2.ended = false;
+                s2.playing = false;
+                s2.ready = false;
+            }
+        }
+
         let serial = d.serial;
         let idx = d.current;
         let valid = idx >= 0 && (idx as usize) < d.playlist.len();
@@ -636,7 +795,11 @@ fn tick(inner: &Arc<Inner>) {
                 d.loading_current = Some(key);
                 jobs.push(PrepJob::Current { serial, index: idx });
             } else if d.loaded_current == Some(key) {
-                let next = compute_next(&d.playlist, idx as usize, &d.mode);
+                let mut next = compute_next(&d.playlist, idx as usize, &d.mode);
+                // 主界面已销毁时没有前端 onEnded 接管队列末尾：后台直接循环回开头保持音乐不断
+                if !main_present && matches!(next, NextAction::None) && !d.playlist.is_empty() {
+                    next = NextAction::Track(0);
+                }
                 let target: Option<PrepKey> = match next {
                     NextAction::None => None,
                     NextAction::LoopCurrent(i) => Some(PrepKey { serial, index: i, loop_current: true }),

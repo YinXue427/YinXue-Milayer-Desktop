@@ -25,9 +25,28 @@ use std::sync::{Arc, RwLock};
 #[cfg(desktop)]
 static QUITTING: AtomicBool = AtomicBool::new(false);
 
-/// 性能模式：托盘菜单收起后直接销毁 WebView，下次右键再重建，换取更低的后台内存
+/// 性能模式：托盘菜单收起后直接销毁 WebView；关闭主界面也销毁主 WebView，下次打开再重建
 #[cfg(desktop)]
 static PERFORMANCE_MODE: AtomicBool = AtomicBool::new(false);
+
+/// 性能模式销毁主窗口前记下位置 / 尺寸 / 最大化状态，重建时恢复
+#[cfg(desktop)]
+#[derive(Clone, Copy)]
+struct MainGeometry {
+    x: i32,
+    y: i32,
+    w: u32,
+    h: u32,
+    maximized: bool,
+    fullscreen: bool,
+}
+#[cfg(desktop)]
+static MAIN_GEOMETRY: std::sync::Mutex<Option<MainGeometry>> = std::sync::Mutex::new(None);
+
+/// 主界面被销毁期间，托盘 / 系统媒体键触发的页面动作先存这里，重建页面加载完成后再派发
+#[cfg(desktop)]
+static PENDING_EMITS: std::sync::Mutex<Vec<(String, serde_json::Value)>> =
+    std::sync::Mutex::new(Vec::new());
 
 /// 自绘托盘菜单的外框尺寸（逻辑像素）。高 356 是按卡片内容估的，比内容略高 10 余像素，
 /// 因为窗口本身透明，多出来的边看不出来，但少 10px 会把最下面「退出」裁掉
@@ -63,8 +82,7 @@ fn main() {
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
                     if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                        use tauri::Emitter;
-                        let _ = app.emit("milayer://hotkey", shortcut.into_string());
+                        handle_hotkey(app, &shortcut.into_string());
                     }
                 })
                 .build(),
@@ -131,14 +149,24 @@ fn main() {
             audio_engine::audio_engine_set_volume,
             audio_engine::audio_engine_set_crossfade,
             audio_engine::audio_engine_set_eq,
-            audio_engine::audio_engine_get_status
+            audio_engine::audio_engine_get_status,
+            audio_engine::audio_engine_boot_state
         ])
-        .on_page_load(|webview, _payload| {
+        .on_page_load(|webview, payload| {
             // 每次页面加载时给所在窗口去掉 Windows 原生小圆角与 DWM 边框，避免与自绘大圆角叠成双边框
             #[cfg(windows)]
             {
                 if let Ok(h) = webview.window().hwnd() {
                     winfx::strip_native_frame(h.0 as isize);
+                }
+            }
+            #[cfg(desktop)]
+            {
+                use tauri::Manager;
+                if webview.window().label() == "main"
+                    && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
+                {
+                    flush_pending_emits(webview.app_handle());
                 }
             }
         })
@@ -161,6 +189,23 @@ fn main() {
                 roots,
             });
 
+            // 系统媒体控件（SMTC）绑定在一个隐藏的原生宿主窗口上：
+            // 性能模式销毁主界面 WebView 后，SMTC 仍保持在线，不会从系统媒体浮层消失。
+            match tauri::WindowBuilder::new(app.handle(), "smtc-host")
+                .title("Milayer")
+                .inner_size(1.0, 1.0)
+                .decorations(false)
+                .shadow(false)
+                .resizable(false)
+                .skip_taskbar(true)
+                .visible(false)
+                .build()
+            {
+                Ok(_) => {}
+                Err(e) => eprintln!("[milayer] 创建 SMTC 宿主窗口失败: {e}"),
+            }
+            spawn_background_bridge(app.handle().clone());
+
             // 托盘菜单与任务栏歌词都改为按需创建：
             // - 普通模式由前端 boot 调 set_performance_mode(false) 预热隐藏菜单；
             // - 性能模式不预热，右键才创建，收起即销毁；
@@ -180,11 +225,14 @@ fn main() {
                         } => {
                             if let Some(w) = app.get_webview_window("main") {
                                 if w.is_visible().unwrap_or(false) {
-                                    let _ = w.hide();
+                                    send_main_to_background(app, &w);
                                 } else {
                                     let _ = w.show();
+                                    let _ = w.unminimize();
                                     let _ = w.set_focus();
                                 }
+                            } else {
+                                focus_main(app);
                             }
                         }
                         // 右键：弹自绘菜单；性能模式下现建现用
@@ -204,6 +252,7 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            use tauri::Manager;
             // 只管主窗口；任务栏歌词 / 菜单窗口不参与「收进托盘」
             if window.label() != "main" {
                 return;
@@ -211,7 +260,13 @@ fn main() {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if !QUITTING.load(Ordering::SeqCst) {
                     api.prevent_close();
-                    let _ = window.hide();
+                    if performance_mode() {
+                        if let Some(w) = window.app_handle().get_webview_window("main") {
+                            send_main_to_background(window.app_handle(), &w);
+                        }
+                    } else {
+                        let _ = window.hide();
+                    }
                 }
             }
         });
@@ -302,9 +357,16 @@ fn show_tray_menu(app: &tauri::AppHandle, cursor: tauri::PhysicalPosition<f64>) 
 #[cfg(desktop)]
 #[tauri::command]
 fn set_performance_mode(app: tauri::AppHandle, on: bool) -> Result<(), String> {
+    use tauri::Manager;
     PERFORMANCE_MODE.store(on, Ordering::SeqCst);
     if on {
         destroy_tray_menu(&app);
+        // 在普通模式已经把主窗口藏进托盘的情况下打开性能模式：顺手销毁隐藏的主 WebView
+        if let Some(w) = app.get_webview_window("main") {
+            if !w.is_visible().unwrap_or(false) {
+                send_main_to_background(&app, &w);
+            }
+        }
     } else if let Err(e) = ensure_tray_menu(&app) {
         return Err(e.to_string());
     }
@@ -354,11 +416,19 @@ fn tray_click(app: tauri::AppHandle, id: String) {
     match id.as_str() {
         "show" => focus_main(&app),
         "fullscreen" => {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.set_fullscreen(true);
+            if app.get_webview_window("main").is_none() {
+                push_pending(&app, "milayer://tray", serde_json::json!("player-full"));
+                if let Ok(w) = ensure_main_window(&app) {
+                    let _ = w.set_fullscreen(true);
+                }
+                focus_main(&app);
+            } else {
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.set_fullscreen(true);
+                }
+                let _ = app.emit("milayer://tray", "player-full");
+                focus_main(&app);
             }
-            let _ = app.emit("milayer://tray", "player-full");
-            focus_main(&app);
         }
         "settings" => {
             let _ = open_app_window(app.clone(), "settings".into());
@@ -368,8 +438,31 @@ fn tray_click(app: tauri::AppHandle, id: String) {
             QUITTING.store(true, Ordering::SeqCst);
             app.exit(0);
         }
-        act @ ("toggle" | "prev" | "next" | "search" | "my") => {
-            let _ = app.emit("milayer://tray", act);
+        "toggle" | "prev" | "next" => {
+            if app.get_webview_window("main").is_some() {
+                let _ = app.emit("milayer://tray", id.as_str());
+                focus_main(&app);
+            } else if let Some(engine) = app.try_state::<audio_engine::AudioEngine>() {
+                if engine.boot_state().status.current < 0 {
+                    // 没有后台播放会话：左键/播放键直接把主界面重新拉起来
+                    focus_main(&app);
+                } else {
+                    match id.as_str() {
+                        "toggle" => { let _ = engine.toggle(); }
+                        "next" => { let _ = engine.skip(1); }
+                        "prev" => { let _ = engine.skip(-1); }
+                        _ => {}
+                    }
+                    sync_background_from_engine(&app);
+                }
+            }
+        }
+        act @ ("search" | "my") => {
+            if app.get_webview_window("main").is_none() {
+                push_pending(&app, "milayer://tray", serde_json::json!(act));
+            } else {
+                let _ = app.emit("milayer://tray", act);
+            }
             focus_main(&app);
         }
         _ => {}
@@ -531,16 +624,263 @@ fn open_app_window(app: tauri::AppHandle, page: String) -> Result<(), String> {
 #[cfg(desktop)]
 #[tauri::command]
 fn open_main_page(app: tauri::AppHandle, page: String) {
-    use tauri::Emitter;
-    let _ = app.emit("milayer://open-page", page);
+    use tauri::Manager;
+    if app.get_webview_window("main").is_some() {
+        let _ = tauri::Emitter::emit(&app, "milayer://open-page", page);
+    } else {
+        push_pending(&app, "milayer://open-page", serde_json::json!(page));
+    }
     focus_main(&app);
 }
 
+#[cfg(desktop)]
 fn focus_main(app: &tauri::AppHandle) {
-    use tauri::Manager;
-    if let Some(w) = app.get_webview_window("main") {
+    if let Ok(w) = ensure_main_window(app) {
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
+    }
+}
+
+#[cfg(desktop)]
+fn push_pending(_app: &tauri::AppHandle, event: &str, payload: serde_json::Value) {
+    if let Ok(mut q) = PENDING_EMITS.lock() {
+        q.push((event.to_string(), payload));
+    }
+}
+
+#[cfg(desktop)]
+fn flush_pending_emits(app: &tauri::AppHandle) {
+    let items = PENDING_EMITS.lock().map(|mut q| std::mem::take(&mut *q)).unwrap_or_default();
+    for (event, payload) in items {
+        let _ = tauri::Emitter::emit(app, event.as_str(), payload);
+    }
+}
+
+/// 主界面被销毁后按需重建，并把后台仍在播放的状态注入给新页面
+#[cfg(desktop)]
+fn ensure_main_window(app: &tauri::AppHandle) -> tauri::Result<tauri::WebviewWindow> {
+    use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+
+    if let Some(w) = app.get_webview_window("main") {
+        return Ok(w);
+    }
+
+    let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+        .title("Milayer")
+        .inner_size(1360.0, 860.0)
+        .min_inner_size(1000.0, 660.0)
+        .resizable(true)
+        .center()
+        .theme(Some(tauri::Theme::Dark))
+        .visible(false)
+        .decorations(false)
+        .transparent(true)
+        .shadow(true);
+
+    if let Some(engine) = app.try_state::<audio_engine::AudioEngine>() {
+        let info = engine.boot_state();
+        if info.status.current >= 0
+            && info.track.is_some()
+            && (info.status.ready || info.status.playing || info.status.buffering)
+        {
+            if let Ok(json) = serde_json::to_string(&info) {
+                builder = builder.initialization_script(format!(
+                    "window.__milayerBootReattach = {json};"
+                ));
+            }
+        }
+    }
+
+    let win = builder.build()?;
+
+    // 恢复上次关闭时的窗口位置 / 尺寸 / 最大化状态
+    if let Some(g) = MAIN_GEOMETRY.lock().ok().and_then(|g| *g) {
+        use tauri::{PhysicalPosition, PhysicalSize};
+        if g.w > 0 && g.h > 0 && !g.maximized && !g.fullscreen {
+            let _ = win.set_size(PhysicalSize::new(g.w, g.h));
+            let _ = win.set_position(PhysicalPosition::new(g.x, g.y));
+        }
+        if g.fullscreen {
+            let _ = win.set_fullscreen(true);
+        } else if g.maximized {
+            let _ = win.maximize();
+        }
+    }
+    let _ = win.show();
+    let _ = win.set_focus();
+    Ok(win)
+}
+
+/// 性能模式：关闭 / 收起主窗口时销毁主 WebView；正在用前端回退 `<audio>` 播放本地文件时只隐藏，避免中断播放
+#[cfg(desktop)]
+fn send_main_to_background(app: &tauri::AppHandle, window: &tauri::WebviewWindow) {
+    use tauri::Manager;
+
+    if performance_mode() {
+        let fallback_playing = app
+            .try_state::<PlayerCache>()
+            .and_then(|c| c.0.lock().ok().map(|s| (s.playing, s.duration)))
+            .map(|(p, _)| p)
+            .unwrap_or(false);
+        let native_active = app
+            .try_state::<audio_engine::AudioEngine>()
+            .map(|e| {
+                let st = e.boot_state().status;
+                st.current >= 0 && (st.ready || st.playing || st.buffering)
+            })
+            .unwrap_or(false);
+        if fallback_playing && !native_active {
+            let _ = window.hide();
+            return;
+        }
+        if let (Ok(pos), Ok(size)) = (window.outer_position(), window.inner_size()) {
+            if let Ok(mut g) = MAIN_GEOMETRY.lock() {
+                *g = Some(MainGeometry {
+                    x: pos.x,
+                    y: pos.y,
+                    w: size.width,
+                    h: size.height,
+                    maximized: window.is_maximized().unwrap_or(false),
+                    fullscreen: window.is_fullscreen().unwrap_or(false),
+                });
+            }
+        }
+        let _ = window.destroy();
+    } else {
+        let _ = window.hide();
+    }
+}
+
+/// 托盘 / 系统媒体控制 / 全局快捷键在无主界面时直接驱动 Rust 音频引擎
+#[cfg(desktop)]
+fn handle_hotkey(app: &tauri::AppHandle, key: &str) {
+    use tauri::Manager;
+    if app.get_webview_window("main").is_some() {
+        let _ = tauri::Emitter::emit(app, "milayer://hotkey", key);
+        return;
+    }
+    let k = key.to_lowercase();
+    if let Some(engine) = app.try_state::<audio_engine::AudioEngine>() {
+        if engine.boot_state().status.current < 0 {
+            if k.contains("alt+p") || k.contains("alt+right") || k.contains("alt+left") {
+                focus_main(app);
+            }
+            return;
+        }
+        if k.contains("alt+p") {
+            let _ = engine.toggle();
+        } else if k.contains("alt+right") {
+            let _ = engine.skip(1);
+        } else if k.contains("alt+left") {
+            let _ = engine.skip(-1);
+        }
+        sync_background_from_engine(app);
+    }
+}
+
+#[cfg(desktop)]
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn handle_media_action(app: &tauri::AppHandle, action: &str, position: Option<f64>) {
+    use tauri::Manager;
+    if app.get_webview_window("main").is_some() {
+        let payload = match position {
+            Some(p) => serde_json::json!({ "action": action, "position": p }),
+            None => serde_json::json!(action),
+        };
+        let _ = tauri::Emitter::emit(app, "milayer://media-action", payload);
+        return;
+    }
+    if let Some(engine) = app.try_state::<audio_engine::AudioEngine>() {
+        match action {
+            "play" => { let _ = engine.play(); }
+            "pause" => { let _ = engine.pause(); }
+            "next" => { let _ = engine.skip(1); }
+            "prev" => { let _ = engine.skip(-1); }
+            "seek" => { if let Some(p) = position { let _ = engine.seek(p); } }
+            _ => {}
+        }
+        sync_background_from_engine(app);
+    }
+}
+
+/// 主界面不在时每 500ms 用引擎状态刷新托盘缓存 / 任务栏歌词 / SMTC / 手机遥控
+#[cfg(desktop)]
+fn spawn_background_bridge(app: tauri::AppHandle) {
+    let _ = std::thread::Builder::new()
+        .name("milayer-bg-state".into())
+        .spawn(move || loop {
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            sync_background_from_engine(&app);
+        });
+}
+
+#[cfg(desktop)]
+fn sync_background_from_engine(app: &tauri::AppHandle) {
+    use tauri::Manager;
+
+    if app.get_webview_window("main").is_some() {
+        return;
+    }
+    let Some(engine) = app.try_state::<audio_engine::AudioEngine>() else { return; };
+    let info = engine.boot_state();
+    if info.status.current < 0 && !info.status.playing && !info.status.buffering {
+        return;
+    }
+    let Some(cache) = app.try_state::<PlayerCache>() else { return; };
+    let mut snap = match cache.0.lock() {
+        Ok(g) => g.clone(),
+        Err(_) => return,
+    };
+    if let Some(t) = &info.track {
+        if !t.name.is_empty() {
+            snap.title = t.name.clone();
+            snap.artist = t.artist.clone();
+            snap.nid = t.nid.clone();
+            snap.cover = t.cover.clone();
+        }
+    }
+    if let Some(nx) = &info.next {
+        snap.next_title = nx.name.clone();
+        snap.next_artist = nx.artist.clone();
+    } else {
+        snap.next_title.clear();
+        snap.next_artist.clear();
+    }
+    // 没有前端歌词同步了：清空逐行歌词，任务栏歌词退回显示歌名
+    snap.lyric.clear();
+    snap.playing = info.status.playing || info.status.buffering;
+    snap.position = info.status.position;
+    snap.duration = info.status.duration;
+    if !info.mode.is_empty() {
+        snap.mode = info.mode;
+    }
+    if info.volume > 0.0 {
+        snap.volume = info.volume;
+    }
+    if let Ok(mut g) = cache.0.lock() {
+        *g = snap.clone();
+    }
+    taskbar::sync(app, &snap);
+    smtc::sync(app, &snap);
+    if let Some(remote) = app.try_state::<remote::RemoteManager>() {
+        remote::update_state(
+            &remote,
+            remote::RemoteState {
+                title: snap.title.clone(),
+                nid: snap.nid.clone(),
+                artist: snap.artist.clone(),
+                lyric: String::new(),
+                playing: snap.playing,
+                position: snap.position,
+                duration: snap.duration,
+                volume: snap.volume,
+                mode: snap.mode.clone(),
+                cover: snap.cover.clone(),
+                next_title: snap.next_title.clone(),
+                next_artist: snap.next_artist.clone(),
+                muted: false,
+            },
+        );
     }
 }

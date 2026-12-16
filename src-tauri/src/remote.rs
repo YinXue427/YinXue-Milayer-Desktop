@@ -13,7 +13,7 @@ use axum::Router;
 use futures_util::{SinkExt, StreamExt};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::oneshot;
 
 
@@ -243,6 +243,21 @@ async fn handle(socket: WebSocket, st: Arc<Runtime>) {
                 let mut payload = v.clone();
                 if let Some(obj) = payload.as_object_mut() {
                     obj.insert("client".into(), serde_json::json!(cid));
+                }
+                // 性能模式销毁主界面后：仅传输控制直接由 Rust 执行，保持手机遥控的播放键可用
+                if st.app.get_webview_window("main").is_none() {
+                    if let Some(engine) = st.app.try_state::<crate::audio_engine::AudioEngine>() {
+                        match cmd.as_str() {
+                            "toggle" => { let _ = engine.toggle(); }
+                            "next" => { let _ = engine.skip(1); }
+                            "prev" => { let _ = engine.skip(-1); }
+                            "seek" => { if let Some(v) = v.get("value").and_then(|x| x.as_f64()) { let _ = engine.seek(v); } }
+                            "volume" => { if let Some(v) = v.get("value").and_then(|x| x.as_f64()) { st.vol.set(v); } }
+                            "mute" => { st.vol.set_mute(!st.vol.muted()); }
+                            _ => {}
+                        }
+                    }
+                    continue;
                 }
                 let _ = st.app.emit("milayer://remote", payload);
             }

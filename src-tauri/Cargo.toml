@@ -8,7 +8,7 @@ description = "Milayer 桌面客户端（内置网易云 API）"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["tray-icon"] }
+tauri = { version = "2", features = ["tray-icon", "unstable"] }
 ncm-api-rs = { path = "../backend" }
 axum = { version = "0.8", features = ["ws"] }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "macros", "time", "fs", "io-util", "sync"] }

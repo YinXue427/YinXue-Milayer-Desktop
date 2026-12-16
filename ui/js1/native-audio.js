@@ -151,7 +151,8 @@ var NativeAudio = (function () {
         artist: (s && s.artist) || '',
         duration: Number(s && s.dur) || 0,
         insert: !!(s && s._insert),
-        radio: !!(s && s._radio)
+        radio: !!(s && s._radio),
+        cover: (s && typeof s.cover === 'string') ? s.cover : ''
       };
     });
     var ck = '';
@@ -204,11 +205,16 @@ var NativeAudio = (function () {
     return Math.max(0, _posBase);
   }
 
+  function setSrcForIndex(idx) {
+    var s = songOf(idx);
+    if (!s) return;
+    if (s.url) _src = s.url;
+    else _src = 'native://' + ((s.source || 'netease') + '_' + (s.nid != null ? s.nid : idx));
+  }
+
   function onEngineTrackIndex(idx) {
     if (idx < 0) return;
-    var s = songOf(idx);
-    if (s && !s.url) _src = 'native://' + ((s.source || 'netease') + '_' + (s.nid != null ? s.nid : idx));
-    else if (s && s.url) _src = s.url;
+    setSrcForIndex(idx);
     _currentForced = true;
     if (typeof cur !== 'undefined' && idx !== cur && typeof window.onNativeTrackChange === 'function') {
       try { window.onNativeTrackChange(idx); } catch (e) { console.error('[native-audio] track change', e); }
@@ -449,6 +455,27 @@ var NativeAudio = (function () {
       fire('timeupdate');
     },
     syncQueue: syncQueue,
+    /* 主界面按引导快照重建：直接把适配器接到后台引擎当前曲目与状态，不触发 syncQueue / 重播 */
+    adopt: function (idx, st) {
+      idx = Number(idx);
+      if (!(idx >= 0)) return;
+      setSrcForIndex(idx);
+      _current = idx;
+      _currentForced = true;
+      _endedSent = false;
+      if (st) {
+        _ready = !!st.ready || Number(st.duration) > 0;
+        _buffering = !!st.buffering;
+        _duration = Number(st.duration) || 0;
+        _posBase = Number(st.position) || 0;
+        _stateAt = now();
+        _playing = !!st.playing && !_buffering;
+        _paused = !(_playing || _buffering);
+        _ended = !!st.ended;
+        _endedSent = !!st.ended;
+        _wantPlaying = !!st.playing;
+      }
+    },
     setCrossfade: function (secs) {
       secs = Math.max(0, Number(secs) || 0);
       invoke('audio_engine_set_crossfade', { secs: secs }).catch(function () {});

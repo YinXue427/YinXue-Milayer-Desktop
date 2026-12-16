@@ -5,7 +5,7 @@
 //! 同时由后端统一推送元数据、播放状态、进度，并把系统按钮回传给前端。
 
 use crate::state::PlayerSnap;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
 pub fn sync(app: &AppHandle, snap: &PlayerSnap) {
     #[cfg(windows)]
@@ -62,14 +62,20 @@ mod windows_impl {
         SMTC.with(|cell| {
             let mut slot = cell.borrow_mut();
             if slot.is_none() {
-                if let Some(win) = {
-                    use tauri::Manager;
-                    app.get_webview_window("main")
-                } {
-                    if let Ok(h) = win.hwnd() {
-                        if let Ok(s) = Smtc::new(app, h.0 as isize) {
-                            *slot = Some(s);
-                        }
+                use tauri::Manager;
+                // 优先绑定到常驻的隐藏原生窗口：主界面 WebView 在性能模式下会被销毁重建，SMTC 不能跟着断
+                let mut hwnd = None;
+                if let Some(win) = app.get_window("smtc-host") {
+                    hwnd = win.hwnd().ok();
+                }
+                if hwnd.is_none() {
+                    if let Some(win) = app.get_webview_window("main") {
+                        hwnd = win.hwnd().ok();
+                    }
+                }
+                if let Some(h) = hwnd {
+                    if let Ok(s) = Smtc::new(app, h.0 as isize) {
+                        *slot = Some(s);
                     }
                 }
             }
@@ -116,7 +122,7 @@ mod windows_impl {
                             ""
                         };
                         if !act.is_empty() {
-                            let _ = app_btn.emit("milayer://media-action", act);
+                            crate::handle_media_action(&app_btn, act, None);
                         }
                     }
                     Ok(())
@@ -131,10 +137,7 @@ mod windows_impl {
                     if let Some(args) = args.as_ref() {
                         let ts = args.RequestedPlaybackPosition()?;
                         let secs = ts.Duration as f64 / 10_000_000.0;
-                        let _ = app_seek.emit(
-                            "milayer://media-action",
-                            serde_json::json!({ "action": "seek", "position": secs }),
-                        );
+                        crate::handle_media_action(&app_seek, "seek", Some(secs));
                     }
                     Ok(())
                 });

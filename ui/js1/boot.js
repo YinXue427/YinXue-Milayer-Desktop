@@ -29,12 +29,46 @@ syncMode(); syncPlayIcon(); updateFsIcon();
 MediaSession.init();
 
 var hasRestored = Store.restorePlaylist();
+/* 性能模式销毁主界面后，后台 Rust 引擎仍在播放：重建页面时直接接上引擎当前曲目与进度 */
+var _bootReattach = window.__milayerBootReattach || null;
+var _reattached = false;
+if (hasRestored && _bootReattach && _bootReattach.status && typeof _bootReattach.status.current === 'number') {
+  var _ri = _bootReattach.status.current | 0;
+  if (_ri >= 0 && _ri < songs.length) {
+    var _rt = _bootReattach.track || {};
+    var _rs = songs[_ri];
+    var _match = true;
+    if (_rt.nid && _rs.nid && String(_rt.nid) !== String(_rs.nid)) _match = false;
+    if (_rt.source && _rs.source && _rt.source !== _rs.source) _match = false;
+    if (_rt.name && _rs.name && _rt.name !== _rs.name) _match = false;
+    if (_match) {
+      cur = _ri;
+      _reattached = true;
+      window.__milayerReattached = true;
+      if (window.NativeAudio && typeof NativeAudio.adopt === 'function') {
+        NativeAudio.adopt(cur, _bootReattach.status);
+      }
+    }
+  }
+}
 if (hasRestored) {
   syncMode();
   updateNowPlaying();
   renderQueue();
   switchTab(0);
   if (typeof switchSearchTab === 'function') switchSearchTab(0);
+  if (_reattached) {
+    var _bsong = songs[cur];
+    if (typeof syncPlayIcon === 'function') syncPlayIcon();
+    if (typeof updateProgress === 'function') updateProgress();
+    if (_bsong) {
+      if (isOnlineSource(_bsong.source)) {
+        loadNeteaseLyric(_bsong).then(function () { if (songs[cur] === _bsong) renderLyrics(); });
+      } else if (_bsong.source === 'local' && _bsong.libId && window.LocalLib) {
+        LocalLib.loadLyric(_bsong);
+      }
+    }
+  }
 } else {
   switchTab(0);
   if (typeof switchSearchTab === 'function') switchSearchTab(0);
@@ -43,7 +77,7 @@ if (hasRestored) {
 renderSearchGrid();
 
 /* 上次进度：先记下位置；是否开机就出声由「启动时自动播放」开关决定（默认关） */
-if (hasRestored) {
+if (hasRestored && !_reattached) {
   if (typeof armLaunchResume === 'function') armLaunchResume();
   if (autoplayOn) {
     setTimeout(function () { if (typeof resumeLastPlayback === 'function') resumeLastPlayback(); }, 600);
