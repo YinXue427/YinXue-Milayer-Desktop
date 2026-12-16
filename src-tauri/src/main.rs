@@ -1,6 +1,7 @@
 // 发布版不弹控制台窗口
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod audio_engine;
 mod backend;
 mod library;
 mod media;
@@ -120,7 +121,17 @@ fn main() {
             theme::theme_install_dialog,
             theme::theme_install_path,
             theme::theme_open_folder,
-            theme::theme_folder
+            theme::theme_folder,
+            audio_engine::audio_engine_supported,
+            audio_engine::audio_engine_set_queue,
+            audio_engine::audio_engine_play,
+            audio_engine::audio_engine_pause,
+            audio_engine::audio_engine_stop,
+            audio_engine::audio_engine_seek,
+            audio_engine::audio_engine_set_volume,
+            audio_engine::audio_engine_set_crossfade,
+            audio_engine::audio_engine_set_eq,
+            audio_engine::audio_engine_get_status
         ])
         .on_page_load(|webview, _payload| {
             // 每次页面加载时给所在窗口去掉 Windows 原生小圆角与 DWM 边框，避免与自绘大圆角叠成双边框
@@ -143,6 +154,7 @@ fn main() {
             library::boot(&paths, &roots).map_err(std::io::Error::other)?;
             offline::init_db(&paths.db).map_err(std::io::Error::other)?;
             let info = media::start(paths.clone(), roots.clone());
+            app.manage(audio_engine::AudioEngine::new(app.handle().clone()));
             app.manage(DesktopState {
                 paths,
                 media: info,

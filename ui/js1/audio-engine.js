@@ -31,6 +31,15 @@ var AudioEngine = (function () {
   var preset = 'flat';
   var mounted = false;
 
+  function nativeMode() { return !!(window.NativeAudio && window.NativeAudio.active); }
+
+  function syncNative() {
+    if (!nativeMode()) return;
+    try {
+      NativeAudio.setEq({ enabled: enabled, bands: bands, preamp: preDb, limiter: limiterOn });
+    } catch (e) {}
+  }
+
   function load() {
     enabled = Store.get('eq_on', false) === true;
     var saved = Store.get('eq_bands', null);
@@ -99,7 +108,8 @@ var AudioEngine = (function () {
   }
 
   function apply() {
-    if (ctx) {
+    syncNative();
+    if (ctx && !nativeMode()) {
       if (preamp) preamp.gain.value = Math.pow(10, preDb / 20);
       filters.forEach(function (f, i) { f.gain.value = bands[i] || 0; });
       if (dry) dry.gain.value = enabled ? 0 : 1;
@@ -110,12 +120,20 @@ var AudioEngine = (function () {
     if (sw) sw.checked = enabled;
     var info = document.getElementById('eqInfo');
     if (info) {
-      var sr = ctx ? (ctx.sampleRate / 1000).toFixed(1) + ' kHz' : '设备默认';
-      info.textContent = enabled ? ('32-bit float · ' + sr + ' · 10 段') : '直通';
+      if (nativeMode()) {
+        var nsr = Number(NativeAudio.sampleRate) || 0;
+        info.textContent = enabled
+          ? ('Rust WASAPI · ' + (nsr ? (nsr / 1000).toFixed(1) + ' kHz' : '设备默认') + ' · 10 段')
+          : '直通 · Rust 引擎';
+      } else {
+        var sr = ctx ? (ctx.sampleRate / 1000).toFixed(1) + ' kHz' : '设备默认';
+        info.textContent = enabled ? ('32-bit float · ' + sr + ' · 10 段') : '直通';
+      }
     }
   }
 
   function attach(el) {
+    if (nativeMode()) return;
     if (!el || !ctx) return;
     if (sources.has(el)) return;
     try {
@@ -133,6 +151,7 @@ var AudioEngine = (function () {
 
   /* 在设置 audio.src 之前调用：确保跨域属性和音频图都已就绪 */
   function beforeSrc(el, url) {
+    if (nativeMode()) return;
     if (!el) return;
     MediaAPI.applyTo(el, url);
     if (!enabled) return;
@@ -146,6 +165,13 @@ var AudioEngine = (function () {
   }
 
   function setEnabled(on, silent) {
+    if (nativeMode()) {
+      enabled = !!on;
+      apply();
+      save();
+      if (!silent) toast(enabled ? '高保真音频链已开启（Rust 引擎）' : '已切回直通输出');
+      return true;
+    }
     if (on && !MediaAPI.ready) {
       var swFail = document.getElementById('toggleEq');
       if (swFail) swFail.checked = false;
@@ -170,6 +196,7 @@ var AudioEngine = (function () {
     if (filters[i]) filters[i].gain.value = bands[i];
     preset = 'custom';
     save();
+    syncNative();
     draw();
   }
 
@@ -191,6 +218,7 @@ var AudioEngine = (function () {
     if (PRESETS[key]) bands = PRESETS[key].slice();
     filters.forEach(function (f, i) { f.gain.value = bands[i]; });
     save();
+    syncNative();
     syncSliders();
     draw();
   }

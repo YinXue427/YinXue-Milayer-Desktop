@@ -20,6 +20,7 @@ var Fade = (function () {
   var preKey = null;
 
   function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  function nativeMode() { return !!(window.NativeAudio && window.NativeAudio.active); }
   function stopTimer() { if (timer) { clearInterval(timer); timer = 0; } }
   function apply(v) { try { audio.volume = Math.max(0, Math.min(1, v)); } catch (e) {} }
 
@@ -40,6 +41,10 @@ var Fade = (function () {
     xf = Math.round(ms / 100) / 10;
     base = Number(Store.get('volume', 0.8));
     if (!(base >= 0.02)) base = 0.8;
+    if (nativeMode()) {
+      /* Rust 引擎接管交叉淡化：秒数直接下发给后端 */
+      try { NativeAudio.setCrossfade(on && xf > 0 ? xf : 0); } catch (e) {}
+    }
   }
 
   /* ---------- 开播淡入（手动切歌 / 恢复播放用） ---------- */
@@ -62,6 +67,7 @@ var Fade = (function () {
 
   /* ---------- 下一首是谁 ---------- */
   function nextIndex() {
+    if (nativeMode()) return -1;
     if (typeof songs === 'undefined' || !songs.length || cur < 0) return -1;
     if (typeof mode !== 'undefined' && mode === 'one') return -1;
     if (songs[cur] && songs[cur]._insert) return -1;     /* 插播曲不做交叉，保持原逻辑 */
@@ -113,6 +119,7 @@ var Fade = (function () {
 
   function preloadNext() {
     readSettings();
+    if (nativeMode()) return;
     var i = nextIndex();
     if (i < 0) return;
     var s = songs[i];
@@ -141,6 +148,7 @@ var Fade = (function () {
   /* ---------- 交叉开始 ---------- */
   function startCross(remain) {
     readSettings();
+    if (nativeMode()) return false;
     var i = nextIndex();
     if (i < 0) return false;
     var s = songs[i];
@@ -183,6 +191,7 @@ var Fade = (function () {
   }
 
   function tick(remain) {
+    if (nativeMode()) return;
     if (!on || xf <= 0 || crossing) return;
     if (!(remain > 0) || audio.paused) return;
     if (remain <= xf) startCross(remain);
@@ -190,6 +199,7 @@ var Fade = (function () {
 
   /* ---------- 交接 ---------- */
   function handover() {
+    if (nativeMode()) return false;
     if (!crossing) return false;
     var i = crossing.i;
     var at = preAudio ? (preAudio.currentTime || 0) : 0;
@@ -245,6 +255,7 @@ var Fade = (function () {
   /* ---------- 开关 UI 用 ---------- */
   function setCrossEnabled(v) {
     readSettings();
+    if (nativeMode()) { apply(base); return; }
     if (v) { apply(base); preloadNext(); }
     else { cancelCross(); apply(base); }
   }

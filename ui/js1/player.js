@@ -41,6 +41,7 @@ async function playSong(i, openUI, startAt, noFade) {
         if (cur !== i) { song.loading = false; return; }
         if (hit && hit.url) {
           song.url = hit.url;
+          song._rawUrl = hit.url;
           song.level = hit.quality || song.level;
           song.offline = true;
         }
@@ -59,6 +60,7 @@ async function playSong(i, openUI, startAt, noFade) {
           return;
         }
         rawUrl = info.url.replace(/^http:/, 'https:');
+        song._rawUrl = rawUrl;
         song.url = MediaAPI.wrap(rawUrl);
         song.level = info.level || audioLevel;
         if (info.time) song.dur = info.time / 1000;
@@ -108,6 +110,51 @@ function scheduleGridRefresh() {
     refreshAllGrids();
   }, 180);
 }
+
+/* 原生引擎自动切到下一首（交叉淡化交接 / 无缝切歌）后，同步前端队列与界面 */
+function onNativeTrackChange(idx) {
+  if (idx < 0 || idx >= songs.length) return;
+  var prev = cur;
+  if (prev === idx) return;
+  /* 插播曲被引擎切走后摘掉，后续索引相应前移 */
+  if (prev >= 0 && songs[prev] && songs[prev]._insert) {
+    songs.splice(prev, 1);
+    if (prev < idx) idx = idx - 1;
+    if (!songs.length) {
+      cur = -1;
+      updateNowPlaying();
+      renderQueue();
+      syncPlayIcon();
+      refreshAllGrids();
+      Store.savePlaylist();
+      return;
+    }
+    if (idx < 0 || idx >= songs.length) idx = 0;
+  } else if (mode === 'shuffle' && prev >= 0 && prev < songs.length) {
+    playHistory.push(prev);
+    if (playHistory.length > 100) playHistory.shift();
+  }
+  cur = idx;
+  var song = songs[cur];
+  if (!song) return;
+  _advancing = false;
+  updateNowPlayingText();
+  updateNowPlayingCover();
+  renderLyrics();
+  updateGlobalBg(song.cover);
+  if (song.source === 'local' && song.libId && window.LocalLib) LocalLib.loadLyric(song);
+  if (isOnlineSource(song.source)) {
+    loadNeteaseLyric(song).then(function () { if (songs[cur] === song) renderLyrics(); });
+  }
+  syncPlayIcon();
+  renderQueue();
+  if (typeof Radio !== 'undefined') { Radio.maybeExtend(); Radio.render(); }
+  if (typeof Radio !== 'undefined' && cur === songs.length - 1) Radio.prefetchTail();
+  Store.savePlaylist();
+  scheduleGridRefresh();
+  setTimeout(function () { if (cur === idx) updateGlobalBg(song.cover); }, 300);
+}
+window.onNativeTrackChange = onNativeTrackChange;
 
 function updateNowPlayingText(){
   const s = (cur >= 0 && cur < songs.length) ? songs[cur] : null;
@@ -204,6 +251,8 @@ function stopEndWatch() {
 function startEndWatch() {
   stopEndWatch();
   _advancing = false;
+  /* 原生引擎自己负责尾端交叉淡化 / 自动切歌，前端不再按剩余时间抢跑 */
+  if (window.NativeAudio && window.NativeAudio.active) return;
   function loop() {
     if (!audio.paused && audio.duration) {
       var remain = audio.duration - audio.currentTime;
@@ -312,6 +361,7 @@ function armLaunchResume() {
 
 function seekWhenReady(pos) {
   function apply() { try { audio.currentTime = pos; } catch (e) {} }
+  if (window.NativeAudio && window.NativeAudio.active) { apply(); return; }
   if (audio.readyState >= 1) { apply(); return; }
   var once = function () { audio.removeEventListener('loadedmetadata', once); apply(); };
   audio.addEventListener('loadedmetadata', once);

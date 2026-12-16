@@ -23,6 +23,9 @@ var Store = {
     const curSource = (curSong && isOnlineSource(curSong.source)) ? curSong.source : null;
     var vol = (window.Fade && Fade.baseVolume) ? Fade.baseVolume() : audio.volume;
     this.set('playlist', { songs: list, curNid, curSource, mode, volume: vol });
+    if (window.NativeAudio && window.NativeAudio.active) {
+      try { NativeAudio.syncQueue(); } catch (e) {}
+    }
   },
   restorePlaylist() {
     const data = this.get('playlist', null);
