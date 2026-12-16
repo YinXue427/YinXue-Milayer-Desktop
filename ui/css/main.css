@@ -1105,6 +1105,7 @@
   .setting-group { display: flex; flex-direction: column; gap: 11px; margin-bottom: 4px; }
   .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .setting-hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .beta-tag { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; margin-left: 6px; border: 1px solid rgba(255,255,255,.16); border-radius: 5px; font-size: 9.5px; line-height: 1; font-weight: 650; letter-spacing: .04em; color: rgba(255,255,255,.58); vertical-align: 1px; }
   .audio-level-group { display: flex; gap: 6px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 4px; }
   .audio-level-btn { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 9px 2px; border: none; border-radius: 8px; background: transparent; color: rgba(255,255,255,0.6); cursor: pointer; transition: background 0.25s, color 0.25s, transform 0.2s; font-family: inherit; }
   .audio-level-btn .al-label { font-size: 12.5px; font-weight: 650; color: #fff; opacity: 0.85; white-space: nowrap; }
