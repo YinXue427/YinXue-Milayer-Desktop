@@ -73,7 +73,7 @@ audio.addEventListener('pause',()=>{ syncPlayIcon(); });
 audio.addEventListener('ended',onEnded);
 audio.addEventListener('error', () => {
   const s = (cur >= 0 && cur < songs.length) ? songs[cur] : null;
-  if (s && s.source === 'netease' && audio.src) {
+  if (s && isOnlineSource(s.source) && audio.src) {
     toast('音频加载失败，1 秒后自动跳过');
     setTimeout(() => { if (songs[cur] === s) step(1); }, 1000);
   }

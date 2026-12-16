@@ -19,7 +19,7 @@ function mapRawSong(s) {
     id: ++uid, nid: s.id, name: s.name || '未知歌曲',
     artist: albumName ? `${artists} · ${albumName}` : artists,
     url: null, cover: pic || null, hasExternalCover: !!pic,
-    lyrics: [], dur: (s.dt || s.duration || 0) / 1000, base: '', source: 'netease'
+    lyrics: [], dur: (s.dt || s.duration || 0) / 1000, base: '', source: musicSource
   };
 }
 

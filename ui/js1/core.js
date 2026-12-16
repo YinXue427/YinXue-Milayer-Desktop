@@ -5,12 +5,21 @@
 var $ = id => document.getElementById(id);
 var audio = $('audio');
 var APP_VERSION = '2.79-1211';
+/* 双端口内嵌后端：17890 网易云 / 17891 QQ 音乐，前端按歌曲或搜索源路由 */
 var DEFAULT_API_BASE = 'http://127.0.0.1:17890';
+var DEFAULT_QQ_API_BASE = 'http://127.0.0.1:17891';
+var API_BASE_NCM = DEFAULT_API_BASE;
+var API_BASE_QQ = DEFAULT_QQ_API_BASE;
 var API_BASE = DEFAULT_API_BASE;
 var userCookie = '';
 var musicSource = 'netease';
+var searchSource = 'netease';
 function isQqSource(){ return musicSource === 'qq'; }
+function isOnlineSource(src){ return src === 'netease' || src === 'qq'; }
+function apiBaseFor(src){ return src === 'qq' ? API_BASE_QQ : API_BASE_NCM; }
+function applyApiBaseForSource(src){ API_BASE = apiBaseFor(src); }
 function sourceName(){ return isQqSource() ? 'QQ 音乐' : '网易云音乐'; }
+function sourceShortName(src){ return src === 'qq' ? 'QQ' : '网易云'; }
 
 var playMode = 'replace';   /* replace 替换队列（默认） / insert 插播下一首 */
 var songs = [], cur = -1, mode = 'loop', targetSongId = null, dragging = false, lyricIdx = -1, uid = 0;

@@ -26,10 +26,11 @@ async function loadDetailView(item) {
 
   if (bgMode === 'cover' || bgMode === 'fluid') updateGlobalBg(item.cover);
   
+  const detailSource = item.apiSource || musicSource;
   try {
     let apiUrl = '';
-    if (item.source === 'playlist') apiUrl = `${API_BASE}/playlist/track/all?id=${item.nid}&limit=1000`;
-    else if (item.source === 'album') apiUrl = `${API_BASE}/album?id=${item.nid}`;
+    if (item.source === 'playlist') apiUrl = `${apiBaseFor(detailSource)}/playlist/track/all?id=${item.nid}&limit=1000`;
+    else if (item.source === 'album') apiUrl = `${apiBaseFor(detailSource)}/album?id=${item.nid}`;
     
     if (!apiUrl) { toast('未知内容类型'); return; }
     
@@ -52,7 +53,7 @@ async function loadDetailView(item) {
         id: ++uid, nid: s.id, name: s.name || '未知歌曲',
         artist: albumName ? `${artists} · ${albumName}` : artists,
         url: null, cover: pic || null, hasExternalCover: !!pic,
-        lyrics: [], dur: (s.dt || s.duration || 0) / 1000, base: '', source: 'netease'
+        lyrics: [], dur: (s.dt || s.duration || 0) / 1000, base: '', source: detailSource
       };
     });
     
@@ -67,7 +68,7 @@ async function loadDetailView(item) {
     renderCards($('detailGridList'), detailSongs, true);
     
     const noPicSongs = detailSongs.filter(s => !s.cover);
-    if (noPicSongs.length) fetchDetailCovers(noPicSongs);
+    if (noPicSongs.length) fetchDetailCovers(noPicSongs, detailSource);
     
   } catch (e) {
     toast('加载详情失败：' + e.message);
@@ -75,9 +76,10 @@ async function loadDetailView(item) {
   }
 }
 
-var currentArtistId = null, currentArtistName = '', currentArtistCover = '', currentArtistSubs = '';
+var currentArtistId = null, currentArtistName = '', currentArtistCover = '', currentArtistSubs = '', currentArtistSource = 'netease';
 
-async function loadArtistData(id) {
+async function loadArtistData(id, source) {
+  currentArtistSource = (source === 'qq' || source === 'netease') ? source : musicSource;
   var as = document.querySelector('#artistView .artist-scroll');
   if (as) as.scrollTop = 0;
   setView('artist');
@@ -90,10 +92,10 @@ async function loadArtistData(id) {
   try {
     // allSettled：任一接口失败不影响其他数据与歌手信息
     const settled = await Promise.allSettled([
-      API.fetch(`${API_BASE}/artist/detail?id=${id}`).then(r=>r.json()),
-      API.fetch(`${API_BASE}/artists?id=${id}`).then(r=>r.json()),
-      API.fetch(`${API_BASE}/artist/album?id=${id}&limit=50`).then(r=>r.json()),
-      API.fetch(`${API_BASE}/artist/mv?id=${id}&limit=30`).then(r=>r.json())
+      API.fetchFor(currentArtistSource, `/artist/detail?id=${id}`).then(r=>r.json()),
+      API.fetchFor(currentArtistSource, `/artists?id=${id}`).then(r=>r.json()),
+      API.fetchFor(currentArtistSource, `/artist/album?id=${id}&limit=50`).then(r=>r.json()),
+      API.fetchFor(currentArtistSource, `/artist/mv?id=${id}&limit=30`).then(r=>r.json())
     ]);
     const pick = i => (settled[i].status === 'fulfilled' ? settled[i].value : {}) || {};
     const detail = pick(0), sRes = pick(1), aRes = pick(2), mRes = pick(3);
@@ -171,7 +173,7 @@ $('aAlbumList').addEventListener('click', (e) => {
   const card = e.target.closest('[data-album-index]');
   if (card) {
     const a = artistAlbums[+card.dataset.albumIndex];
-    if (a) loadDetailView({ source: 'album', nid: a.id, name: a.name, artist: '专辑', cover: normalizePic(a.picUrl) });
+    if (a) loadDetailView({ source: 'album', apiSource: currentArtistSource, nid: a.id, name: a.name, artist: '专辑', cover: normalizePic(a.picUrl) });
   }
 });
 $('aMvList').addEventListener('click', (e) => {
@@ -230,7 +232,7 @@ window.openArtistModal = function(type) {
       if (card) {
         const a = artistAlbums[+card.dataset.albumIndex];
         modal.classList.remove('on');
-        if (a) loadDetailView({ source: 'album', nid: a.id, name: a.name, artist: '专辑', cover: normalizePic(a.picUrl) });
+        if (a) loadDetailView({ source: 'album', apiSource: currentArtistSource, nid: a.id, name: a.name, artist: '专辑', cover: normalizePic(a.picUrl) });
       }
     };
   } else if (type === 'mvs') {
@@ -258,7 +260,7 @@ window.playArtistSong = function(i) {
   if (!artistSongs[i]) return;
   songs = artistSongs.map(s => ({
     nid: s.id, name: s.name, artist: s.ar.map(a=>a.name).join(' / '),
-    cover: normalizePic(s.al?.picUrl), source: 'netease', lyrics: [], url: null, dur: (s.dt || 0) / 1000
+    cover: normalizePic(s.al?.picUrl), source: currentArtistSource, lyrics: [], url: null, dur: (s.dt || 0) / 1000
   }));
   playSong(i, true);
 };
@@ -294,6 +296,14 @@ $('searchSlider').addEventListener('click', e => {
     e.stopPropagation();
     const act = actEl.dataset.act;
     if (act === 'del') { searchResults[type].splice(i, 1); renderSearchGrid(); }
+    else if (act === 'queue') {
+      /* 加入播放队列而不打断当前播放：网易云和 QQ 的歌可以同时留在同一个队列 */
+      const dup = songs.some(s => String(s.nid) === String(item.nid) && s.source === item.source);
+      if (dup) { toast('队列里已经有这首歌了'); return; }
+      songs.push(Object.assign({}, item, { id: ++uid, url: null, lyrics: [], _lyricLoaded: false, loading: false }));
+      renderQueue(); Store.savePlaylist();
+      toast('已加入队列：' + item.name);
+    }
     else if (act === 'lyric') { targetSongId = item.id; $('lyricInput').click(); }
     else if (act === 'cover') { targetSongId = item.id; $('coverInput').click(); }
     return;
@@ -303,12 +313,12 @@ $('searchSlider').addEventListener('click', e => {
     playMV(item);
   } else if (item.source === 'artist') {
     if (!item.nid) return;
-    loadArtistData(item.nid);
+    loadArtistData(item.nid, item.apiSource || searchSource);
   } else if (item.source === 'playlist' || item.source === 'album') {
     loadDetailView(item);
-  } else if (item.source === 'netease' || item.source === 'local') {
+  } else if (isOnlineSource(item.source) || item.source === 'local') {
     /* 非插播模式：从这首歌进入推荐模式，接着播相似歌曲 */
-    if (playMode !== 'insert' && item.source === 'netease' && typeof Radio !== 'undefined' && item.nid) {
+    if (playMode !== 'insert' && isOnlineSource(item.source) && typeof Radio !== 'undefined' && item.nid) {
       Radio.startFromSong(item);
       toast('已进入随心听：' + item.name);
       return;

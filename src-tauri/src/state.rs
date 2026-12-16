@@ -78,4 +78,6 @@ pub struct PlayerSnap {
     pub next_title: String,
     #[serde(default)]
     pub next_artist: String,
+    #[serde(default)]
+    pub lyric_title: bool,
 }

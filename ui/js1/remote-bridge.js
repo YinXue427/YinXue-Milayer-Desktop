@@ -64,7 +64,7 @@
     if (!item || !item.nid) return;
     var i = -1;
     for (var k = 0; k < songs.length; k++) {
-      if (String(songs[k].nid) === String(item.nid)) { i = k; break; }
+      if (String(songs[k].nid) === String(item.nid) && (!item.source || songs[k].source === item.source)) { i = k; break; }
     }
     if (i >= 0) { playSong(i, false); return; }
     var song = {
@@ -78,7 +78,7 @@
       lyrics: [],
       dur: item.dur || 0,
       base: '',
-      source: 'netease',
+      source: isOnlineSource(item.source) ? item.source : musicSource,
       _insert: true
     };
     /* 上次点歌留下的插播还没播到就再点一首：先把旧的摘掉，别在队列里堆一串 */

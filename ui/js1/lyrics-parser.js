@@ -128,15 +128,16 @@ function lyricCacheSet(nid, payload) {
 }
 
 async function loadNeteaseLyric(song) {
-  if (!song || song.source !== 'netease' || song._lyricLoaded) return;
+  if (!song || !isOnlineSource(song.source) || song._lyricLoaded) return;
   song._lyricLoaded = true;
+  const lKey = song.source + ':' + song.nid;
   try {
-    let data = lyricCacheGet(song.nid);
+    let data = lyricCacheGet(lKey);
     if (!data) {
-      const res = await API.fetch(`${API_BASE}/lyric/new?id=${song.nid}`);
+      const res = await API.fetchFor(song.source, `/lyric/new?id=${song.nid}`);
       data = await res.json();
       if (data && (data.lrc || data.yrc)) {
-        lyricCacheSet(song.nid, {
+        lyricCacheSet(lKey, {
           yrc: data.yrc || null,
           lrc: data.lrc || null,
           tlyric: data.tlyric || null,

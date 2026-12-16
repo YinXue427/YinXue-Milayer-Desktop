@@ -73,7 +73,7 @@
           set('audio_level', value);
           if (typeof updateAudioLevelUI === 'function') updateAudioLevelUI();
           if (typeof songs !== 'undefined') songs.forEach(function (s) {
-            if (s.source === 'netease') { s.url = null; s.loading = false; s.level = null; }
+            if (isOnlineSource(s.source)) { s.url = null; s.loading = false; s.level = null; }
           });
           break;
         case 'music_source':
@@ -82,7 +82,7 @@
           userCookie = Store.get(musicSource === 'qq' ? 'qq_cookie' : 'netease_cookie', '') || '';
           likedNids = new Set(Store.get('liked_nids', []) || []);
           if (typeof songs !== 'undefined') songs.forEach(function (s) {
-            if (s.source === 'netease') { s.url = null; s.loading = false; s.level = null; }
+            if (isOnlineSource(s.source)) { s.url = null; s.loading = false; s.level = null; }
           });
           API.setSource(musicSource).then(function () {
             if (userCookie) verifyCookie();

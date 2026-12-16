@@ -40,12 +40,10 @@ var API = {
     return h;
   },
 
-  fetch(url, options = {}) {
-    let finalUrl = url;
-    // 桌面版：cookie 一律附加（内置后端靠 query 传 cookie）
-    if (userCookie) {
+  _send(finalUrl, options, cookie) {
+    if (cookie) {
       const sep = finalUrl.includes('?') ? '&' : '?';
-      finalUrl += `${sep}cookie=${encodeURIComponent(userCookie)}`;
+      finalUrl += `${sep}cookie=${encodeURIComponent(cookie)}`;
     }
     const sep2 = finalUrl.includes('?') ? '&' : '?';
     finalUrl += `${sep2}timestamp=${Date.now()}`;
@@ -56,20 +54,30 @@ var API = {
     if (Object.keys(merged).length) opts.headers = merged;
     return fetch(finalUrl, opts);
   },
-  /* 在线音源：网易云 / QQ 音乐，由内置后端按当前音源分发同一组路径 */
+  fetch(url, options = {}) {
+    // 按目标端口取对应音源的 Cookie：网易云与 QQ 现在是两个独立后端
+    const isQqUrl = typeof API_BASE_QQ !== 'undefined' && url.indexOf(API_BASE_QQ) === 0;
+    let ck = userCookie;
+    if (isQqUrl) ck = (typeof Store !== 'undefined' && Store.get('qq_cookie', '')) || '';
+    else if (typeof API_BASE_NCM !== 'undefined' && url.indexOf(API_BASE_NCM) === 0) {
+      ck = (typeof Store !== 'undefined' && Store.get('netease_cookie', '')) || userCookie;
+    }
+    return this._send(url, options, ck);
+  },
+  /* 跨音源请求：播放混合队列里的 QQ 歌时，即使当前主音源是网易云也走 QQ 端口 + QQ Cookie */
+  fetchFor(source, pathOrUrl, options = {}) {
+    const src = source === 'qq' ? 'qq' : 'netease';
+    const url = /^https?:/i.test(pathOrUrl || '') ? pathOrUrl : (apiBaseFor(src) + pathOrUrl);
+    const ck = (typeof Store !== 'undefined' && Store.get(src === 'qq' ? 'qq_cookie' : 'netease_cookie', ''))
+      || (src === musicSource ? userCookie : '');
+    return this._send(url, options, ck);
+  },
+  /* 双端口架构下切换音源 = 切换前端请求端口，不再改写后端全局状态 */
   async setSource(source) {
     const want = source === 'qq' ? 'qq' : 'netease';
-    const res = await fetch(`${API_BASE}/source`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ source: want })
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !data || data.code !== 200) {
-      throw new Error((data && data.msg) || '当前接口不支持音源切换');
-    }
     this._source = want;
-    return data;
+    applyApiBaseForSource(want);
+    return { code: 200, data: { source: want } };
   },
   async getToplist() {
     const res = await this.fetch(`${API_BASE}/toplist`);

@@ -118,9 +118,9 @@ var Fade = (function () {
     var s = songs[i];
     if (!s) return;
 
-    if (s.source === 'netease' && !s.url && !s.loading) {
+    if (isOnlineSource(s.source) && !s.url && !s.loading) {
       s.loading = true;
-      API.fetch(API_BASE + '/song/url/v1?id=' + s.nid + '&level=' + encodeURIComponent(audioLevel || 'exhigh'))
+      API.fetchFor(s.source, '/song/url/v1?id=' + s.nid + '&level=' + encodeURIComponent(audioLevel || 'exhigh'))
         .then(function (r) { return r.json(); })
         .then(function (j) {
           var info = j && j.data && j.data[0];

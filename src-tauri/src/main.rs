@@ -6,11 +6,13 @@ mod library;
 mod media;
 mod offline;
 mod remote;
+mod smtc;
 mod state;
 mod sysvol;
 mod taskbar;
 mod market;
 mod theme;
+mod winfx;
 
 #[cfg(desktop)]
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -33,8 +35,10 @@ const MENU_H: f64 = 356.0;
 struct PlayerCache(std::sync::Mutex<PlayerSnap>);
 
 fn main() {
-    let port = backend::spawn();
-    println!("[milayer] 内置 API 已启动: http://127.0.0.1:{port}");
+    #[cfg(windows)]
+    winfx::set_app_user_model_id();
+    let (ncm_port, qq_port) = backend::spawn();
+    println!("[milayer] 内置 API 已启动: 网易云 http://127.0.0.1:{ncm_port} / QQ http://127.0.0.1:{qq_port}");
 
     let sysvol = sysvol::SysVolume::new();
     let builder = tauri::Builder::default();
@@ -113,6 +117,15 @@ fn main() {
             theme::theme_open_folder,
             theme::theme_folder
         ])
+        .on_page_load(|webview, _payload| {
+            // 每次页面加载时给所在窗口去掉 Windows 原生小圆角与 DWM 边框，避免与自绘大圆角叠成双边框
+            #[cfg(windows)]
+            {
+                if let Ok(h) = webview.window().hwnd() {
+                    winfx::strip_native_frame(h.0 as isize);
+                }
+            }
+        })
         .setup(|app| {
             use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
             use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
@@ -302,6 +315,7 @@ fn sync_player_state(
         *g = snap.clone();
     }
     taskbar::sync(&app, &snap);
+    smtc::sync(&app, &snap);
     remote::update_state(
         &remote,
         remote::RemoteState {

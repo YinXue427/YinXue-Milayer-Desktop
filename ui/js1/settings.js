@@ -16,8 +16,10 @@ var mediaLyricTitleOn = true;   /* 系统媒体信息标题显示当前歌词，
 
 function loadSettings() {
   try {
-    API_BASE = Store.get('api_base', DEFAULT_API_BASE);
-    userCookie = Store.get('netease_cookie', '') || '';
+    API_BASE_NCM = Store.get('api_base', DEFAULT_API_BASE);
+    API_BASE_QQ = Store.get('qq_api_base', DEFAULT_QQ_API_BASE);
+    applyApiBaseForSource(musicSource);
+    userCookie = Store.get(musicSource === 'qq' ? 'qq_cookie' : 'netease_cookie', '') || '';
     // 登录态验证与 UI 刷新统一由 boot.js 的 verifyCookie 处理
 
     const savedColor = Store.get('accent', '#ffffff');
@@ -73,7 +75,7 @@ document.querySelectorAll('#audioLevelGroup .audio-level-btn').forEach(btn => {
     updateAudioLevelUI();
     // 已缓存的网易云歌曲清空播放地址，下次播放按新音质重新获取
     songs.forEach(s => {
-      if (s.source === 'netease') { s.url = null; s.loading = false; s.level = null; }
+      if (isOnlineSource(s.source)) { s.url = null; s.loading = false; s.level = null; }
     });
     toast('音质已切换为「' + (AUDIO_LEVELS.find(l => l.key === audioLevel) || {}).label + '」');
   });

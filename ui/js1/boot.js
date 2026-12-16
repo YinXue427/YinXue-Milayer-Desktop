@@ -13,6 +13,9 @@ if (mainLineEl) {
 audio.volume = 0.8;
 /* 恢复登录态与喜欢列表 */
 musicSource = Store.get('music_source', 'netease') === 'qq' ? 'qq' : 'netease';
+searchSource = Store.get('search_source', musicSource) === 'qq' ? 'qq' : (Store.get('search_source', musicSource) === 'netease' ? 'netease' : musicSource);
+applyApiBaseForSource(musicSource);
+if (typeof syncSearchSourceUI === 'function') syncSearchSourceUI();
 userCookie = Store.get(musicSource === 'qq' ? 'qq_cookie' : 'netease_cookie', '') || '';
 likedNids = new Set(Store.get('liked_nids', []) || []);
 /* 音源状态在后端是全局的，先把本地选择同步过去，再拉首页和登录态 */

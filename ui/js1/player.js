@@ -29,7 +29,7 @@ async function playSong(i, openUI, startAt, noFade) {
     updateGlobalBg(sg && sg.cover);
   }, 400);
 
-  if (song.source === 'netease' && !song.url) {
+  if (isOnlineSource(song.source) && !song.url) {
     if (song.loading) return; 
     song.loading = true;
     lyricInner.innerHTML = '<div class="lyric-empty">正在获取播放链接...</div>';
@@ -48,7 +48,7 @@ async function playSong(i, openUI, startAt, noFade) {
 
       let rawUrl = null;
       if (!song.url) {
-        const res = await API.fetch(`${API_BASE}/song/url/v1?id=${song.nid}&level=${encodeURIComponent(audioLevel || 'exhigh')}`);
+        const res = await API.fetchFor(song.source, `/song/url/v1?id=${song.nid}&level=${encodeURIComponent(audioLevel || 'exhigh')}`);
         const data = await res.json();
         if (cur !== i) { song.loading = false; return; }
 
@@ -77,6 +77,7 @@ async function playSong(i, openUI, startAt, noFade) {
   if (cur !== i) return;
   if (window.AudioEngine) AudioEngine.beforeSrc(audio, song.url);
   if (song.source === 'local' && song.libId && window.LocalLib) LocalLib.loadLyric(song);
+  if (isOnlineSource(song.source)) { loadNeteaseLyric(song); }
   audio.src = song.url;
   if (startAt) seekWhenReady(startAt);
   /* 启动后的第一首歌：若命中上次进度，等元数据就绪先定位再播 */

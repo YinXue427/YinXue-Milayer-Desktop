@@ -61,7 +61,8 @@
         duration: (typeof audio !== 'undefined' && audio && isFinite(audio.duration)) ? audio.duration : 0,
         lyric: window.__nativeLyric || '',
         volume: (window.Fade && typeof Fade.baseVolume === 'function') ? Fade.baseVolume() : (audio.volume || 0.8),
-        mode: (typeof mode !== 'undefined') ? mode : 'loop'
+        mode: (typeof mode !== 'undefined') ? mode : 'loop',
+        lyric_title: !!(typeof mediaLyricTitleOn !== 'undefined' && mediaLyricTitleOn)
       };
       var key = JSON.stringify(snap);
       if (key === lastSnap) return;

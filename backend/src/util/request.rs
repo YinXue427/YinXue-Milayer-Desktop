@@ -169,6 +169,14 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(config: Config) -> Arc<Self> {
+        let source = std::env::var("MILAYER_MUSIC_SOURCE")
+            .ok()
+            .and_then(|v| MusicSource::parse(&v))
+            .unwrap_or(MusicSource::Netease);
+        Self::new_with_source(config, source)
+    }
+
+    pub fn new_with_source(config: Config, source: MusicSource) -> Arc<Self> {
         // 自定义解析器只为解决容器内 DNS 只返回 IPv6 的问题；Vercel 的 network 里可能反而卡住，
         // 因此 serverless 环境下用系统默认解析器。
         let in_lambda = std::env::var("AWS_LAMBDA_RUNTIME_API").is_ok();
@@ -184,10 +192,6 @@ impl AppState {
             builder = builder.dns_resolver(std::sync::Arc::new(PreferIpv4));
         }
         let http = builder.build().expect("build reqwest client");
-        let source = std::env::var("MILAYER_MUSIC_SOURCE")
-            .ok()
-            .and_then(|v| MusicSource::parse(&v))
-            .unwrap_or(MusicSource::Netease);
         Arc::new(Self {
             http,
             config,

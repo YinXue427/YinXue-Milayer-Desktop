@@ -17,10 +17,10 @@ var radioSeeds = [];
 var _radioLoading = false;
 var _radioBusy = false;
 var _radioRetried = false;
-var _tailCache = { nid: null, list: null };
+var _tailCache = { nid: null, src: null, list: null };
 
 /* ---- 网易云歌曲对象 → 播放器歌曲对象（与搜索页同一套字段） ---- */
-function radioMapSong(s) {
+function radioMapSong(s, src) {
   const artists = (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知';
   const alb = s.al || s.album || {};
   const pic = normalizePic(alb.picUrl || s.picUrl || '');
@@ -35,7 +35,7 @@ function radioMapSong(s) {
     lyrics: [],
     dur: (s.dt || s.duration || 0) / 1000,
     base: '',
-    source: 'netease'
+    source: src || musicSource
   };
 }
 
@@ -56,10 +56,11 @@ function radioDedupe(list, pool) {
 }
 
 /* ---- 相似 5 首 ---- */
-async function radioFetchSimi(nid) {
-  const res = await API.fetch(`${API_BASE}/simi/song?id=${nid}&limit=5`);
+async function radioFetchSimi(nid, src) {
+  const s = (src === 'qq' || src === 'netease') ? src : musicSource;
+  const res = await API.fetchFor(s, `/simi/song?id=${nid}&limit=5`);
   const j = await res.json();
-  return (j.songs || []).map(radioMapSong);
+  return (j.songs || []).map(function (x) { return radioMapSong(x, s); });
 }
 
 /* ============================================================
@@ -256,7 +257,7 @@ async function radioStart(seed) {
   toast('随心听开始：' + start.name);
 
   try {
-    const simi = await radioFetchSimi(seed.nid);
+    const simi = await radioFetchSimi(seed.nid, seed.source);
     const add = radioDedupe(simi, songs).slice(0, 5).map(s => Object.assign(s, { _radio: true }));
     songs = songs.concat(add);
   } catch (e) {}
@@ -276,8 +277,8 @@ function radioNext(cb) {
   const tail = songs[songs.length - 1];
   if (!tail || !tail.nid) { cb && cb(-1); return; }
   _radioBusy = true;
-  const cached = (_tailCache.nid === tail.nid && _tailCache.list) ? _tailCache.list : null;
-  const job = cached ? Promise.resolve(cached) : radioFetchSimi(tail.nid);
+  const cached = (_tailCache.nid === tail.nid && _tailCache.src === tail.source && _tailCache.list) ? _tailCache.list : null;
+  const job = cached ? Promise.resolve(cached) : radioFetchSimi(tail.nid, tail.source);
   job.then(list => {
     const add = radioDedupe(list, songs).slice(0, 5).map(s => Object.assign(s, { _radio: true }));
     songs = songs.concat(add);
@@ -305,10 +306,10 @@ function radioPrefetchTail() {
   if (typeof mode !== 'undefined' && mode === 'one') return;
   const last = songs[songs.length - 1];
   if (!last || !last.nid) return;
-  if (_tailCache.nid === last.nid) return;
-  _tailCache = { nid: last.nid, list: null };
-  radioFetchSimi(last.nid).then(l => {
-    if (_tailCache.nid === last.nid) _tailCache.list = l;
+  if (_tailCache.nid === last.nid && _tailCache.src === last.source) return;
+  _tailCache = { nid: last.nid, src: last.source, list: null };
+  radioFetchSimi(last.nid, last.source).then(l => {
+    if (_tailCache.nid === last.nid && _tailCache.src === last.source) _tailCache.list = l;
   }).catch(() => {});
 }
 
@@ -316,10 +317,10 @@ function radioPrefetchTail() {
 async function radioEnterTail() {
   const last = songs[songs.length - 1];
   if (!last || !last.nid) return -1;
-  const cached = (_tailCache.nid === last.nid && _tailCache.list) ? _tailCache.list : null;
+  const cached = (_tailCache.nid === last.nid && _tailCache.src === last.source && _tailCache.list) ? _tailCache.list : null;
   let list = cached;
   if (!list) {
-    try { list = await radioFetchSimi(last.nid); } catch (e) { return -1; }
+    try { list = await radioFetchSimi(last.nid, last.source); } catch (e) { return -1; }
   }
   const add = radioDedupe(list, songs).slice(0, 5).map(s => Object.assign(s, { _radio: true }));
   if (!add.length) return -1;

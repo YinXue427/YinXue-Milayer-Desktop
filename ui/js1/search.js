@@ -18,7 +18,7 @@ var fetchSuggestions = async function(kw) {
   suggestAbort = new AbortController();
 
   try {
-    const res = await API.fetch(`${API_BASE}/search/suggest?keywords=${encodeURIComponent(kw)}`, { signal: suggestAbort.signal });
+    const res = await API.fetchFor(searchSource, `/search/suggest?keywords=${encodeURIComponent(kw)}`, { signal: suggestAbort.signal });
     const data = await res.json();
     if (data && data.result) {
       renderSuggestions(data.result, kw);
@@ -97,7 +97,7 @@ function createSuggestItem(type, title, subtitle, id, pic, keyword) {
     $('suggestBox').classList.remove('show');
     $('searchInput').blur();
     if (type === 'artist') {
-      loadArtistData(id);
+      loadArtistData(id, searchSource);
     } else {
       $('searchInput').value = title;
       doSearch();
@@ -167,6 +167,27 @@ searchTabs.forEach((tab, i) => {
   tab.addEventListener('click', () => switchSearchTab(i));
 });
 
+/* 搜索源切换：独立于播放音源，可以把 QQ 和网易云的歌搜出来混进同一个队列 */
+var searchSourceBtns = document.querySelectorAll('#searchSourceTabs button');
+function syncSearchSourceUI() {
+  searchSourceBtns.forEach(function (b) {
+    var on = b.dataset.source === searchSource;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+}
+searchSourceBtns.forEach(function (b) {
+  b.addEventListener('click', function () {
+    var next = b.dataset.source === 'qq' ? 'qq' : 'netease';
+    if (next === searchSource) return;
+    searchSource = next;
+    Store.set('search_source', next);
+    syncSearchSourceUI();
+    if ($('searchInput').value.trim()) doSearch();
+  });
+});
+syncSearchSourceUI();
+
 /* 每个 tab 一个请求，谁先回来先渲染谁 —— 当前选中的 tab 最先发，看起来快很多 */
 var SEARCH_TYPE_DEF = {
   song: { api: 1, key: 'song' },
@@ -179,7 +200,7 @@ var SEARCH_TYPE_DEF = {
 async function fetchSearchType(key, kw) {
   const def = SEARCH_TYPE_DEF[key];
   if (!def) return;
-  const res = await API.fetch(`${API_BASE}/cloudsearch?keywords=${encodeURIComponent(kw)}&type=${def.api}&limit=30`);
+  const res = await API.fetchFor(searchSource, `/cloudsearch?keywords=${encodeURIComponent(kw)}&type=${def.api}&limit=30`);
   const data = await res.json();
   const r = data.result || {};
 
@@ -191,28 +212,28 @@ async function fetchSearchType(key, kw) {
       const pic = normalizePic((s.al && s.al.picUrl) || (s.album && s.album.picUrl) || '');
       return {
         id: ++uid, nid: s.id, name: s.name || '未知歌曲', artist: albumName ? `${artists} · ${albumName}` : artists,
-        url: null, cover: pic || null, hasExternalCover: !!pic, lyrics: [], dur: (s.dt || s.duration || 0) / 1000, base: '', source: 'netease'
+        url: null, cover: pic || null, hasExternalCover: !!pic, lyrics: [], dur: (s.dt || s.duration || 0) / 1000, base: '', source: searchSource
       };
     });
   } else if (key === 'playlist') {
     searchResults.playlist = (r.playlists || []).map(p => ({
       id: ++uid, nid: p.id, name: p.name, artist: `歌单 · ${(p.creator && p.creator.nickname) || '未知'}`,
-      cover: normalizePic(p.coverImgUrl), hasExternalCover: true, lyrics: [], dur: 0, source: 'playlist'
+      cover: normalizePic(p.coverImgUrl), hasExternalCover: true, lyrics: [], dur: 0, source: 'playlist', apiSource: searchSource
     }));
   } else if (key === 'album') {
     searchResults.album = (r.albums || []).map(p => ({
       id: ++uid, nid: p.id, name: p.name, artist: `专辑 · ${(p.artist && p.artist.name) || '未知'}`,
-      cover: normalizePic(p.picUrl), hasExternalCover: true, lyrics: [], dur: 0, source: 'album'
+      cover: normalizePic(p.picUrl), hasExternalCover: true, lyrics: [], dur: 0, source: 'album', apiSource: searchSource
     }));
   } else if (key === 'artist') {
     searchResults.artist = (r.artists || []).map(p => ({
       id: ++uid, nid: p.id, name: p.name, artist: `歌手 · ${(p.alias || []).join(' / ') || '热门歌曲'}`,
-      cover: normalizePic(p.picUrl || p.img1v1Url), hasExternalCover: true, lyrics: [], dur: 0, source: 'artist'
+      cover: normalizePic(p.picUrl || p.img1v1Url), hasExternalCover: true, lyrics: [], dur: 0, source: 'artist', apiSource: searchSource
     }));
   } else if (key === 'mv') {
     searchResults.mv = (r.mvs || r.mv || []).map(p => ({
       id: ++uid, nid: p.id, name: p.name, artist: `MV · ${p.artistName || '未知'}`,
-      cover: normalizePic(p.cover || p.imgurl16v9 || p.picUrl), hasExternalCover: true, lyrics: [], dur: (p.duration || 0) / 1000, source: 'mv'
+      cover: normalizePic(p.cover || p.imgurl16v9 || p.picUrl), hasExternalCover: true, lyrics: [], dur: (p.duration || 0) / 1000, source: 'mv', apiSource: searchSource
     }));
   }
 }
@@ -246,8 +267,9 @@ async function doSearch() {
 async function fetchSongDetails(songsToUpdate) {
   if (!songsToUpdate.length) return;
   const ids = songsToUpdate.slice(0, 50).map(s => s.nid).join(',');
+  const src = (songsToUpdate[0] && songsToUpdate[0].source) || searchSource;
   try {
-    const res = await API.fetch(`${API_BASE}/song/detail?ids=${ids}`);
+    const res = await API.fetchFor(src, `/song/detail?ids=${ids}`);
     const data = await res.json();
     if (data && data.songs && data.songs.length) {
       let updated = false;
@@ -264,10 +286,11 @@ async function fetchSongDetails(songsToUpdate) {
   } catch(e) {}
 }
 
-async function fetchDetailCovers(songsToUpdate) {
+async function fetchDetailCovers(songsToUpdate, src) {
   const ids = songsToUpdate.slice(0, 50).map(s => s.nid).join(',');
+  const useSrc = src || (songsToUpdate[0] && songsToUpdate[0].source) || musicSource;
   try {
-    const res = await API.fetch(`${API_BASE}/song/detail?ids=${ids}`);
+    const res = await API.fetchFor(useSrc, `/song/detail?ids=${ids}`);
     const data = await res.json();
     if (data && data.songs && data.songs.length) {
       let updated = false;

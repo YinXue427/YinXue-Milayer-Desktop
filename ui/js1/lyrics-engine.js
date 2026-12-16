@@ -22,7 +22,7 @@
   var QQ_TTML_SOURCE = {
     name: 'qq-qrc',
     json: true,
-    build: function (id) { return API_BASE + '/lyric/ttml?id=' + encodeURIComponent(id); }
+    build: function (id) { return apiBaseFor('qq') + '/lyric/ttml?id=' + encodeURIComponent(id); }
   };
   /* 第三方只读库：AMLL TTML DB。不是实时转换，只覆盖库里已有的 QQ 歌曲；
      本地 QRC 转换失败时兜底。 */
@@ -517,10 +517,11 @@
   function start() { if (!raf) { lastT = 0; raf = requestAnimationFrame(tick); } }
 
   /* ---------- TTML ---------- */
-  function loadTTML(nid) {
-    if (ttmlCache[nid]) return Promise.resolve(ttmlCache[nid]);
+  function loadTTML(nid, songSource) {
+    var cacheKey = (songSource === 'qq' ? 'qq:' : 'netease:') + nid;
+    if (ttmlCache[cacheKey]) return Promise.resolve(ttmlCache[cacheKey]);
     loading = true;
-    var sources = (typeof musicSource !== 'undefined' && musicSource === 'qq')
+    var sources = (songSource === 'qq')
       ? [QQ_TTML_SOURCE, QQ_TTML_DB]
       : TTML_SOURCES;
     var idx = 0, lastErr = null;
@@ -575,8 +576,8 @@
 
     return attempt()
       .then(function (lines) {
-        ttmlCache[nid] = lines;
-        cacheOrder.push(nid);
+        ttmlCache[cacheKey] = lines;
+        cacheOrder.push(cacheKey);
         while (cacheOrder.length > 60) { delete ttmlCache[cacheOrder.shift()]; }
         loading = false;
         return lines;
@@ -596,7 +597,7 @@
     var s = (typeof cur === 'number' && cur >= 0 && cur < songs.length) ? songs[cur] : null;
     var hasLocal = !!(s && s.lyrics && s.lyrics.length);
     var nid = s && (s.nid || s.ncmId || s.id);
-    var canTtml = !!(s && (s.source === 'netease' || s.source === 'qq') && nid);
+    var canTtml = !!(s && isOnlineSource(s.source) && nid);
 
     if (!s || (!hasLocal && !canTtml)) {
       showClassic();
@@ -621,7 +622,7 @@
     if (hasLocal) applyLines(fromYxm(s.lyrics));
 
     if (canTtml) {
-      loadTTML(nid).then(function (lines) {
+      loadTTML(nid, s.source).then(function (lines) {
         if (mySeq !== seq) return;                 /* 已切歌 */
         if (lines && lines.length) {
           var merged = alignTtml(lines, hasLocal ? s.lyrics : null);
@@ -641,7 +642,7 @@
             _render.apply(window, []);
           }
         }
-        var retry = (typeof loadNeteaseLyric === 'function' && s.source === 'netease' && !(s.lyrics && s.lyrics.length));
+        var retry = (typeof loadNeteaseLyric === 'function' && isOnlineSource(s.source) && !(s.lyrics && s.lyrics.length));
         if (retry) {
           s._lyricLoaded = false;                  /* 之前可能以失败状态缓存过，允许重取一次 */
           loadNeteaseLyric(s).then(function () {

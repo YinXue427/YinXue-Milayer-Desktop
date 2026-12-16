@@ -8,7 +8,7 @@ function renderCards(container, list, isDetail) {
   list.forEach((item, i) => {
     const card = document.createElement('div');
     card.className = 'card';
-    const isSong = item.source === 'local' || item.source === 'netease';
+    const isSong = item.source === 'local' || isOnlineSource(item.source);
     const isMV = item.source === 'mv';
     const isPlaying = isSong && cur >= 0 && songs[cur] && songs[cur].nid === item.nid && songs[cur].source === item.source;
     if (isPlaying) card.classList.add('on');
@@ -16,6 +16,7 @@ function renderCards(container, list, isDetail) {
 
     const actsHtml = isSong && !isDetail ? `
       <div class="card-acts">
+        <button class="icon-btn" data-act="queue" title="加入播放队列" aria-label="加入播放队列"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
         <button class="icon-btn" data-act="lyric" title="导入歌词">${ICON.lyric}</button>
         <button class="icon-btn" data-act="cover" title="设置封面">${ICON.image}</button>
         <button class="icon-btn" data-act="del" title="移除">${ICON.trash}</button>

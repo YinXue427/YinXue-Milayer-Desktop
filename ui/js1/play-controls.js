@@ -38,12 +38,12 @@ function syncLikeBtn(){
   const btn = $('likeBtn');
   if (!btn) return;
   const s = (cur >= 0 && cur < songs.length) ? songs[cur] : null;
-  const canLike = isLoggedIn && s && s.source === 'netease' && s.nid;
+  const canLike = isLoggedIn && s && s.source === musicSource && s.nid;
   if (!canLike) {
     btn.innerHTML = ICON.heart;
     btn.classList.remove('on');
     btn.style.opacity = '0.45';
-    btn.title = '喜欢（需登录网易云账号）';
+    btn.title = '喜欢（需登录当前音源账号）';
     return;
   }
   const liked = likedNids.has(s.nid);
@@ -55,9 +55,9 @@ function syncLikeBtn(){
 
 var likeBtnEl = $('likeBtn');
 if (likeBtnEl) likeBtnEl.addEventListener('click', async () => {
-  if (!isLoggedIn) { toast('请先登录网易云账号'); $('loginMask').classList.add('on'); startQrLogin(); return; }
+  if (!isLoggedIn) { toast('请先登录当前音源账号'); $('loginMask').classList.add('on'); startQrLogin(); return; }
   const s = (cur >= 0 && cur < songs.length) ? songs[cur] : null;
-  if (!s || s.source !== 'netease' || !s.nid) { toast('当前歌曲不支持点赞'); return; }
+  if (!s || s.source !== musicSource || !s.nid) { toast('当前歌曲不支持点赞'); return; }
   const target = !likedNids.has(s.nid);
   try {
     const res = await API.likeSong(s.nid, target);

@@ -84,12 +84,16 @@
       var v = base.value.trim().replace(/\/+$/, '');
       if (!v) { toast('地址不能为空'); base.value = API_BASE; return; }
       API_BASE = v;
+      API_BASE_NCM = v;
+      API_BASE_QQ = v;
       Store.set('api_base', v);
       toast('接口地址已保存');
     });
     var reset = q('devResetApi');
     if (reset) reset.addEventListener('click', function () {
       API_BASE = DEFAULT_API_BASE;
+      API_BASE_NCM = DEFAULT_API_BASE;
+      API_BASE_QQ = DEFAULT_QQ_API_BASE;
       Store.set('api_base', API_BASE);
       refreshApi();
       toast('已恢复默认接口');
