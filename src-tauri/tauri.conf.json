@@ -23,6 +23,13 @@
         "shadow": true
       }
     ],
+    "appDirectoriesOverride": {
+      "config": "./data",
+      "data": "./data",
+      "localData": "./cache/webview",
+      "cache": "./cache",
+      "log": "./data/logs"
+    },
     "security": {
       "csp": null
     },

@@ -120,6 +120,21 @@ QQ 音乐模块在 `backend/src/qq/`（签名、字段映射、三通道扫码�
 | `src-tauri/gen/android/` | `tauri android init` 生成的 Gradle 工程，可直接用 Android Studio 打开 |
 | `ci/build.yml` | 三平台 CI：Windows NSIS / Linux deb+AppImage / Android APK |
 
+## 运行时目录（便携）
+
+所有用户数据都放在可执行文件所在目录，不写 AppData：
+
+```text
+Milayer/
+├── milayer.exe
+├── themes/            # 主题 zip 包（放这里自动识别）
+├── data/              # 用户数据：milayer.db、covers/、offline/、themes/ 解包缓存、active-theme.txt
+└── cache/             # cache/audio-cache/ 音频缓存；cache/webview/ WebView2 配置（localStorage 设置与登录态）
+```
+
+由 `src-tauri/tauri.conf.json` 的 `appDirectoriesOverride` 统一重定向，
+`app_data_dir → ./data`、`app_cache_dir → ./cache`、`app_local_data_dir → ./cache/webview`。
+
 ## 构建
 
 ```bash
