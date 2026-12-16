@@ -53,7 +53,7 @@ Linux 的 `.deb` / `.AppImage` 和 Android 的 `.apk` 见[构建](#构建)，从
 
 `backend/` 是从主仓库抽出的 `ncm-api-rs` crate，网易云模块覆盖 album / artist / comment /
 discovery / dj / login / mv / playlist / record / search / simi / song / toplist / user；
-QQ 音乐模块在 `backend/src/qq/`（签名、字段映射、扫码登录、MQTT、QRC→TTML），
+QQ 音乐模块在 `backend/src/qq/`（签名、字段映射、三通道扫码登录、MQTT、QRC→TTML），
 与独立仓库 [qq-music-api-rs](https://github.com/YinXue427/qq-music-api-rs) 保持同一份代码。
 
 ## 看一眼

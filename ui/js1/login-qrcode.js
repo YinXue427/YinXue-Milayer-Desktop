@@ -168,8 +168,8 @@ var qqQrTimer = null;
 var qqLoginMode = 'app';
 var ncmLoginMode = 'qr';
 var QQ_MODE_COPY = {
-  app: { sub: '扫码同步歌单、喜欢和每日推荐', status: '打开 QQ 音乐扫一扫' },
-  qq: { sub: '扫码同步歌单、喜欢和每日推荐', status: '打开 QQ 扫一扫' },
+  app: { sub: '扫码同步歌单、喜欢和每日推荐', status: '打开 QQ 音乐 App 扫一扫' },
+  qq: { sub: '扫码同步歌单、喜欢和每日推荐', status: '打开手机 QQ 扫一扫' },
   wx: { sub: '扫码同步歌单、喜欢和每日推荐', status: '打开微信扫一扫' }
 };
 
@@ -222,7 +222,7 @@ async function startQqQrLogin(scope) {
   var box = qqLoginEl('.qr-img', 'qrContainer');
   if (box) box.innerHTML = '<span class="qq-qr-loading">正在获取二维码</span>';
   try {
-    const res = await API.fetch(`${API_BASE}/login/qr/create`);
+    const res = await API.fetch(`${API_BASE}/login/qr/create?channel=${encodeURIComponent(qqLoginMode)}`);
     const data = await res.json();
     if (!data.data || !data.data.qrimg || !data.data.key) throw new Error('生成二维码失败');
     qqQrKey = data.data.key;
