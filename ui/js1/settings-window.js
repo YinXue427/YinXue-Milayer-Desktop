@@ -432,6 +432,28 @@
       toast(on ? '全局快捷键已开启' : '全局快捷键已关闭');
     });
   }
+  /* 性能模式：托盘菜单收起即销毁，右键时重建；关闭则预热常驻 */
+  var perf = $('perfMode');
+  if (perf) {
+    perf.checked = Store.get('performance_mode', false) === true;
+    if (!has) {
+      var perfRow = $('perfModeRow');
+      if (perfRow) perfRow.classList.add('disabled');
+      perf.disabled = true;
+    } else {
+      perf.addEventListener('change', function () {
+        var on = this.checked;
+        Store.set('performance_mode', on);
+        invoke('set_performance_mode', { on: on }).then(function () {
+          toast(on ? '性能模式已开启' : '性能模式已关闭');
+        }).catch(function (e) {
+          perf.checked = !on;
+          Store.set('performance_mode', !on);
+          toast('设置失败：' + e);
+        });
+      });
+    }
+  }
   var openDesk = $('openDesktop');
   if (openDesk) openDesk.addEventListener('click', function () {
     invoke('open_main_page', { page: 'desktop' }).then(function () { closeWin(); }).catch(function () {});

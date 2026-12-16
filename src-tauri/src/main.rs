@@ -24,6 +24,10 @@ use std::sync::{Arc, RwLock};
 #[cfg(desktop)]
 static QUITTING: AtomicBool = AtomicBool::new(false);
 
+/// 性能模式：托盘菜单收起后直接销毁 WebView，下次右键再重建，换取更低的后台内存
+#[cfg(desktop)]
+static PERFORMANCE_MODE: AtomicBool = AtomicBool::new(false);
+
 /// 自绘托盘菜单的外框尺寸（逻辑像素）。高 356 是按卡片内容估的，比内容略高 10 余像素，
 /// 因为窗口本身透明，多出来的边看不出来，但少 10px 会把最下面「退出」裁掉
 #[cfg(desktop)]
@@ -69,6 +73,7 @@ fn main() {
         .manage(remote::RemoteManager::new(sysvol))
         .invoke_handler(tauri::generate_handler![
             tray_click,
+            set_performance_mode,
             sync_player_state,
             get_player_state,
             set_window_fullscreen,
@@ -128,7 +133,7 @@ fn main() {
         })
         .setup(|app| {
             use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-            use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+            use tauri::Manager;
 
             // 数据目录 + 本机媒体服务（代理/本地文件 Range）
             let data = app.path().app_data_dir()?;
@@ -144,39 +149,10 @@ fn main() {
                 roots,
             });
 
-            // 菜单窗口先建好并藏起来：右键时只做「定位 + 显示」，不用等 webview 冷启动
-            let menu_win = WebviewWindowBuilder::new(
-                app,
-                "tray-menu",
-                WebviewUrl::App("tray-menu.html".into()),
-            )
-            .title("Milayer")
-            .inner_size(MENU_W, MENU_H)
-            .decorations(false)
-            .transparent(true)
-            .shadow(false)
-            .resizable(false)
-            .maximizable(false)
-            .minimizable(false)
-            .closable(false)
-            .skip_taskbar(true)
-            .always_on_top(true)
-            .visible(false)
-            .build()?;
-
-            // 任务栏歌词：透明、穿透、不可聚焦，跟随任务栏矩形
-            taskbar::create(app.handle())?;
-
-            // 点到别处就收起菜单
-            {
-                let w = menu_win.clone();
-                menu_win.on_window_event(move |e| {
-                    if let tauri::WindowEvent::Focused(false) = e {
-                        let _ = w.hide();
-                    }
-                });
-            }
-
+            // 托盘菜单与任务栏歌词都改为按需创建：
+            // - 普通模式由前端 boot 调 set_performance_mode(false) 预热隐藏菜单；
+            // - 性能模式不预热，右键才创建，收起即销毁；
+            // - 任务栏歌词关闭时不创建任何 WebView。
             TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip("Milayer")
@@ -199,16 +175,14 @@ fn main() {
                                 }
                             }
                         }
-                        // 右键：弹自绘菜单，不再用系统原生菜单
+                        // 右键：弹自绘菜单；性能模式下现建现用
                         TrayIconEvent::Click {
                             button: MouseButton::Right,
                             button_state: MouseButtonState::Up,
                             position,
                             ..
                         } => {
-                            if let Some(w) = app.get_webview_window("tray-menu") {
-                                show_menu_at(&w, position);
-                            }
+                            show_tray_menu(app, position);
                         }
                         _ => {}
                     }
@@ -233,6 +207,96 @@ fn main() {
     builder
         .run(tauri::generate_context!())
         .expect("Milayer 启动失败");
+}
+
+#[cfg(desktop)]
+fn performance_mode() -> bool {
+    PERFORMANCE_MODE.load(Ordering::SeqCst)
+}
+
+#[cfg(desktop)]
+fn build_tray_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::WebviewWindow> {
+    use tauri::{WebviewUrl, WebviewWindowBuilder};
+
+    let win = WebviewWindowBuilder::new(app, "tray-menu", WebviewUrl::App("tray-menu.html".into()))
+        .title("Milayer")
+        .inner_size(MENU_W, MENU_H)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .closable(false)
+        .skip_taskbar(true)
+        .always_on_top(true)
+        .visible(false)
+        .build()?;
+
+    // 点到别处收起：普通模式隐藏复用；性能模式直接销毁
+    let handle = app.clone();
+    let w = win.clone();
+    win.on_window_event(move |e| {
+        if let tauri::WindowEvent::Focused(false) = e {
+            if performance_mode() {
+                let _ = w.destroy();
+            } else {
+                let _ = w.hide();
+            }
+        }
+    });
+    let _ = handle;
+    Ok(win)
+}
+
+#[cfg(desktop)]
+fn ensure_tray_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::WebviewWindow> {
+    use tauri::Manager;
+    if let Some(w) = app.get_webview_window("tray-menu") {
+        return Ok(w);
+    }
+    build_tray_menu(app)
+}
+
+#[cfg(desktop)]
+fn destroy_tray_menu(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    if let Some(w) = app.get_webview_window("tray-menu") {
+        let _ = w.destroy();
+    }
+}
+
+#[cfg(desktop)]
+fn hide_tray_menu(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    if let Some(w) = app.get_webview_window("tray-menu") {
+        if performance_mode() {
+            let _ = w.destroy();
+        } else {
+            let _ = w.hide();
+        }
+    }
+}
+
+#[cfg(desktop)]
+fn show_tray_menu(app: &tauri::AppHandle, cursor: tauri::PhysicalPosition<f64>) {
+    match ensure_tray_menu(app) {
+        Ok(win) => show_menu_at(&win, cursor),
+        Err(e) => eprintln!("[milayer] 创建托盘菜单失败: {e}"),
+    }
+}
+
+/// 性能模式开关：on 时销毁常驻隐藏菜单；off 时重新预热一个隐藏菜单
+#[cfg(desktop)]
+#[tauri::command]
+fn set_performance_mode(app: tauri::AppHandle, on: bool) -> Result<(), String> {
+    PERFORMANCE_MODE.store(on, Ordering::SeqCst);
+    if on {
+        destroy_tray_menu(&app);
+    } else if let Err(e) = ensure_tray_menu(&app) {
+        return Err(e.to_string());
+    }
+    Ok(())
 }
 
 /// 把菜单摆在光标左上方（任务栏贴屏幕底部时的习惯位置），并收在屏幕内
@@ -273,9 +337,7 @@ fn show_menu_at(win: &tauri::WebviewWindow, cursor: tauri::PhysicalPosition<f64>
 fn tray_click(app: tauri::AppHandle, id: String) {
     use tauri::{Emitter, Manager};
 
-    if let Some(w) = app.get_webview_window("tray-menu") {
-        let _ = w.hide();
-    }
+    hide_tray_menu(&app);
 
     match id.as_str() {
         "show" => focus_main(&app),

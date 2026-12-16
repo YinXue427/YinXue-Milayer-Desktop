@@ -101,6 +101,10 @@ initWeather();
 
 
 /* ---------- 桌面增强初始化 ---------- */
+if (window.NativeBridge && NativeBridge.tauri) {
+  /* 启动时把本地保存的性能模式同步给 Rust：开启则销毁预热菜单，关闭则预热隐藏菜单 */
+  NativeBridge.invoke('set_performance_mode', { on: Store.get('performance_mode', false) === true }).catch(function () {});
+}
 if (window.AudioEngine && AudioEngine.mount) AudioEngine.mount();
 if (window.LocalLib && LocalLib.boot) LocalLib.boot();
 if (window.DesktopPanel && DesktopPanel.boot) DesktopPanel.boot();

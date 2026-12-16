@@ -347,3 +347,5 @@ svg{display:block}
   .theme-scroll{padding:16px 18px 18px}
   .theme-thumb{width:96px;height:66px}
 }
+/* 设置项：当前环境不可用 */
+.row.disabled{opacity:.45;pointer-events:none}

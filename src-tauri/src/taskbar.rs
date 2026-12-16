@@ -56,11 +56,18 @@ pub fn taskbar_lyrics_supported() -> bool {
 #[tauri::command]
 pub fn taskbar_lyrics_set_enabled(app: AppHandle, on: bool) {
     set_enabled(on);
-    if let Some(win) = app.get_webview_window("taskbar-lyrics") {
-        if !on {
-            let _ = win.hide();
+    if !on {
+        // 关闭时直接销毁 WebView，彻底释放渲染进程；下次开启再重新创建
+        if let Some(win) = app.get_webview_window("taskbar-lyrics") {
+            let _ = win.destroy();
         }
-        let _ = win.emit("taskbar://enabled", on);
+        return;
+    }
+    if app.get_webview_window("taskbar-lyrics").is_none() {
+        let _ = create(&app);
+    }
+    if let Some(win) = app.get_webview_window("taskbar-lyrics") {
+        let _ = win.emit("taskbar://enabled", true);
     }
 }
 
@@ -71,13 +78,15 @@ pub fn taskbar_lyrics_enabled() -> bool {
 
 /// 每次播放快照更新时调用：决定显示/隐藏 + 重新贴靠任务栏。
 pub fn sync(app: &AppHandle, snap: &PlayerSnap) {
+    if !enabled() {
+        if let Some(win) = app.get_webview_window("taskbar-lyrics") {
+            let _ = win.destroy();
+        }
+        return;
+    }
     let Some(win) = app.get_webview_window("taskbar-lyrics") else {
         return;
     };
-    if !enabled() {
-        let _ = win.hide();
-        return;
-    }
 
     #[cfg(target_os = "windows")]
     {
