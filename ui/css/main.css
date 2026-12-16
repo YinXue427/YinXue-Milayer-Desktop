@@ -1314,7 +1314,10 @@
   .shortcut-sub { font-size: 12px; color: var(--muted); }
 
   .about-content { text-align: center; max-width: 420px; width: 100%; }
-  .about-avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; margin: 0 auto 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+  .about-brand { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 24px; }
+  .about-logo { width: 84px; height: 84px; display: block; border-radius: 20px; box-shadow: 0 14px 36px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.07); flex: none; }
+  .about-brand-sep { width: 1px; height: 44px; flex: none; background: rgba(255,255,255,0.16); }
+  .about-avatar { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; margin: 0; box-shadow: 0 8px 24px rgba(0,0,0,0.5); flex: none; }
   .about-name { font-size: 28px; font-weight: 750; color: var(--accent); margin-bottom: 12px; letter-spacing: -0.02em; }
   .about-version { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 14px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: rgba(255,255,255,0.66); background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); font-variant-numeric: tabular-nums; }
   #aboutAvatar { cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -1905,12 +1908,15 @@ body.tour-open{overflow:hidden}
   .my-subview-body.is-settings { overflow-y: auto; justify-content: flex-start; }
   .my-subview-body.is-settings .settings-layout { height: auto; max-height: none; }
   .about-content { padding: 0 16px; }
-  .about-avatar { width: 92px; height: 92px; }
+  .about-avatar { width: 66px; height: 66px; }
   .about-name { font-size: 26px; }
 
   /* —— 小屏：关于页不再垂直居中漂在中间，改成贴着标题往下排 —— */
   #mySubAbout { align-items: flex-start !important; justify-content: flex-start !important; padding: 20px 16px 28px; }
-  .about-avatar { width: 84px; height: 84px; margin-bottom: 16px; }
+  .about-brand { gap: 14px; margin-bottom: 16px; }
+  .about-logo { width: 74px; height: 74px; border-radius: 18px; }
+  .about-avatar { width: 60px; height: 60px; }
+  .about-brand-sep { height: 38px; }
   .about-name { font-size: 23px; margin-bottom: 10px; }
   .about-version { font-size: 11px; padding: 3px 10px; margin-bottom: 12px; }
   .about-desc { font-size: 13.5px; line-height: 1.6; max-width: 15em; margin: 0 auto 20px; text-wrap: pretty; }
@@ -2982,8 +2988,7 @@ body.player-open #miniOrb { display: none !important; }
   letter-spacing: .01em;
   color: rgba(255, 255, 255, .52);
 }
-.qq-login-brand-icon { width: 20px; height: 20px; flex: none; border-radius: 6px; overflow: hidden; }
-.qq-login-brand-icon svg { width: 20px; height: 20px; display: block; }
+.qq-login-brand-icon { width: 20px; height: 20px; flex: none; display: block; border-radius: 5px; object-fit: contain; }
 .qq-login-qr-wrap {
   width: 100%;
   margin: auto 0;
