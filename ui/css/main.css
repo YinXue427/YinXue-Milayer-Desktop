@@ -3348,39 +3348,97 @@ body.player-open #miniOrb { display: none !important; }
 .card-acts .icon-btn { width: 32px; height: 32px; border-radius: 10px; }
 .card-acts .icon-btn svg { width: 16px; height: 16px; }
 
-.dl-modal { max-width: 460px; background: #18181d; }
-.dl-modal .modal-head { padding: 18px 20px 14px; }
-.dl-modal .modal-head h2 { font-size: 18px; font-weight: 750; margin: 0; }
-.dl-modal .modal-head .icon-btn { width: 34px; height: 34px; border-radius: 10px; }
-.dl-modal .modal-body { padding: 16px 20px; gap: 14px; }
-.dl-modal .modal-foot { padding: 14px 20px 18px; gap: 10px; }
-.dl-summary {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 14px 16px; border-radius: 16px;
-  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07);
+.dl-modal {
+  max-width: 520px; background: #1a1a20;
+  border: 1px solid rgba(255,255,255,.08); border-radius: 28px;
+  box-shadow: 0 28px 90px rgba(0,0,0,.72);
 }
-.dl-count { font-size: 15px; font-weight: 700; }
-.dl-target { font-size: 12px; color: var(--muted); margin-top: 4px; }
-.dl-target span { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: rgba(255,255,255,.72); }
-.dl-quality {
-  flex: none; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.78);
-  padding: 5px 10px; border-radius: 999px;
-  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.08);
+.dl-modal .modal-head { padding: 22px 24px 10px; border-bottom: 0; }
+.dl-modal .modal-head h2 { font-size: 20px; font-weight: 650; margin: 0; letter-spacing: .01em; }
+.dl-modal .modal-head .icon-btn { width: 40px; height: 40px; border-radius: 50%; color: rgba(255,255,255,.7); }
+.dl-modal .modal-head .icon-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+.dl-modal .modal-body { padding: 8px 24px 6px; gap: 18px; overflow: visible; }
+.dl-modal .modal-foot { border-top: 0; padding: 14px 24px 22px; justify-content: flex-end; gap: 8px; }
+.dl-modal .modal-foot .btn { height: 42px; padding: 0 22px; border-radius: 21px; font-size: 13.5px; font-weight: 650; }
+.dl-modal .modal-foot .btn.ghost { background: transparent; color: rgba(255,255,255,.78); }
+.dl-modal .modal-foot .btn.ghost:hover { background: rgba(255,255,255,.08); color: #fff; }
+.dl-modal .modal-foot .btn.primary { background: var(--accent); color: #141418; transform: none; }
+.dl-modal .modal-foot .btn.primary:hover { filter: brightness(.92); transform: none; }
+
+.dl-meta {
+  display: flex; align-items: center; gap: 16px; padding: 14px;
+  border-radius: 20px; background: #25252c; border: 1px solid rgba(255,255,255,.05);
 }
-.dl-field { display: flex; flex-direction: column; gap: 8px; }
-.dl-field-label { font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,.65); }
+.dl-cover {
+  width: 72px; height: 72px; border-radius: 16px; flex: none; overflow: hidden;
+  display: grid; place-items: center; background: #303038; color: rgba(255,255,255,.5);
+}
+.dl-cover > * { grid-area: 1 / 1; }
+.dl-cover img { width: 100%; height: 100%; object-fit: cover; z-index: 1; display: block; }
+.dl-cover .ic { width: 26px; height: 26px; opacity: 0; }
+.dl-cover.fallback .ic { opacity: 1; }
+.dl-meta-info { flex: 1; min-width: 0; }
+.dl-meta-title { font-size: 17px; font-weight: 650; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-meta-row { display: flex; gap: 8px; margin-top: 5px; font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.dl-meta-row span { flex: none; width: 28px; color: rgba(255,255,255,.42); }
+.dl-meta-row b { font-weight: 500; color: rgba(255,255,255,.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-meta-chips { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+.dl-chip {
+  font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 8px; line-height: 1.2;
+  background: rgba(255,255,255,.08); color: rgba(255,255,255,.68);
+}
+.dl-meta-list { display: block; padding: 8px; }
+.dl-tracks { max-height: 164px; overflow-y: auto; }
+.dl-track-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; }
+.dl-track-row:hover { background: rgba(255,255,255,.04); }
+.dl-track-idx { width: 22px; text-align: center; font-size: 11.5px; color: rgba(255,255,255,.38); font-variant-numeric: tabular-nums; }
+.dl-track-main { flex: 1; min-width: 0; }
+.dl-track-title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-track-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.dl-track-size { flex: none; font-size: 11.5px; color: rgba(255,255,255,.56); font-variant-numeric: tabular-nums; }
+
+.dl-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dl-field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 18px; }
+.dl-field-label { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.58); }
+.dl-size-line { display: flex; align-items: baseline; gap: 6px; }
+.dl-size-cap { font-size: 11.5px; color: rgba(255,255,255,.4); }
+.dl-size-val { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.84); font-variant-numeric: tabular-nums; }
+.dl-size-main { font-variant-numeric: tabular-nums; }
+.dl-spinner {
+  width: 12px; height: 12px; flex: none; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.18); border-top-color: #fff;
+  animation: dlSpin .8s linear infinite;
+}
+@keyframes dlSpin { to { transform: rotate(360deg); } }
+.dl-qchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dl-qchip {
+  display: inline-flex; align-items: baseline; gap: 5px; height: 34px; padding: 0 11px;
+  border-radius: 10px; background: #25252c; border: 1px solid rgba(255,255,255,.06);
+  color: rgba(255,255,255,.72); font-size: 12.5px; font-weight: 600;
+  transition: background .18s, color .18s, border-color .18s;
+}
+.dl-qchip small { font-size: 10px; font-weight: 500; color: rgba(255,255,255,.42); }
+.dl-qchip:hover { background: #2d2d35; color: #fff; }
+.dl-qchip.on { background: var(--accent); border-color: transparent; color: #141418; }
+.dl-qchip.on small { color: rgba(20,20,24,.62); }
+
 .dl-seg {
-  display: flex; padding: 3px; border-radius: 12px;
-  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08);
+  display: flex; padding: 4px; gap: 2px; border-radius: 22px;
+  background: #25252c; border: 1px solid rgba(255,255,255,.06);
 }
 .dl-seg button {
-  flex: 1; padding: 8px 10px; border: 0; border-radius: 9px;
-  background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600;
+  flex: 1; height: 36px; padding: 0 12px; border: 0; border-radius: 18px;
+  background: transparent; color: rgba(255,255,255,.66); font: inherit; font-size: 13px; font-weight: 600;
   cursor: pointer; transition: background .2s, color .2s;
 }
-.dl-seg button:hover { color: rgba(255,255,255,.86); }
-.dl-seg button.on { background: rgba(255,255,255,.92); color: #111; }
-.dl-note { font-size: 12px; line-height: 1.6; color: rgba(255,255,255,.42); }
+.dl-seg button:hover { color: rgba(255,255,255,.9); background: rgba(255,255,255,.04); }
+.dl-seg button.on { background: var(--accent); color: #141418; }
+.dl-seg button.disabled, .dl-seg button:disabled {
+  opacity: .34; cursor: not-allowed; color: rgba(255,255,255,.5);
+}
+.dl-seg button.disabled:hover, .dl-seg button:disabled:hover { background: transparent; color: rgba(255,255,255,.5); }
+.dl-lyric-hint { display: none; font-size: 11.5px; color: rgba(255,255,255,.42); line-height: 1.3; }
+.dl-lyric-hint.on { display: block; }
 
 .dl-dock {
   position: fixed; right: 28px; bottom: 118px; z-index: 105;
@@ -3414,4 +3472,8 @@ body.player-open #miniOrb { display: none !important; }
   .library-bar { flex-direction: column; align-items: stretch; gap: 10px; }
   .library-search { max-width: none; }
   .dl-dock { right: 16px; bottom: 96px; width: 270px; }
+  .dl-modal { border-radius: 24px; }
+  .dl-modal .modal-head { padding: 20px 20px 8px; }
+  .dl-modal .modal-body { padding: 8px 20px 6px; }
+  .dl-modal .modal-foot { padding: 12px 20px 18px; }
 }

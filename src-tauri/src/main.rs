@@ -110,6 +110,7 @@ fn main() {
             library::library_tracks,
             library::library_lrc,
             download::download_batch,
+            download::download_probe,
             download::download_music_dir,
             download::download_open_music_dir,
             offline::offline_lookup,

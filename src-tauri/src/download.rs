@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use futures_util::StreamExt;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
 
 use crate::backend::{NCM_PORT, QQ_PORT};
@@ -18,6 +18,7 @@ use crate::state::{AllowedRoots, AppPaths, DesktopState};
 
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Milayer/2.79 Safari/537.36";
 const CONCURRENCY: usize = 4;
+const PROBE_CONCURRENCY: usize = 6;
 
 #[derive(Deserialize, Clone, Debug)]
 pub struct DownloadTask {
@@ -95,10 +96,13 @@ pub async fn download_batch(
     }
     let paths = state.paths.clone();
     let roots = state.roots.clone();
-    // 歌词默认走自动优先级：TTML → QRC/YRC 转 TTML → LRC；仅显式关闭时不下载
+    // 歌词选项：ttml（优先逐字，缺失时回退 LRC）/ lrc（强制普通歌词）/ none
     let fmt = match lyric_format.as_deref() {
         Some("none") => "none",
-        _ => "auto",
+        Some("lrc") => "lrc",
+        Some("ttml") => "ttml",
+        Some("auto") => "ttml",
+        _ => "ttml",
     }
     .to_string();
     let total = tasks.len();
@@ -108,6 +112,137 @@ pub async fn download_batch(
         run_job(app2, paths, roots, job, tasks, fmt).await;
     });
     Ok(total)
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct ProbeResult {
+    pub nid: String,
+    pub source: String,
+    pub size: u64,
+    pub word_lyric: bool,
+    pub level: String,
+}
+
+/// 下载弹窗预检：按所选音质解析直链并探测文件大小，同时检查是否有 QRC/YRC 逐字歌词（TTML 可用性）。
+#[tauri::command]
+pub async fn download_probe(
+    tasks: Vec<DownloadTask>,
+    level: Option<String>,
+) -> Result<Vec<ProbeResult>, String> {
+    if tasks.is_empty() {
+        return Ok(Vec::new());
+    }
+    let level = level
+        .filter(|x| !x.trim().is_empty())
+        .unwrap_or_else(|| "exhigh".into());
+    let client = reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(8))
+        .timeout(Duration::from_secs(16))
+        .pool_idle_timeout(Duration::from_secs(30))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
+    let stream = futures_util::stream::iter(tasks.into_iter().map(|mut task| {
+        let client = client.clone();
+        let level = level.clone();
+        async move {
+            task.level = level.clone();
+            let mut size = 0u64;
+            if let Ok((url, _hint)) = resolve_audio_url(&client, &task).await {
+                size = probe_size(&client, &url, &task.source).await.unwrap_or(0);
+            }
+            let word_lyric = probe_word_lyric(&client, &task).await;
+            ProbeResult {
+                nid: task.nid,
+                source: task.source,
+                size,
+                word_lyric,
+                level: task.level,
+            }
+        }
+    }))
+    .buffered(PROBE_CONCURRENCY);
+    Ok(stream.collect().await)
+}
+
+async fn probe_size(client: &reqwest::Client, url: &str, source: &str) -> Option<u64> {
+    let resp = client
+        .head(url)
+        .header(reqwest::header::USER_AGENT, USER_AGENT)
+        .header(reqwest::header::REFERER, referer_for(source))
+        .send()
+        .await
+        .ok()?;
+    if resp.status().is_success() {
+        if let Some(len) = resp.content_length() {
+            if len > 0 {
+                return Some(len);
+            }
+        }
+    }
+    let resp = client
+        .get(url)
+        .header(reqwest::header::USER_AGENT, USER_AGENT)
+        .header(reqwest::header::REFERER, referer_for(source))
+        .header(reqwest::header::RANGE, "bytes=0-0")
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() && resp.status().as_u16() != 206 {
+        return None;
+    }
+    if let Some(total) = resp
+        .headers()
+        .get(reqwest::header::CONTENT_RANGE)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.rsplit('/').next())
+        .and_then(|v| v.trim().parse::<u64>().ok())
+    {
+        if total > 0 {
+            return Some(total);
+        }
+    }
+    resp.content_length().filter(|n| *n > 0)
+}
+
+async fn probe_word_lyric(client: &reqwest::Client, task: &DownloadTask) -> bool {
+    let base = api_base(task);
+    if task.source == "qq" {
+        if let Ok(url) = build_url(
+            &base,
+            "/lyric/ttml",
+            &[
+                ("id", task.nid.as_str()),
+                ("cookie", task.cookie.as_str()),
+            ],
+        ) {
+            if let Ok(v) = get_json(client, &url, &task.source).await {
+                return ttml_from_value(&v).is_some();
+            }
+        }
+        return false;
+    }
+    if let Ok(url) = build_url(
+        &base,
+        "/lyric/new",
+        &[
+            ("id", task.nid.as_str()),
+            ("cookie", task.cookie.as_str()),
+        ],
+    ) {
+        if let Ok(v) = get_json(client, &url, &task.source).await {
+            if ttml_from_value(&v).is_some() {
+                return true;
+            }
+            let yrc = v
+                .pointer("/yrc/lyric")
+                .and_then(|x| x.as_str())
+                .unwrap_or("");
+            if !yrc.trim().is_empty() && yrc_to_ttml(yrc).is_some() {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 #[tauri::command]
@@ -1061,6 +1196,57 @@ fn ttml_from_value(v: &serde_json::Value) -> Option<String> {
     }
 }
 
+async fn fetch_lrc_only(ctx: &TaskCtx<'_>, task: &DownloadTask) -> Result<String, String> {
+    let base = api_base(task);
+    if let Ok(url) = build_url(
+        &base,
+        "/lyric/new",
+        &[
+            ("id", task.nid.as_str()),
+            ("cookie", task.cookie.as_str()),
+        ],
+    ) {
+        if let Ok(v) = get_json(ctx.client, &url, &task.source).await {
+            let lrc = v
+                .pointer("/lrc/lyric")
+                .and_then(|x| x.as_str())
+                .unwrap_or("");
+            if let Some(text) = usable_lrc(lrc) {
+                return Ok(text);
+            }
+            let yrc = v
+                .pointer("/yrc/lyric")
+                .and_then(|x| x.as_str())
+                .unwrap_or("");
+            if !yrc.trim().is_empty() {
+                let y = yrc_to_lrc(yrc);
+                if !lyric_is_placeholder(&y) && !parse_lrc_lines(&y).is_empty() {
+                    return Ok(y);
+                }
+            }
+        }
+    }
+    if let Ok(url) = build_url(
+        &base,
+        "/lyric",
+        &[
+            ("id", task.nid.as_str()),
+            ("cookie", task.cookie.as_str()),
+        ],
+    ) {
+        if let Ok(v) = get_json(ctx.client, &url, &task.source).await {
+            let lrc = v
+                .pointer("/lrc/lyric")
+                .and_then(|x| x.as_str())
+                .unwrap_or("");
+            if let Some(text) = usable_lrc(lrc) {
+                return Ok(text);
+            }
+        }
+    }
+    Err("暂无歌词".into())
+}
+
 /// 自动歌词优先级：
 /// 1. 直接 TTML（QQ 后端 `/lyric/ttml` 内部已做 QRC 解密转 TTML）
 /// 2. QRC / YRC 转 TTML（网易云 `/lyric/new` 的 yrc 逐字歌词保留词级时间轴）
@@ -1191,7 +1377,12 @@ async fn process_task(ctx: &TaskCtx<'_>, task: &DownloadTask, fmt: &str) -> Resu
 
     let mut has_lyric = false;
     if fmt != "none" {
-        match fetch_best_lyric(ctx, task).await {
+        let lyric_result = if fmt == "lrc" {
+            fetch_lrc_only(ctx, task).await.map(|t| (t, "lrc"))
+        } else {
+            fetch_best_lyric(ctx, task).await
+        };
+        match lyric_result {
             Ok((text, actual_fmt)) => {
                 if write_lyric_file(&final_path, actual_fmt, &text).is_ok() {
                     has_lyric = true;
