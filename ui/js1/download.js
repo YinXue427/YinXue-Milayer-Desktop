@@ -144,14 +144,18 @@ var DownloadManager = (function () {
   }
 
   function paintQuality() {
-    var host = $id('dlQualityChips');
+    var info = qualityInfo(downloadLevel);
+    var sub = $id('dlQualitySub');
+    if (sub) sub.textContent = info.sub || '';
+    var host = $id('dlQualitySeg');
     if (!host) return;
     host.innerHTML = qualityList().map(function (q) {
       var on = q.key === downloadLevel;
-      var sub = String(q.sub || '').replace('kbps', 'k');
-      return '<button type="button" class="dl-qchip' + (on ? ' on' : '') + '" data-level="' + esc(q.key) + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '">' +
-        '<span>' + esc(q.label) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') +
-      '</button>';
+      var check = on
+        ? '<svg class="ic dl-seg-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>'
+        : '';
+      return '<button type="button" class="' + (on ? 'on' : '') + '" data-level="' + esc(q.key) + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '">' +
+        check + '<span>' + esc(q.label) + '</span></button>';
     }).join('');
   }
 
@@ -423,8 +427,8 @@ var DownloadManager = (function () {
       paintSeg();
     });
 
-    var qChips = $id('dlQualityChips');
-    if (qChips) qChips.addEventListener('click', function (e) {
+    var qSeg = $id('dlQualitySeg');
+    if (qSeg) qSeg.addEventListener('click', function (e) {
       var item = e.target.closest('[data-level]');
       if (item) chooseQuality(item.dataset.level);
     });
