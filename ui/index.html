@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>YinXue Milayer · 音乐播放器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='.28' y2='1'%3E%3Cstop offset='0' stop-color='%233a3a46'/%3E%3Cstop offset='.55' stop-color='%2317171e'/%3E%3Cstop offset='1' stop-color='%2308080c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22.7' fill='url(%23b)'/%3E%3Crect x='17.2' y='40.2' width='12.1' height='19.5' rx='6' fill='%23fff' opacity='.56'/%3E%3Crect x='43.9' y='22.7' width='12.1' height='54.7' rx='6' fill='%23fff'/%3E%3Crect x='70.7' y='32.8' width='12.1' height='34.4' rx='6' fill='%23fff' opacity='.86'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/main.css?v=341">
+  <link rel="stylesheet" href="css/main.css?v=342">
   <link rel="stylesheet" href="css/desktop.css?v=1">
   <link rel="stylesheet" href="css/amll.css?v=248">
   <style>
@@ -1262,14 +1262,13 @@ try {
         <span class="dl-quality" id="dlQuality">极高</span>
       </div>
       <div class="dl-field">
-        <div class="dl-field-label">歌词格式</div>
-        <div class="dl-seg" id="dlLyricSeg" role="tablist" aria-label="歌词格式">
-          <button type="button" data-fmt="lrc" class="on" role="tab" aria-selected="true">LRC</button>
-          <button type="button" data-fmt="ttml" role="tab" aria-selected="false">TTML</button>
+        <div class="dl-field-label">歌词</div>
+        <div class="dl-seg" id="dlLyricSeg" role="tablist" aria-label="歌词">
+          <button type="button" data-fmt="auto" class="on" role="tab" aria-selected="true">自动</button>
           <button type="button" data-fmt="none" role="tab" aria-selected="false">不下载</button>
         </div>
       </div>
-      <div class="dl-note">自动写入标题、歌手、专辑、序号与封面；歌词与歌曲同名保存。</div>
+      <div class="dl-note">TTML 优先 · QRC / YRC 转 TTML · LRC 兜底</div>
     </div>
     <div class="modal-foot">
       <div class="modal-hint" id="dlHint"></div>
@@ -1410,7 +1409,7 @@ try {
 <script src="js1/native.js?v=1"></script>
 <script src="js1/audio-engine.js?v=2"></script>
 <script src="js1/desktop-library.js?v=2"></script>
-<script src="js1/download.js?v=1"></script>
+<script src="js1/download.js?v=2"></script>
 <script src="js1/desktop-panel.js?v=1"></script>
 <script src="js1/remote-bridge.js?v=1"></script>
 <script src="js1/boot.js?v=270"></script>

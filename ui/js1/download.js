@@ -4,7 +4,7 @@
 
 var DownloadManager = (function () {
   var pending = [];
-  var lyricFmt = 'lrc';
+  var lyricFmt = 'auto';
   var activeJob = null;
   var dockTimer = null;
   var toastTimer = null;
@@ -82,8 +82,9 @@ var DownloadManager = (function () {
     $id('dlCount').textContent = n + ' 首歌曲';
     $id('dlQuality').textContent = levelLabel() + '音质';
     $id('dlTarget').textContent = 'music/';
-    lyricFmt = Store.get('download_lyric_format', 'lrc') || 'lrc';
-    if (['lrc', 'ttml', 'none'].indexOf(lyricFmt) === -1) lyricFmt = 'lrc';
+    lyricFmt = Store.get('download_lyric_format', 'auto') || 'auto';
+    if (lyricFmt === 'lrc' || lyricFmt === 'ttml') lyricFmt = 'auto';
+    if (['auto', 'none'].indexOf(lyricFmt) === -1) lyricFmt = 'auto';
     paintSeg();
     $id('dlHint').textContent = '';
     $id('downloadMask').classList.add('on');

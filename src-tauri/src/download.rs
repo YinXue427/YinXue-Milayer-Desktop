@@ -95,10 +95,10 @@ pub async fn download_batch(
     }
     let paths = state.paths.clone();
     let roots = state.roots.clone();
+    // 歌词默认走自动优先级：TTML → QRC/YRC 转 TTML → LRC；仅显式关闭时不下载
     let fmt = match lyric_format.as_deref() {
-        Some("ttml") => "ttml",
         Some("none") => "none",
-        _ => "lrc",
+        _ => "auto",
     }
     .to_string();
     let total = tasks.len();
@@ -892,111 +892,264 @@ fn yrc_to_lrc(raw: &str) -> String {
     out
 }
 
+fn lyric_is_placeholder(text: &str) -> bool {
+    let lines = parse_lrc_lines(text);
+    if lines.is_empty() {
+        return true;
+    }
+    lines.iter().all(|(_, t)| {
+        let s = t.trim();
+        s.is_empty()
+            || s == "暂无歌词"
+            || s == "暂无歌词。"
+            || s == "暂无歌词,请欣赏"
+            || s == "暂无歌词，请欣赏"
+            || s == "纯音乐，请欣赏"
+    })
+}
+
 fn usable_lrc(raw: &str) -> Option<String> {
     let norm = normalize_lrc(raw);
-    if !parse_lrc_lines(&norm).is_empty() {
+    if !lyric_is_placeholder(&norm) {
         return Some(norm);
     }
     let y = yrc_to_lrc(raw);
-    if !parse_lrc_lines(&y).is_empty() {
+    if !lyric_is_placeholder(&y) && !parse_lrc_lines(&y).is_empty() {
         return Some(y);
     }
     None
 }
 
-async fn fetch_lrc_text(ctx: &TaskCtx<'_>, task: &DownloadTask) -> Result<String, String> {
+struct YrcWord {
+    start: u64,
+    end: u64,
+    text: String,
+}
+
+struct YrcLine {
+    start: u64,
+    end: u64,
+    words: Vec<YrcWord>,
+}
+
+/// 解析 YRC 单行：`[start,dur](wordStart,wordDur,type)字...`
+fn parse_yrc_line(line: &str) -> Option<YrcLine> {
+    let t = line.trim();
+    if !t.starts_with('[') {
+        return None;
+    }
+    let close = t.find(']')?;
+    let inside = &t[1..close];
+    let mut meta = inside.split(',');
+    let start = meta.next()?.trim().parse::<u64>().ok()?;
+    let dur = meta
+        .next()
+        .and_then(|x| x.trim().parse::<u64>().ok())
+        .unwrap_or(0);
+    let mut line_end = start.saturating_add(dur.max(200));
+    let body = &t[close + 1..];
+    let mut words = Vec::new();
+
+    if !body.contains('(') {
+        let text = xml_unescape(body.trim());
+        if !text.is_empty() {
+            words.push(YrcWord {
+                start,
+                end: line_end,
+                text,
+            });
+        }
+    } else {
+        let mut rest = body;
+        while let Some(open) = rest.find('(') {
+            let after = &rest[open + 1..];
+            let Some(end) = after.find(')') else { break };
+            let marker = &after[..end];
+            let mut mit = marker.split(',');
+            let ws = mit
+                .next()
+                .and_then(|x| x.trim().parse::<u64>().ok())
+                .unwrap_or(start);
+            let wd = mit
+                .next()
+                .and_then(|x| x.trim().parse::<u64>().ok())
+                .unwrap_or(0);
+            let ty = mit
+                .next()
+                .and_then(|x| x.trim().parse::<u32>().ok())
+                .unwrap_or(0);
+            let tail = &after[end + 1..];
+            let next_open = tail.find('(').unwrap_or(tail.len());
+            let text = &tail[..next_open];
+            if ty == 0 && !text.is_empty() {
+                let w_end = if wd > 0 { ws.saturating_add(wd) } else { ws };
+                words.push(YrcWord {
+                    start: ws,
+                    end: w_end.max(ws),
+                    text: text.to_string(),
+                });
+                line_end = line_end.max(w_end);
+            }
+            rest = &tail[next_open..];
+        }
+    }
+
+    if words.is_empty() {
+        return None;
+    }
+    Some(YrcLine {
+        start,
+        end: line_end.max(start + 200),
+        words,
+    })
+}
+
+/// YRC 逐字歌词直接转 TTML（保留 `<span>` 逐字时间轴）
+fn yrc_to_ttml(raw: &str) -> Option<String> {
+    let mut lines: Vec<YrcLine> = raw.lines().filter_map(parse_yrc_line).collect();
+    if lines.is_empty() {
+        return None;
+    }
+    lines.sort_by_key(|l| l.start);
+    let mut out = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<tt xmlns=\"http://www.w3.org/ns/ttml\" xmlns:itunes=\"http://music.apple.com/lyric-ttml-internal\" xmlns:ttm=\"http://www.w3.org/ns/ttml#metadata\" xmlns:tts=\"http://www.w3.org/ns/ttml#styling\" itunes:timing=\"Word\" xml:lang=\"zh-CN\">\n  <head>\n    <metadata>\n      <ttm:agent type=\"person\" xml:id=\"v1\"/>\n      <ttm:agent type=\"other\" xml:id=\"v2\"/>\n    </metadata>\n  </head>\n  <body>\n    <div>\n",
+    );
+    for line in &lines {
+        let inner = if line.words.len() > 1 || line.words.iter().any(|w| w.end > w.start) {
+            line.words
+                .iter()
+                .map(|w| {
+                    format!(
+                        "<span begin=\"{}\" end=\"{}\">{}</span>",
+                        format_ttml_time(w.start),
+                        format_ttml_time(w.end.max(w.start + 10)),
+                        xml_escape(&w.text)
+                    )
+                })
+                .collect::<String>()
+        } else {
+            xml_escape(
+                &line
+                    .words
+                    .iter()
+                    .map(|w| w.text.as_str())
+                    .collect::<String>(),
+            )
+        };
+        out.push_str(&format!(
+            "      <p begin=\"{}\" end=\"{}\">{}</p>\n",
+            format_ttml_time(line.start),
+            format_ttml_time(line.end.max(line.start + 200)),
+            inner
+        ));
+    }
+    out.push_str("    </div>\n  </body>\n</tt>\n");
+    Some(out)
+}
+
+fn ttml_from_value(v: &serde_json::Value) -> Option<String> {
+    let raw = v
+        .get("ttml")
+        .and_then(|x| x.as_str())
+        .or_else(|| v.pointer("/ttml/lyric").and_then(|x| x.as_str()))
+        .unwrap_or("")
+        .trim();
+    if raw.contains("<tt") && raw.contains("<p") {
+        Some(raw.to_string())
+    } else {
+        None
+    }
+}
+
+/// 自动歌词优先级：
+/// 1. 直接 TTML（QQ 后端 `/lyric/ttml` 内部已做 QRC 解密转 TTML）
+/// 2. QRC / YRC 转 TTML（网易云 `/lyric/new` 的 yrc 逐字歌词保留词级时间轴）
+/// 3. 以上都没有时回退 LRC
+async fn fetch_best_lyric(
+    ctx: &TaskCtx<'_>,
+    task: &DownloadTask,
+) -> Result<(String, &'static str), String> {
     let base = api_base(task);
-    let url = build_url(
+
+    // 1. 直接 TTML（QQ：/lyric/ttml = QRC → TTML）
+    if task.source == "qq" {
+        if let Ok(url) = build_url(
+            &base,
+            "/lyric/ttml",
+            &[
+                ("id", task.nid.as_str()),
+                ("cookie", task.cookie.as_str()),
+            ],
+        ) {
+            if let Ok(v) = get_json(ctx.client, &url, &task.source).await {
+                if let Some(t) = ttml_from_value(&v) {
+                    return Ok((t, "ttml"));
+                }
+            }
+        }
+    }
+
+    // 2. /lyric/new：先看是否直接带 TTML；其次 YRC → TTML；最后暂存 LRC 兜底
+    let mut lrc_fallback: Option<String> = None;
+    if let Ok(url) = build_url(
         &base,
         "/lyric/new",
         &[
             ("id", task.nid.as_str()),
             ("cookie", task.cookie.as_str()),
         ],
-    )?;
-    if let Ok(v) = get_json(ctx.client, &url, &task.source).await {
-        let lrc = v
-            .pointer("/lrc/lyric")
-            .and_then(|x| x.as_str())
-            .unwrap_or("");
-        if let Some(text) = usable_lrc(lrc) {
-            return Ok(text);
-        }
-        let yrc = v
-            .pointer("/yrc/lyric")
-            .and_then(|x| x.as_str())
-            .unwrap_or("");
-        if !yrc.trim().is_empty() {
-            let y = yrc_to_lrc(yrc);
-            if !parse_lrc_lines(&y).is_empty() {
-                return Ok(y);
+    ) {
+        if let Ok(v) = get_json(ctx.client, &url, &task.source).await {
+            if let Some(t) = ttml_from_value(&v) {
+                return Ok((t, "ttml"));
             }
-            if let Some(text) = usable_lrc(yrc) {
-                return Ok(text);
+            let yrc = v
+                .pointer("/yrc/lyric")
+                .and_then(|x| x.as_str())
+                .unwrap_or("");
+            if !yrc.trim().is_empty() {
+                if let Some(t) = yrc_to_ttml(yrc) {
+                    return Ok((t, "ttml"));
+                }
+                let y = yrc_to_lrc(yrc);
+                if !lyric_is_placeholder(&y) && !parse_lrc_lines(&y).is_empty() {
+                    return Ok((lrc_to_ttml(&y), "ttml"));
+                }
+            }
+            let lrc = v
+                .pointer("/lrc/lyric")
+                .and_then(|x| x.as_str())
+                .unwrap_or("");
+            if let Some(text) = usable_lrc(lrc) {
+                lrc_fallback = Some(text);
             }
         }
     }
-    // 兜底：QQ 的旧 /lyric 接口
-    let old = build_url(
+    if let Some(text) = lrc_fallback {
+        return Ok((text, "lrc"));
+    }
+
+    // 3. 兜底旧 /lyric 接口
+    if let Ok(url) = build_url(
         &base,
         "/lyric",
         &[
             ("id", task.nid.as_str()),
             ("cookie", task.cookie.as_str()),
         ],
-    )?;
-    if let Ok(v) = get_json(ctx.client, &old, &task.source).await {
-        let lrc = v
-            .pointer("/lrc/lyric")
-            .and_then(|x| x.as_str())
-            .unwrap_or("");
-        if let Some(text) = usable_lrc(lrc) {
-            return Ok(text);
-        }
-    }
-    // 最后一层：若 QQ 有 TTML，就反向转 LRC
-    if task.source == "qq" {
-        let ttml_url = build_url(
-            &base,
-            "/lyric/ttml",
-            &[
-                ("id", task.nid.as_str()),
-                ("cookie", task.cookie.as_str()),
-            ],
-        )?;
-        if let Ok(v) = get_json(ctx.client, &ttml_url, &task.source).await {
-            if let Some(t) = v.get("ttml").and_then(|x| x.as_str()) {
-                let converted = ttml_to_lrc(t);
-                if !converted.trim().is_empty() {
-                    return Ok(converted);
-                }
-            }
-        }
-    }
-    Err("暂无歌词".into())
-}
-
-async fn fetch_ttml_text(ctx: &TaskCtx<'_>, task: &DownloadTask) -> Result<String, String> {
-    if task.source == "qq" {
-        let base = api_base(task);
-        let url = build_url(
-            &base,
-            "/lyric/ttml",
-            &[
-                ("id", task.nid.as_str()),
-                ("cookie", task.cookie.as_str()),
-            ],
-        )?;
+    ) {
         if let Ok(v) = get_json(ctx.client, &url, &task.source).await {
-            if let Some(t) = v.get("ttml").and_then(|x| x.as_str()) {
-                if !t.trim().is_empty() {
-                    return Ok(t.to_string());
-                }
+            let lrc = v
+                .pointer("/lrc/lyric")
+                .and_then(|x| x.as_str())
+                .unwrap_or("");
+            if let Some(text) = usable_lrc(lrc) {
+                return Ok((text, "lrc"));
             }
         }
     }
-    let lrc = fetch_lrc_text(ctx, task).await?;
-    Ok(lrc_to_ttml(&lrc))
+
+    Err("暂无歌词".into())
 }
 
 fn write_lyric_file(audio_path: &Path, fmt: &str, text: &str) -> Result<(), String> {
@@ -1038,14 +1191,9 @@ async fn process_task(ctx: &TaskCtx<'_>, task: &DownloadTask, fmt: &str) -> Resu
 
     let mut has_lyric = false;
     if fmt != "none" {
-        let lyric_result = if fmt == "ttml" {
-            fetch_ttml_text(ctx, task).await
-        } else {
-            fetch_lrc_text(ctx, task).await
-        };
-        match lyric_result {
-            Ok(text) => {
-                if write_lyric_file(&final_path, fmt, &text).is_ok() {
+        match fetch_best_lyric(ctx, task).await {
+            Ok((text, actual_fmt)) => {
+                if write_lyric_file(&final_path, actual_fmt, &text).is_ok() {
                     has_lyric = true;
                 }
             }
