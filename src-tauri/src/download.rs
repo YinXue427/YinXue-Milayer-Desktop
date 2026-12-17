@@ -17,8 +17,188 @@ use crate::library;
 use crate::state::{AllowedRoots, AppPaths, DesktopState};
 
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Milayer/2.79 Safari/537.36";
-const CONCURRENCY: usize = 4;
+const DEFAULT_CONCURRENCY: usize = 4;
+const MAX_CONCURRENCY: usize = 24;
 const PROBE_CONCURRENCY: usize = 6;
+
+/// 当前 / 最近一次下载任务快照，供独立「下载管理」窗口在错过事件后补状态。
+static JOB_SNAPSHOT: std::sync::Mutex<Option<serde_json::Value>> = std::sync::Mutex::new(None);
+
+fn init_job_snapshot(job: &str, tasks: &[DownloadTask], total: usize, concurrency: usize) {
+    let items: Vec<serde_json::Value> = tasks
+        .iter()
+        .enumerate()
+        .map(|(i, t)| {
+            serde_json::json!({
+                "index": i + 1,
+                "title": if t.title.is_empty() { format!("歌曲 {}", i + 1) } else { t.title.clone() },
+                "artist": t.artist,
+                "album": t.album,
+                "source": t.source,
+                "nid": t.nid,
+                "status": "queued",
+                "received": 0i64,
+                "total": 0i64,
+                "percent": 0u32,
+                "file": "",
+                "lyric": false,
+                "error": ""
+            })
+        })
+        .collect();
+    let snap = serde_json::json!({
+        "job": job,
+        "total": total,
+        "done": 0,
+        "ok": 0,
+        "bad": 0,
+        "lyricCount": 0,
+        "activeCount": 0,
+        "jobFrac": 0.0,
+        "state": "running",
+        "concurrency": concurrency,
+        "items": items
+    });
+    if let Ok(mut guard) = JOB_SNAPSHOT.lock() {
+        *guard = Some(snap);
+    }
+}
+
+fn update_job_snapshot(p: &serde_json::Value) {
+    let job_id = match p.get("job").and_then(|v| v.as_str()) {
+        Some(s) => s,
+        None => return,
+    };
+    let state = p.get("state").and_then(|v| v.as_str()).unwrap_or("");
+    let Ok(mut guard) = JOB_SNAPSHOT.lock() else { return };
+    let Some(snap) = guard.as_mut() else { return };
+    if snap.get("job").and_then(|v| v.as_str()) != Some(job_id) {
+        return;
+    }
+    let num = |k: &str| p.get(k).and_then(|v| v.as_i64()).unwrap_or(0);
+    match state {
+        "start" => {
+            if let Some(total) = p.get("total").and_then(|v| v.as_i64()) {
+                snap["total"] = serde_json::json!(total);
+            }
+            snap["state"] = serde_json::json!("running");
+        }
+        "downloading" => {
+            let idx = num("index") as usize;
+            let received = num("received");
+            let total_bytes = num("total_bytes");
+            let pct = if total_bytes > 0 {
+                ((received as f64 / total_bytes as f64) * 100.0).clamp(0.0, 100.0) as u32
+            } else {
+                0
+            };
+            if let Some(items) = snap.get_mut("items").and_then(|v| v.as_array_mut()) {
+                if let Some(item) = items.get_mut(idx.saturating_sub(1)) {
+                    item["status"] = serde_json::json!("downloading");
+                    if let Some(t) = p.get("title").and_then(|v| v.as_str()) {
+                        if !t.is_empty() {
+                            item["title"] = serde_json::json!(t);
+                        }
+                    }
+                    item["received"] = serde_json::json!(received);
+                    item["total"] = serde_json::json!(total_bytes);
+                    item["percent"] = serde_json::json!(pct);
+                }
+            }
+        }
+        "done" => {
+            let idx = num("index") as usize;
+            if let Some(items) = snap.get_mut("items").and_then(|v| v.as_array_mut()) {
+                if let Some(item) = items.get_mut(idx.saturating_sub(1)) {
+                    item["status"] = serde_json::json!("done");
+                    item["percent"] = serde_json::json!(100u32);
+                    let total_val = item.get("total").and_then(|v| v.as_i64()).unwrap_or(0);
+                    let cur_rec = item.get("received").and_then(|v| v.as_i64()).unwrap_or(0);
+                    if total_val > 0 {
+                        item["received"] = serde_json::json!(cur_rec.max(total_val));
+                    }
+                    item["file"] = p.get("file").cloned().unwrap_or(serde_json::json!(""));
+                    item["lyric"] = p.get("lyric").cloned().unwrap_or(serde_json::json!(false));
+                    item["error"] = serde_json::json!("");
+                }
+            }
+        }
+        "error" => {
+            let idx = num("index") as usize;
+            if let Some(items) = snap.get_mut("items").and_then(|v| v.as_array_mut()) {
+                if let Some(item) = items.get_mut(idx.saturating_sub(1)) {
+                    item["status"] = serde_json::json!("error");
+                    item["error"] = p.get("error").cloned().unwrap_or(serde_json::json!("下载失败"));
+                }
+            }
+        }
+        "complete" => {
+            snap["state"] = serde_json::json!("complete");
+            snap["jobFrac"] = serde_json::json!(1.0);
+            snap["done"] = snap.get("total").cloned().unwrap_or(serde_json::json!(0));
+            snap["ok"] = p.get("succeeded").cloned().unwrap_or(serde_json::json!(0));
+            snap["bad"] = p.get("failed").cloned().unwrap_or(serde_json::json!(0));
+        }
+        _ => {}
+    }
+    if state != "complete" {
+        if let Some(items) = snap.get("items").and_then(|v| v.as_array()) {
+            let total = snap.get("total").and_then(|v| v.as_i64()).unwrap_or(0).max(1);
+            let mut done = 0i64;
+            let mut ok = 0i64;
+            let mut bad = 0i64;
+            let mut lyric_count = 0i64;
+            let mut active = 0i64;
+            let mut frac = 0.0f64;
+            for item in items {
+                let st = item.get("status").and_then(|v| v.as_str()).unwrap_or("");
+                match st {
+                    "done" => {
+                        done += 1;
+                        ok += 1;
+                        frac += 1.0;
+                        let ly = item.get("lyric");
+                        let has = match ly {
+                            Some(serde_json::Value::Bool(b)) => *b,
+                            Some(serde_json::Value::String(s)) => !s.is_empty(),
+                            _ => false,
+                        };
+                        if has {
+                            lyric_count += 1;
+                        }
+                    }
+                    "error" => {
+                        done += 1;
+                        bad += 1;
+                        frac += 1.0;
+                    }
+                    "downloading" => {
+                        active += 1;
+                        let pct = item.get("percent").and_then(|v| v.as_i64()).unwrap_or(0);
+                        frac += pct as f64 / 100.0;
+                    }
+                    _ => {}
+                }
+            }
+            snap["done"] = serde_json::json!(done);
+            snap["ok"] = serde_json::json!(ok);
+            snap["bad"] = serde_json::json!(bad);
+            snap["lyricCount"] = serde_json::json!(lyric_count);
+            snap["activeCount"] = serde_json::json!(active);
+            snap["jobFrac"] = serde_json::json!((frac / total as f64).clamp(0.0, 1.0));
+        }
+    }
+}
+
+fn emit_progress(app: &AppHandle, payload: serde_json::Value) {
+    update_job_snapshot(&payload);
+    let _ = app.emit("download://progress", payload);
+}
+
+#[tauri::command]
+pub fn download_job_snapshot() -> Option<serde_json::Value> {
+    JOB_SNAPSHOT.lock().ok().and_then(|g| g.clone())
+}
 
 #[derive(Deserialize, Clone, Debug)]
 pub struct DownloadTask {
@@ -90,6 +270,7 @@ pub async fn download_batch(
     state: State<'_, DesktopState>,
     tasks: Vec<DownloadTask>,
     lyric_format: Option<String>,
+    concurrency: Option<u32>,
 ) -> Result<usize, String> {
     if tasks.is_empty() {
         return Err("没有可下载的歌曲".into());
@@ -107,9 +288,12 @@ pub async fn download_batch(
     .to_string();
     let total = tasks.len();
     let job = format!("dl-{}", now_ms());
+    let concurrency = (concurrency.unwrap_or(DEFAULT_CONCURRENCY as u32) as usize)
+        .clamp(1, MAX_CONCURRENCY);
+    init_job_snapshot(&job, &tasks, total, concurrency);
     let app2 = app.clone();
     tauri::async_runtime::spawn(async move {
-        run_job(app2, paths, roots, job, tasks, fmt).await;
+        run_job(app2, paths, roots, job, tasks, fmt, concurrency).await;
     });
     Ok(total)
 }
@@ -263,6 +447,51 @@ pub fn download_open_music_dir(
         .map_err(|e| e.to_string())
 }
 
+
+/// 列出根目录 `music/` 中已下载的歌曲（带文件大小），供下载管理器管理。
+#[tauri::command]
+pub async fn download_music_tracks(state: State<'_, DesktopState>) -> Result<Vec<library::Track>, String> {
+    let paths = state.paths.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let id = library::ensure_music_folder(&paths)?;
+        library::tracks_in_folder(&paths, Some(id))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// 删除 `music/` 中某首已下载歌曲（含同名歌词与索引记录），不允许删除其他文件夹的文件。
+#[tauri::command]
+pub async fn download_delete_track(
+    app: AppHandle,
+    state: State<'_, DesktopState>,
+    id: i64,
+) -> Result<(), String> {
+    let paths = state.paths.clone();
+    let roots = state.roots.clone();
+    let music_root = paths
+        .music
+        .canonicalize()
+        .unwrap_or_else(|_| paths.music.clone());
+    let raw_path = library::track_path(&paths, id)?;
+    let file_path = PathBuf::from(&raw_path);
+    let canonical = file_path
+        .canonicalize()
+        .unwrap_or_else(|_| file_path.clone());
+    if !canonical.starts_with(&music_root) {
+        return Err("只能删除 music 文件夹中的下载歌曲".into());
+    }
+    if canonical.exists() {
+        std::fs::remove_file(&canonical).map_err(|e| format!("删除歌曲失败：{e}"))?;
+    }
+    let _ = std::fs::remove_file(canonical.with_extension("lrc"));
+    let _ = std::fs::remove_file(canonical.with_extension("ttml"));
+    let _ = std::fs::remove_file(canonical.with_extension("jpg"));
+    library::forget_track(&paths, id)?;
+    library::rescan_music(&app, &paths, &roots);
+    Ok(())
+}
+
 async fn run_job(
     app: AppHandle,
     paths: AppPaths,
@@ -270,10 +499,11 @@ async fn run_job(
     job: String,
     tasks: Vec<DownloadTask>,
     fmt: String,
+    concurrency: usize,
 ) {
     let total = tasks.len();
-    let _ = app.emit(
-        "download://progress",
+    emit_progress(
+        &app,
         serde_json::json!({"job": job, "state": "start", "total": total}),
     );
 
@@ -307,8 +537,8 @@ async fn run_job(
             let title = task.title.clone();
             let nid = task.nid.clone();
             let source = task.source.clone();
-            let _ = app.emit(
-                "download://progress",
+            emit_progress(
+                &app,
                 serde_json::json!({
                     "job": job, "state": "downloading", "index": idx + 1, "total": total,
                     "nid": nid, "source": source, "title": title, "received": 0i64, "total_bytes": 0i64
@@ -317,8 +547,8 @@ async fn run_job(
             match process_task(&ctx, &task, &fmt).await {
                 Ok(done) => {
                     succeeded.fetch_add(1, Ordering::SeqCst);
-                    let _ = app.emit(
-                        "download://progress",
+                    emit_progress(
+                        &app,
                         serde_json::json!({
                             "job": job, "state": "done", "index": idx + 1, "total": total,
                             "nid": task.nid, "source": task.source, "title": task.title,
@@ -328,8 +558,8 @@ async fn run_job(
                 }
                 Err(err) => {
                     failed.fetch_add(1, Ordering::SeqCst);
-                    let _ = app.emit(
-                        "download://progress",
+                    emit_progress(
+                        &app,
                         serde_json::json!({
                             "job": job, "state": "error", "index": idx + 1, "total": total,
                             "nid": task.nid, "source": task.source, "title": task.title,
@@ -340,14 +570,14 @@ async fn run_job(
             }
         }
     }))
-    .buffer_unordered(CONCURRENCY);
+    .buffer_unordered(concurrency);
 
     let _: Vec<()> = stream.collect().await;
 
     let ok = succeeded.load(Ordering::SeqCst);
     let bad = failed.load(Ordering::SeqCst);
-    let _ = app.emit(
-        "download://progress",
+    emit_progress(
+        &app,
         serde_json::json!({
             "job": job, "state": "complete", "total": total,
             "succeeded": ok, "failed": bad
@@ -596,8 +826,8 @@ async fn download_audio(
         if emitted.elapsed() >= Duration::from_millis(220) {
             emitted = Instant::now();
             last_received = received;
-            let _ = ctx.app.emit(
-                "download://progress",
+            emit_progress(
+                ctx.app,
                 serde_json::json!({
                     "job": ctx.job, "state": "downloading",
                     "index": ctx.index + 1, "total": ctx.total,
@@ -609,8 +839,8 @@ async fn download_audio(
         }
     }
     if total_bytes > 0 && last_received < received {
-        let _ = ctx.app.emit(
-            "download://progress",
+        emit_progress(
+            ctx.app,
             serde_json::json!({
                 "job": ctx.job, "state": "downloading",
                 "index": ctx.index + 1, "total": ctx.total,

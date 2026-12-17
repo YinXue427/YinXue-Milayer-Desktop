@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>下载管理 · Milayer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23111'/%3E%3Crect x='43' y='22' width='12' height='56' rx='6' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/subwindow.css?v=6">
+<link rel="stylesheet" href="css/downloads-window.css?v=1">
+</head>
+<body class="sub-window" data-page="downloads">
+
+<div class="win">
+  <header class="titlebar" data-tauri-drag-region>
+    <div class="tb-title" data-tauri-drag-region>
+      <svg class="tb-logo" viewBox="0 0 512 512" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#3a3a46"/><stop offset="1" stop-color="#0a0a0e"/></linearGradient></defs>
+        <rect width="512" height="512" rx="116" fill="url(#lg)"/>
+        <rect x="88" y="206" width="62" height="100" rx="31" fill="#fff" opacity=".45"/>
+        <rect x="225" y="116" width="62" height="280" rx="31" fill="#fff"/>
+        <rect x="362" y="168" width="62" height="176" rx="31" fill="#fff" opacity=".78"/>
+      </svg>
+      <span>下载管理</span>
+    </div>
+    <div class="seg dlw-tabs" id="tabs" role="tablist" aria-label="下载管理视图">
+      <button class="on" data-tab="active" role="tab" aria-selected="true">下载中 <em id="activeCount">0</em></button>
+      <button data-tab="done" role="tab" aria-selected="false">已下载 <em id="doneCount">0</em></button>
+    </div>
+    <div class="tb-actions">
+      <button class="tb-action" id="folderBtn" title="打开 music 文件夹" aria-label="打开 music 文件夹">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.4h7a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+      </button>
+      <button class="tb-action" id="settingsBtn" title="下载设置" aria-label="下载设置" aria-expanded="false">
+        <svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 8.9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.14.37.48.64.87.73H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.27z"/></svg>
+      </button>
+      <button class="win-close" id="winClose" title="关闭" aria-label="关闭">
+        <svg viewBox="0 0 14 14"><path d="M3.6 3.6l6.8 6.8M10.4 3.6l-6.8 6.8"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="dlw-settings" id="settings">
+    <div class="dlw-set-card">
+      <div class="dlw-set-row">
+        <div class="row-text">
+          <span class="label">并发下载歌曲数</span>
+          <span class="sub">同时下载上限 24 首，新任务生效</span>
+        </div>
+        <div class="dlw-conc"><b id="concVal">4</b><span>首</span></div>
+      </div>
+      <div class="dlw-slider-wrap">
+        <span>1</span>
+        <input class="slider" type="range" id="concRange" min="1" max="24" step="1" value="4" aria-label="并发下载歌曲数">
+        <span>24</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="dlw-body">
+    <section class="dlw-pane on" id="paneActive">
+      <div class="dlw-job" id="jobCard" hidden>
+        <div class="dlw-job-head">
+          <div>
+            <b id="jobTitle">正在下载</b>
+            <span id="jobSub"></span>
+          </div>
+          <span id="jobPct">0%</span>
+        </div>
+        <div class="dlw-job-bar"><i id="jobBar"></i></div>
+      </div>
+      <div class="dlw-list" id="activeList"></div>
+      <div class="dlw-empty" id="activeEmpty">
+        <div class="dlw-empty-icon">
+          <svg viewBox="0 0 24 24" class="ic"><path d="M12 4.2v10.6"/><path d="M7.6 10.8L12 15.2l4.4-4.4"/><path d="M5 19.5h14"/></svg>
+        </div>
+        <div class="dlw-empty-title">暂无下载任务</div>
+        <div class="dlw-empty-sub">从歌曲或歌单发起下载后，进度会显示在这里</div>
+      </div>
+    </section>
+
+    <section class="dlw-pane" id="paneDone">
+      <div class="dlw-list" id="doneList"></div>
+      <div class="dlw-empty" id="doneEmpty">
+        <div class="dlw-empty-icon">
+          <svg viewBox="0 0 24 24" class="ic"><path d="M3.5 7.2a2 2 0 0 1 2-2h4.2l2 2.2h6.8a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M9.5 14.5V11l5-1v3.5"/><circle cx="8" cy="15" r="1.6"/><circle cx="13" cy="14" r="1.6"/></svg>
+        </div>
+        <div class="dlw-empty-title">还没有下载的歌曲</div>
+        <div class="dlw-empty-sub">下载完成的歌曲会保存在 music 文件夹并出现在这里</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"><span id="toastText"></span></div>
+
+<script src="js1/downloads-window.js?v=1"></script>
+</body>
+</html>

@@ -9,6 +9,41 @@
 
   function set(key, val) { try { Store.set(key, val); } catch (e) {} }
 
+  function applyMusicSource(value) {
+    var want = value === 'qq' ? 'qq' : 'netease';
+    if (want === musicSource) {
+      if (typeof renderAccountCards === 'function') renderAccountCards();
+      return;
+    }
+    set('music_source', want);
+    musicSource = want;
+    userCookie = Store.get(musicSource === 'qq' ? 'qq_cookie' : 'netease_cookie', '') || '';
+    likedNids = new Set(Store.get('liked_nids', []) || []);
+    if (typeof resetAccountState === 'function') resetAccountState();
+    if (typeof songs !== 'undefined') songs.forEach(function (s) {
+      if (isOnlineSource(s.source)) { s.url = null; s.loading = false; s.level = null; }
+    });
+    try { applyApiBaseForSource(musicSource); } catch (e) {}
+    API.setSource(musicSource).then(function () {
+      if (userCookie) {
+        verifyCookie();
+      } else {
+        isLoggedIn = false;
+        if (typeof updateLoginUI === 'function') updateLoginUI();
+        if (typeof renderAccountFavArtists === 'function') renderAccountFavArtists();
+        if (typeof renderAccountFavPlaylists === 'function') renderAccountFavPlaylists();
+        if (typeof refreshSidebar === 'function') refreshSidebar(null);
+        if (typeof loadAccountContent === 'function') loadAccountContent();
+      }
+      if (typeof renderAccountCards === 'function') renderAccountCards();
+      if (typeof loadHomeContent === 'function') loadHomeContent();
+      toast(musicSource === 'qq' ? '已切换到 QQ 音乐' : '已切换到网易云音乐');
+    }).catch(function (e) {
+      toast('切换失败：' + (e.message || '当前接口不支持音源切换'));
+    });
+  }
+  window.MilayerApplyMusicSource = applyMusicSource;
+
   T.event.listen('milayer://setting-changed', function (ev) {
     var p = (ev && ev.payload) || {};
     var key = p.key, value = p.value;
@@ -77,30 +112,11 @@
           });
           break;
         case 'music_source':
-          set('music_source', value);
-          musicSource = value === 'qq' ? 'qq' : 'netease';
-          userCookie = Store.get(musicSource === 'qq' ? 'qq_cookie' : 'netease_cookie', '') || '';
-          likedNids = new Set(Store.get('liked_nids', []) || []);
-          if (typeof songs !== 'undefined') songs.forEach(function (s) {
-            if (isOnlineSource(s.source)) { s.url = null; s.loading = false; s.level = null; }
-          });
-          API.setSource(musicSource).then(function () {
-            if (userCookie) verifyCookie();
-            else {
-              isLoggedIn = false;
-              if (typeof updateLoginUI === 'function') updateLoginUI();
-              if (typeof renderAccountFavArtists === 'function') renderAccountFavArtists();
-              if (typeof renderAccountFavPlaylists === 'function') renderAccountFavPlaylists();
-              if (typeof refreshSidebar === 'function') refreshSidebar(null);
-            }
-            loadHomeContent();
-            toast(musicSource === 'qq' ? '已切换到 QQ 音乐' : '已切换到网易云音乐');
-          }).catch(function (e) {
-            toast('切换失败：' + (e.message || '当前接口不支持音源切换'));
-          });
+          applyMusicSource(value);
           break;
         case 'qq_cookie':
           set('qq_cookie', value);
+          if (typeof invalidateAccountProfile === 'function') invalidateAccountProfile('qq');
           if (musicSource === 'qq') {
             userCookie = value || '';
             if (userCookie) verifyCookie();
@@ -108,6 +124,8 @@
               isLoggedIn = false;
               if (typeof updateLoginUI === 'function') updateLoginUI();
             }
+          } else if (typeof loadAccountProfiles === 'function') {
+            loadAccountProfiles(true);
           }
           break;
         case 'play_mode':

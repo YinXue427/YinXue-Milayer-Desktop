@@ -39,6 +39,7 @@ pub struct Track {
     pub sample_rate: i64,
     pub bit_depth: i64,
     pub channels: i64,
+    pub size: i64,
 }
 
 pub fn init_db(path: &Path) -> rusqlite::Result<()> {
@@ -241,43 +242,61 @@ pub async fn library_rescan(
     Ok(())
 }
 
+pub fn tracks_in_folder(paths: &AppPaths, folder_id: Option<i64>) -> Result<Vec<Track>, String> {
+    let conn = db(&paths.db)?;
+    let sql = "SELECT id, folder_id, path, title, artist, album, duration, cover, lrc,
+                      codec, bitrate, sample_rate, bit_depth, channels, size
+               FROM tracks WHERE (?1 IS NULL OR folder_id=?1)
+               ORDER BY artist COLLATE NOCASE, album COLLATE NOCASE, title COLLATE NOCASE";
+    let mut stmt = conn.prepare(sql).map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map(params![folder_id], |r| {
+            Ok(Track {
+                id: r.get(0)?,
+                folder_id: r.get(1)?,
+                path: r.get(2)?,
+                title: r.get(3)?,
+                artist: r.get(4)?,
+                album: r.get(5)?,
+                duration: r.get(6)?,
+                cover: r.get(7)?,
+                lrc: r.get(8)?,
+                codec: r.get(9)?,
+                bitrate: r.get(10)?,
+                sample_rate: r.get(11)?,
+                bit_depth: r.get(12)?,
+                channels: r.get(13)?,
+                size: r.get(14)?,
+            })
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(rows.flatten().collect())
+}
+
 #[tauri::command]
 pub async fn library_tracks(
     state: State<'_, DesktopState>,
     folder_id: Option<i64>,
 ) -> Result<Vec<Track>, String> {
     let paths = state.paths.clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        let conn = db(&paths.db)?;
-        let sql = "SELECT id, folder_id, path, title, artist, album, duration, cover, lrc,
-                          codec, bitrate, sample_rate, bit_depth, channels
-                   FROM tracks WHERE (?1 IS NULL OR folder_id=?1)
-                   ORDER BY artist COLLATE NOCASE, album COLLATE NOCASE, title COLLATE NOCASE";
-        let mut stmt = conn.prepare(sql).map_err(|e| e.to_string())?;
-        let rows = stmt
-            .query_map(params![folder_id], |r| {
-                Ok(Track {
-                    id: r.get(0)?,
-                    folder_id: r.get(1)?,
-                    path: r.get(2)?,
-                    title: r.get(3)?,
-                    artist: r.get(4)?,
-                    album: r.get(5)?,
-                    duration: r.get(6)?,
-                    cover: r.get(7)?,
-                    lrc: r.get(8)?,
-                    codec: r.get(9)?,
-                    bitrate: r.get(10)?,
-                    sample_rate: r.get(11)?,
-                    bit_depth: r.get(12)?,
-                    channels: r.get(13)?,
-                })
-            })
-            .map_err(|e| e.to_string())?;
-        Ok::<Vec<Track>, String>(rows.flatten().collect())
+    tauri::async_runtime::spawn_blocking(move || tracks_in_folder(&paths, folder_id))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+pub fn track_path(paths: &AppPaths, id: i64) -> Result<String, String> {
+    let conn = db(&paths.db)?;
+    conn.query_row("SELECT path FROM tracks WHERE id=?1", params![id], |r| {
+        r.get::<_, String>(0)
     })
-    .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| format!("找不到歌曲：{e}"))
+}
+
+pub fn forget_track(paths: &AppPaths, id: i64) -> Result<(), String> {
+    let conn = db(&paths.db)?;
+    conn.execute("DELETE FROM tracks WHERE id=?1", params![id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[tauri::command]

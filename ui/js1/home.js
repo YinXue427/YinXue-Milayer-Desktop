@@ -24,10 +24,28 @@ async function loadRecommendPlaylists() {
     const list = await API.getRecommend();
     homeList = list.map(p => ({
       id: ++uid, nid: p.id, name: p.name, artist: `歌单 · ${formatNum(p.playCount)} 播放`,
-      cover: normalizePic(p.picUrl), hasExternalCover: true, lyrics: [], dur: 0, source: 'playlist'
+      cover: normalizePic(p.picUrl), hasExternalCover: true, lyrics: [], dur: 0, source: 'playlist', apiSource: musicSource
     }));
     renderHomeGrid();
   } catch(e) { console.warn('推荐歌单加载失败', e); }
+}
+
+async function openGuessYouLike() {
+  if (musicSource !== 'qq') return;
+  if (!isLoggedIn) {
+    if (typeof openLoginFor === 'function') openLoginFor('qq');
+    return;
+  }
+  openListDetailSkeleton('猜你喜欢', '根据你的口味持续更新');
+  try {
+    const songs = await API.getGuessYouLike();
+    if ($('detailName').textContent !== '猜你喜欢') return;
+    fillDetailWithSongs(songs, '为你推荐');
+  } catch (e) {
+    $('detailSub').textContent = '加载失败';
+    $('detailGridList').innerHTML = '<div class="account-loading">加载失败，请返回重试</div>';
+    toast('加载失败：' + e.message);
+  }
 }
 
 function loadHomeContent() {

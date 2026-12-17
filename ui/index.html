@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>YinXue Milayer · 音乐播放器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='.28' y2='1'%3E%3Cstop offset='0' stop-color='%233a3a46'/%3E%3Cstop offset='.55' stop-color='%2317171e'/%3E%3Cstop offset='1' stop-color='%2308080c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22.7' fill='url(%23b)'/%3E%3Crect x='17.2' y='40.2' width='12.1' height='19.5' rx='6' fill='%23fff' opacity='.56'/%3E%3Crect x='43.9' y='22.7' width='12.1' height='54.7' rx='6' fill='%23fff'/%3E%3Crect x='70.7' y='32.8' width='12.1' height='34.4' rx='6' fill='%23fff' opacity='.86'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/main.css?v=344">
+  <link rel="stylesheet" href="css/main.css?v=353">
   <link rel="stylesheet" href="css/desktop.css?v=1">
   <link rel="stylesheet" href="css/amll.css?v=248">
   <style>
@@ -93,6 +93,10 @@ try {
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M6.4 6.4a8 8 0 0 0 0 11.2"/><path d="M17.6 6.4a8 8 0 0 1 0 11.2"/><path d="M3.5 3.5a12 12 0 0 0 0 17"/><path d="M20.5 3.5a12 12 0 0 1 0 17"/></svg>
           <span>随心听</span>
         </button>
+        <button class="sb-nav-item" data-index="4">
+          <svg viewBox="0 0 24 24"><circle cx="7.8" cy="17.1" r="2.4"/><circle cx="16.8" cy="15.2" r="2.4"/><path d="M10.2 17.1V6.4l9-1.9v10.7"/><path d="M10.2 8.8l9-1.9"/></svg>
+          <span>音乐库</span>
+        </button>
         <button class="sb-nav-item" data-index="2">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6"/><path d="M20.2 20.2l-4.3-4.3"/></svg>
           <span>搜索</span>
@@ -100,10 +104,6 @@ try {
         <button class="sb-nav-item" data-index="3">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c0-4 3.4-6 7.5-6s7.5 2 7.5 6"/></svg>
           <span>我的</span>
-        </button>
-        <button class="sb-nav-item" data-index="4">
-          <svg viewBox="0 0 24 24"><path d="M4 6.2A1.7 1.7 0 0 1 5.7 4.5h4.6l1.7 1.7h6.3A1.7 1.7 0 0 1 20 7.9v10.4a1.7 1.7 0 0 1-1.7 1.7H5.7A1.7 1.7 0 0 1 4 18.3z"/><path d="M10.2 15.6a1.8 1.8 0 1 0 1.8-1.8V10l4-1v3.8"/></svg>
-          <span>音乐库</span>
         </button>
       </nav>
 
@@ -144,14 +144,17 @@ try {
       <div class="sb-account" id="sbAccount">
         <div class="sb-account-guest" id="sbGuest">
           <div class="sb-guest-icon">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c0-4 3.4-6 7.5-6s7.5 2 7.5 6"/></svg>
+            <img class="sb-guest-brand" id="sbGuestBrand" src="img/brand-netease.png" alt="">
           </div>
           <button class="sb-login-btn" id="sbLoginBtn">登录网易云</button>
         </div>
         <div class="sb-account-user" id="sbUser" style="display:none;">
           <img class="sb-user-avatar" id="sbUserAvatar" referrerpolicy="no-referrer" alt="">
           <div class="sb-user-info">
-            <div class="sb-user-name" id="sbUserName">—</div>
+            <div class="sb-user-name-row">
+              <img class="sb-user-brand" id="sbUserBrand" src="img/brand-netease.png" alt="">
+              <div class="sb-user-name" id="sbUserName">—</div>
+            </div>
             <div class="sb-user-sub" id="sbUserSub"></div>
           </div>
           <button class="sb-logout" id="sbLogoutBtn" title="退出登录">
@@ -638,20 +641,36 @@ try {
   <div class="tour" id="tour" aria-hidden="true">
     <div class="tour-spot" id="tourSpot"></div>
     <div class="tour-card" id="tourCard">
+      <div class="tour-progress" id="tourDots"></div>
       <div class="tour-top">
-        <span class="tour-step" id="tourStep">1 / 4</span>
+        <div class="tour-brand">
+          <span class="tour-brand-mark"><i></i><i></i><i></i></span>
+          <span class="tour-brand-name">YinXue Milayer</span>
+          <span class="tour-brand-div"></span>
+          <span class="tour-step" id="tourStep">01 / 07</span>
+        </div>
         <button class="tour-skip" id="tourSkip">跳过</button>
       </div>
       <div class="tour-body">
-        <div class="tour-icon" id="tourIcon"></div>
-        <h3 class="tour-title" id="tourTitle"></h3>
+        <div class="tour-head">
+          <div class="tour-icon" id="tourIcon"></div>
+          <div class="tour-heading">
+            <div class="tour-kicker" id="tourKicker"></div>
+            <h3 class="tour-title" id="tourTitle"></h3>
+          </div>
+        </div>
         <p class="tour-desc" id="tourDesc"></p>
         <div class="tour-extra" id="tourExtra"></div>
       </div>
       <div class="tour-foot">
-        <button class="tour-prev" id="tourPrev">上一步</button>
-        <div class="tour-dots" id="tourDots"></div>
-        <button class="btn primary" id="tourNext">下一步</button>
+        <button class="tour-prev" id="tourPrev">
+          <svg viewBox="0 0 24 24"><path d="M14.5 6.5L9 12l5.5 5.5"/></svg><span>上一步</span>
+        </button>
+        <div class="tour-keys">← → 切换 <span>·</span> Enter 继续</div>
+        <button class="tour-next" id="tourNext">
+          <span id="tourNextLabel">下一步</span>
+          <svg viewBox="0 0 24 24"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg>
+        </button>
       </div>
     </div>
   </div>
@@ -683,18 +702,15 @@ try {
         <div class="nav-indicator" id="navIndicator"></div>
         <button class="nav-tab active" data-index="0">主页</button>
         <button class="nav-tab" data-index="1">随心听</button>
+        <button class="nav-tab" data-index="4">音乐库</button>
         <button class="nav-tab" data-index="2">搜索</button>
         <button class="nav-tab" data-index="3">我的</button>
-        <button class="nav-tab" data-index="4">音乐库</button>
       </div>
       <div class="nav-right">
         <button class="btn ghost" id="navSidebarBtn" title="切换为侧边导航" style="display:none;">
           <svg class="ic" viewBox="0 0 24 24" style="width:17px;height:17px;margin-right:2px;"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 4.5v15" stroke="currentColor" stroke-width="1.7"/></svg>侧边栏
         </button>
         <button class="btn ghost" id="navLoginBtn">登录</button>
-        <button class="btn primary" id="openImport">
-          <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>导入
-        </button>
       </div>
     </nav>
 
@@ -850,28 +866,14 @@ try {
 
         <!-- Tab 3: 我的 -->
         <div class="tab-content" id="tabMy">
-          <!-- 未登录 -->
-          <div class="account-guest" id="accountGuest">
-            <div class="account-guest-avatar">
-              <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
-            </div>
-            <h2 class="account-guest-title" id="accountGuestTitle">登录网易云音乐</h2>
-            <p class="account-guest-desc" id="accountGuestDesc">登录后同步你的歌单、我喜欢的音乐、每日推荐与私人雷达</p>
-            <button class="btn primary" id="accountLoginBtn">立即登录</button>
+          <div class="acct-head">
+            <h1 class="acct-title">我的</h1>
           </div>
+          <!-- 双平台账号卡片：网易云 / QQ 音乐 -->
+          <div class="acct-cards" id="accountCards"></div>
 
-          <!-- 已登录 -->
+          <!-- 当前音源账号内容（登录后显示） -->
           <div class="account-content" id="accountContent" style="display:none;">
-            <div class="account-profile">
-              <img class="account-avatar" id="accountAvatar" referrerpolicy="no-referrer" alt="头像">
-              <div class="account-info">
-                <div class="account-nickname" id="accountNickname">—</div>
-                <div class="account-sign" id="accountSign"></div>
-                <div class="account-meta" id="accountMeta"></div>
-              </div>
-              <button class="btn ghost tiny" id="accountLogoutBtn">退出登录</button>
-            </div>
-
             <div class="account-shortcuts">
               <button class="account-shortcut" data-shortcut="liked">
                 <span class="shortcut-icon"><svg viewBox="0 0 24 24"><path d="M12 20.3s-6.9-4.3-9.2-8.6C.9 8.1 2.6 4.4 6 4.4c2 0 3.4 1.1 6 3.5 2.6-2.4 4-3.5 6-3.5 3.4 0 5.1 3.7 3.2 7.3-2.3 4.3-9.2 8.6-9.2 8.6z"/></svg></span>
@@ -898,24 +900,24 @@ try {
               <div class="grid-list" id="accountPlaylistGrid"></div>
             </div>
 
-          <!-- 收藏 & 关注的歌手（仅登录后显示） -->
-          <div class="section-block" id="accountFavArtistsBlock">
-            <div class="section-head">
-              <h2>关注的歌手</h2>
-              <span class="head-sub" id="accountFavArtistCount"></span>
+            <!-- 收藏 & 关注的歌手（仅登录后显示） -->
+            <div class="section-block" id="accountFavArtistsBlock">
+              <div class="section-head">
+                <h2>关注的歌手</h2>
+                <span class="head-sub" id="accountFavArtistCount"></span>
+              </div>
+              <div class="fav-artist-row" id="accountFavArtistRow"></div>
+              <div class="fav-empty" id="accountFavArtistEmpty">还没有关注的歌手 · 在歌手页点「关注」，会同步到当前音源账号</div>
             </div>
-            <div class="fav-artist-row" id="accountFavArtistRow"></div>
-            <div class="fav-empty" id="accountFavArtistEmpty">还没有关注的歌手 · 在歌手页点「关注」，会同步到网易云</div>
-          </div>
 
-          <div class="section-block" id="accountFavPlaylistsBlock">
-            <div class="section-head">
-              <h2>收藏的歌单</h2>
-              <span class="head-sub" id="accountFavPlaylistCount"></span>
+            <div class="section-block" id="accountFavPlaylistsBlock">
+              <div class="section-head">
+                <h2>收藏的歌单</h2>
+                <span class="head-sub" id="accountFavPlaylistCount"></span>
+              </div>
+              <div class="grid-list" id="accountFavPlaylistGrid"></div>
+              <div class="fav-empty" id="accountFavPlaylistEmpty">还没有收藏的歌单 · 在歌单页点「收藏」，会同步到当前音源账号</div>
             </div>
-            <div class="grid-list" id="accountFavPlaylistGrid"></div>
-            <div class="fav-empty" id="accountFavPlaylistEmpty">还没有收藏的歌单 · 在歌单页点「收藏」，会同步到网易云</div>
-          </div>
           </div>
 
           <!-- 更多：设置 / 关于 -->
@@ -981,11 +983,13 @@ try {
         <div class="tab-content" id="tabLibrary">
           <div class="library-head">
             <div class="library-head-text">
-              <div class="library-kicker"><span class="library-dot"></span>LOCAL LIBRARY</div>
               <h1 class="library-title">音乐库</h1>
-              <p class="library-sub" id="librarySub">自动读取根目录 music 文件夹</p>
             </div>
             <div class="library-head-actions">
+              <button class="btn primary tiny" id="openImport">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>导入
+              </button>
+              <button class="btn ghost tiny" id="libraryDownloadManager">下载管理</button>
               <button class="btn ghost tiny" id="libraryOpenFolder">打开文件夹</button>
               <button class="btn ghost tiny" id="libraryRescan">重新扫描</button>
             </div>
@@ -996,6 +1000,20 @@ try {
               <input id="librarySearchInput" type="text" placeholder="搜索歌曲、歌手或专辑" autocomplete="off">
             </div>
             <div class="library-count" id="libraryCount"></div>
+            <div class="dl-seg library-view" id="libraryViewSeg" role="tablist" aria-label="音乐库视图">
+              <button type="button" data-view="songs" class="on" role="tab" aria-selected="true">歌曲</button>
+              <button type="button" data-view="artists" role="tab" aria-selected="false">歌手</button>
+              <button type="button" data-view="albums" role="tab" aria-selected="false">专辑</button>
+            </div>
+          </div>
+          <div class="library-group-bar" id="libraryGroupBar" style="display:none;">
+            <button class="icon-btn library-group-back" id="libraryGroupBack" title="返回分类" aria-label="返回分类"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5.5L8.5 12l6.5 6.5"/></svg></button>
+            <div class="library-group-info">
+              <span class="library-group-kind" id="libraryGroupKind">歌手</span>
+              <span class="library-group-name" id="libraryGroupName"></span>
+            </div>
+            <span class="library-group-count" id="libraryGroupCount"></span>
+            <button class="btn primary tiny" id="libraryGroupPlay"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg>播放全部</button>
           </div>
           <div class="grid-list" id="libraryGrid"></div>
           <div class="library-empty" id="libraryEmpty" style="display:none;">
@@ -1286,7 +1304,10 @@ try {
     <div class="dl-dock-sub" id="dlDockSub">准备中…</div>
     <div class="dl-dock-bar"><i id="dlDockBar"></i></div>
   </div>
-  <button class="dl-dock-open" id="dlDockOpen">音乐库</button>
+  <div class="dl-dock-actions">
+    <button class="dl-dock-open" id="dlDockManage">管理</button>
+    <button class="dl-dock-open" id="dlDockOpen">音乐库</button>
+  </div>
 </div>
 
 <div class="queue-mask" id="queueMask"><div class="queue-drawer"><div class="queue-head"><h2>播放队列 (<span id="queueCount">0</span>)</h2><div style="display:flex;gap:12px;align-items:center;"><button class="btn ghost tiny" id="queueClear">清空</button><button class="icon-btn" id="queueClose"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div><div class="queue-list" id="queueList"></div></div></div>
@@ -1369,10 +1390,10 @@ try {
 <script src="js1/native-audio.js?v=3"></script>
 <script src="js1/store.js?v=4"></script>
 <script src="js1/theme.js?v=1"></script>
-<script src="js1/api.js"></script>
+<script src="js1/api.js?v=2"></script>
 <script src="js1/media-session.js"></script>
-<script src="js1/ui-views.js?v=278"></script>
-<script src="js1/prefs-bridge.js?v=1"></script>
+<script src="js1/ui-views.js?v=279"></script>
+<script src="js1/prefs-bridge.js?v=2"></script>
 <script src="js1/zoom-transition.js?v=35"></script>
 <script src="js1/mini-orb.js?v=4"></script>
 <script src="js1/dev-mode.js?v=262"></script>
@@ -1382,7 +1403,7 @@ try {
 <script src="js1/search.js?v=16"></script>
 <script src="js1/queue.js?v=35"></script>
 <script src="js1/remote-mode.js?v=20"></script>
-<script src="js1/home.js"></script>
+<script src="js1/home.js?v=3"></script>
 <script src="js1/artist-detail.js?v=103"></script>
 <script src="js1/favorites.js"></script>
 <script src="js1/player.js?v=11"></script>
@@ -1397,20 +1418,20 @@ try {
 <script src="js1/audio-events.js?v=4"></script>
 <script src="js1/mv-player.js"></script>
 <script src="js1/import-local.js"></script>
-<script src="js1/account.js"></script>
-<script src="js1/login-qrcode.js?v=10"></script>
+<script src="js1/account.js?v=6"></script>
+<script src="js1/login-qrcode.js?v=14"></script>
 <script src="js1/devcookie.js?v=2"></script>
-<script src="js1/sidebar.js?v=255"></script>
+<script src="js1/sidebar.js?v=258"></script>
 <script src="js1/hotkeys.js?v=2"></script>
-<script src="js1/onboarding.js?v=8"></script>
+<script src="js1/onboarding.js?v=9"></script>
 <script src="js1/home-quote.js?v=7"></script>
 <script src="js1/song-info.js?v=3"></script>
 <script src="js1/radio.js?v=23"></script>
 <script src="js1/desktop-tray.js?v=2"></script>
 <script src="js1/native.js?v=1"></script>
 <script src="js1/audio-engine.js?v=2"></script>
-<script src="js1/desktop-library.js?v=2"></script>
-<script src="js1/download.js?v=4"></script>
+<script src="js1/desktop-library.js?v=3"></script>
+<script src="js1/download.js?v=6"></script>
 <script src="js1/desktop-panel.js?v=1"></script>
 <script src="js1/remote-bridge.js?v=1"></script>
 <script src="js1/boot.js?v=270"></script>

@@ -9,6 +9,228 @@ var myPlaylistItems = [];
 var likedSongCount = 0;
 var accountNeedsReload = true;   // 进入"我的"页且首次/失效时才真正拉取
 
+/* ============================================================
+   双平台账号：网易云 + QQ 音乐
+   两个后端各存一份 Cookie，账号页同时展示两边资料。
+   ============================================================ */
+var ACCOUNT_BRAND_LOGOS = { netease: 'img/brand-netease.png', qq: 'img/brand-qqmusic.png' };
+var accountProfiles = { netease: null, qq: null };
+var accountProfileState = { netease: 'idle', qq: 'idle' }; // idle | loading | ready | guest | error
+var accountProfilesPromise = null;
+
+function accountPlatformName(src) {
+  return src === 'qq' ? 'QQ 音乐' : '网易云音乐';
+}
+
+function accountCookieFor(src) {
+  var key = src === 'qq' ? 'qq_cookie' : 'netease_cookie';
+  var ck = '';
+  try { ck = Store.get(key, '') || ''; } catch (e) {}
+  if (!ck && src === (typeof musicSource !== 'undefined' ? musicSource : 'netease') && typeof userCookie !== 'undefined') ck = userCookie || '';
+  return ck;
+}
+
+function extractAccountProfile(data) {
+  var root = (data && data.data) || data || {};
+  var profile = root.profile || (data && data.profile) || null;
+  var account = root.account || (data && data.account) || null;
+  if (!profile && !account) return null;
+  var uid = (profile && (profile.userId || profile.userIdStr || profile.id)) || (account && account.id) || '';
+  if (!uid) return null;
+  var out = {};
+  if (profile && typeof profile === 'object') {
+    for (var k in profile) { if (Object.prototype.hasOwnProperty.call(profile, k)) out[k] = profile[k]; }
+  }
+  if (!out.userId) out.userId = uid;
+  return out;
+}
+
+function setAccountProfile(src, profile) {
+  src = src === 'qq' ? 'qq' : 'netease';
+  accountProfiles[src] = profile || null;
+  accountProfileState[src] = profile ? 'ready' : 'guest';
+}
+
+function invalidateAccountProfile(src) {
+  if (src === 'netease' || src === 'qq') {
+    accountProfiles[src] = null;
+    accountProfileState[src] = 'idle';
+  } else {
+    accountProfiles = { netease: null, qq: null };
+    accountProfileState = { netease: 'idle', qq: 'idle' };
+  }
+}
+
+function loadAccountProfileFor(src) {
+  if (!accountCookieFor(src)) {
+    accountProfiles[src] = null;
+    accountProfileState[src] = 'guest';
+    return Promise.resolve(null);
+  }
+  accountProfileState[src] = 'loading';
+  return API.fetchFor(src, '/login/status')
+    .then(function (res) { return res.json(); })
+    .then(function (data) {
+      var p = extractAccountProfile(data);
+      accountProfiles[src] = p;
+      accountProfileState[src] = p ? 'ready' : 'guest';
+      return p;
+    })
+    .catch(function () {
+      accountProfiles[src] = null;
+      accountProfileState[src] = 'error';
+      return null;
+    });
+}
+
+function loadAccountProfiles(force) {
+  if (accountProfilesPromise && !force) return accountProfilesPromise;
+  var tasks = ['netease', 'qq'].map(function (src) {
+    if (!force && accountProfileState[src] !== 'idle') return Promise.resolve(accountProfiles[src]);
+    return loadAccountProfileFor(src);
+  });
+  renderAccountCards();
+  accountProfilesPromise = Promise.all(tasks).then(function () {
+    accountProfilesPromise = null;
+    renderAccountCards();
+    // 当前音源若已登录，顺手刷新侧栏头像/昵称
+    if (typeof isLoggedIn !== 'undefined' && isLoggedIn && accountProfiles[musicSource] && typeof refreshSidebar === 'function') {
+      refreshSidebar(accountProfiles[musicSource]);
+    }
+    return accountProfiles;
+  });
+  return accountProfilesPromise;
+}
+
+function accountCardHTML(src) {
+  var active = musicSource === src;
+  var state = accountProfileState[src];
+  var p = accountProfiles[src];
+  var loading = state === 'loading' || state === 'idle';
+  var failed = state === 'error';
+  var logo = ACCOUNT_BRAND_LOGOS[src];
+  var label = accountPlatformName(src);
+  var cls = 'acct-card' + (active ? ' is-active' : '') + (src === 'qq' ? ' is-qq' : '') + (loading ? ' is-loading' : '');
+  var head = '<div class="acct-card-head">' +
+    '<div class="acct-brand"><img class="acct-brand-logo" src="' + logo + '" alt=""><span class="acct-brand-name">' + label + '</span></div>' +
+    (active ? '<span class="acct-chip is-current">当前音源</span>' : '') +
+    '</div>';
+
+  if (!p) {
+    var gname = loading ? '正在读取账号…' : (failed ? '暂时无法读取' : '未登录');
+    var actions = failed
+      ? '<button class="acct-btn tonal" data-acct-action="refresh" data-source="' + src + '">重试</button>'
+      : (loading ? '<button class="acct-btn primary" disabled>扫码登录</button>'
+                 : '<button class="acct-btn primary" data-acct-action="login" data-source="' + src + '">扫码登录</button>');
+    return '<div class="' + cls + '" data-source="' + src + '">' + head +
+      '<div class="acct-guest">' +
+        '<div class="acct-avatar-ph"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg></div>' +
+        '<div><div class="acct-guest-name">' + gname + '</div></div>' +
+      '</div>' +
+      '<div class="acct-actions">' + actions + '</div>' +
+    '</div>';
+  }
+
+  var avatarUrl = p.avatarUrl ? normalizePic(p.avatarUrl, 200) : '';
+  var avatar = '<div class="acct-avatar-wrap">' +
+    (avatarUrl ? '<img class="acct-avatar" src="' + esc(avatarUrl) + '" referrerpolicy="no-referrer" alt="">'
+               : '<div class="acct-avatar-ph"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg></div>') +
+    '<img class="acct-avatar-logo" src="' + logo + '" alt=""></div>';
+
+  var badges = '';
+  if (p.level != null) badges += '<span class="acct-badge">Lv.' + esc(p.level) + '</span>';
+  if (p.vipType && Number(p.vipType) !== 0) badges += '<span class="acct-badge vip">VIP</span>';
+
+  var sub = p.signature ? '<div class="acct-sub">' + esc(p.signature) + '</div>' : '';
+
+  var meta = [];
+  if (p.userId) meta.push('<span class="acct-uid">' + (src === 'qq' ? 'QQ 号 ' : 'UID ') + esc(p.userId) + '</span>');
+  if (p.follows != null) meta.push('<span>' + formatNum(p.follows) + ' 关注</span>');
+  if (p.followeds != null) meta.push('<span>' + formatNum(p.followeds) + ' 粉丝</span>');
+  if (p.eventCount != null) meta.push('<span>' + formatNum(p.eventCount) + ' 动态</span>');
+
+  var btns = '';
+  if (!active) btns += '<button class="acct-btn primary" data-acct-action="switch" data-source="' + src + '">设为当前音源</button>';
+  btns += '<button class="acct-btn text" data-acct-action="logout" data-source="' + src + '">退出登录</button>';
+
+  return '<div class="' + cls + '" data-source="' + src + '">' + head +
+    '<div class="acct-identity">' + avatar +
+      '<div class="acct-info">' +
+        '<div class="acct-name-row"><div class="acct-name">' + esc(p.nickname || label + '用户') + '</div>' + badges + '</div>' +
+        sub +
+      '</div>' +
+    '</div>' +
+    (meta.length ? '<div class="acct-meta">' + meta.join('') + '</div>' : '') +
+    '<div class="acct-actions">' + btns + '</div>' +
+  '</div>';
+}
+
+function renderAccountCards() {
+  var box = $('accountCards');
+  if (!box) return;
+  box.innerHTML = accountCardHTML('netease') + accountCardHTML('qq');
+}
+
+function logoutSourceAccount(src) {
+  src = src === 'qq' ? 'qq' : 'netease';
+  if (!confirm('确定要退出' + accountPlatformName(src) + '账号吗？')) return;
+  try { Store.set(src === 'qq' ? 'qq_cookie' : 'netease_cookie', ''); } catch (e) {}
+  invalidateAccountProfile(src);
+  accountProfileState[src] = 'guest';
+  if (src === musicSource) {
+    userCookie = ''; isLoggedIn = false;
+    resetAccountState();
+    updateLoginUI();
+    toast('已退出' + accountPlatformName(src) + '账号');
+    if (typeof loadHomeContent === 'function') loadHomeContent();
+    if (typeof renderSidebarLists === 'function') renderSidebarLists();
+    if (typeof refreshSidebar === 'function') refreshSidebar(null);
+    renderAccountCards();
+    loadAccountContent();
+  } else {
+    renderAccountCards();
+    toast('已退出' + accountPlatformName(src) + '账号');
+  }
+}
+
+function switchAccountSource(src) {
+  src = src === 'qq' ? 'qq' : 'netease';
+  if (src === musicSource) return;
+  if (typeof window !== 'undefined' && typeof window.MilayerApplyMusicSource === 'function') {
+    window.MilayerApplyMusicSource(src);
+  } else {
+    try { Store.set('music_source', src); } catch (e) {}
+    musicSource = src;
+    userCookie = accountCookieFor(src);
+    isLoggedIn = !!userCookie;
+    applyApiBaseForSource(musicSource);
+    resetAccountState();
+    updateLoginUI();
+    renderAccountCards();
+    loadAccountContent();
+  }
+}
+
+var accountCardsEl = $('accountCards');
+if (accountCardsEl) accountCardsEl.addEventListener('click', function (e) {
+  var btn = e.target.closest('[data-acct-action]');
+  if (!btn) return;
+  var src = btn.dataset.source === 'qq' ? 'qq' : 'netease';
+  var act = btn.dataset.acctAction;
+  if (act === 'login') {
+    if (typeof openLoginFor === 'function') openLoginFor(src);
+    else { $('loginMask').classList.add('on'); startQrLogin(); }
+  } else if (act === 'switch') {
+    switchAccountSource(src);
+  } else if (act === 'logout') {
+    logoutSourceAccount(src);
+  } else if (act === 'refresh') {
+    invalidateAccountProfile(src);
+    accountProfileState[src] = 'idle';
+    loadAccountProfiles(true);
+  }
+});
+
 /* 原始歌曲对象 → 统一 MediaItem 结构（与详情页一致） */
 function mapRawSong(s) {
   const artists = (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知';
@@ -42,22 +264,25 @@ function showSongListDetail(title, subtitle, cover, rawSongs) {
   if (noPic.length) fetchDetailCovers(noPic);
 }
 
-/* 加载账号页：用户信息 + 我的歌单（进入"我的"页时才调用） */
+/* 加载账号页：双平台账号卡片 + 当前音源内容（进入"我的"页时才调用） */
 async function loadAccountContent() {
-  const guest = $('accountGuest'), content = $('accountContent');
-  if (!guest || !content) return;
+  const content = $('accountContent');
+  if (!content) return;
+  renderAccountCards();
+
+  // 双平台资料并行加载（已缓存则直接复用）
+  try { await loadAccountProfiles(false); } catch (e) {}
+
   if (!isLoggedIn) {
-    guest.style.display = 'flex';
     content.style.display = 'none';
-    // 未登录：清空云端数据，收藏模块随 accountContent 一起隐藏
     favArtists = []; favPlaylists = []; favPlaylistIds = new Set(); favLoadedFor = null;
     toggleFavSections(false);
     renderHomeQuick();
     if (typeof refreshSidebar === 'function') refreshSidebar(null);
+    renderAccountCards();
     return;
   }
   toggleFavSections(true);
-  guest.style.display = 'none';
   content.style.display = 'block';
 
   // 云端收藏数据（关注歌手 / 收藏歌单），进入"我的"页时同步
@@ -68,7 +293,7 @@ async function loadAccountContent() {
   renderHomeQuick();
 
   // 已加载过则直接复用，避免每次切 tab 都请求
-  if (!accountNeedsReload) return;
+  if (!accountNeedsReload) { renderAccountCards(); return; }
   accountNeedsReload = false;
 
   const grid = $('accountPlaylistGrid');
@@ -210,33 +435,18 @@ function resetAccountState() {
 }
 
 function renderAccountProfile(p) {
+  if (p) {
+    accountProfiles[musicSource] = p;
+    accountProfileState[musicSource] = 'ready';
+  }
+  renderAccountCards();
   if (typeof refreshSidebar === 'function') refreshSidebar(p);
-  const avatar = $('accountAvatar');
-  if (p.avatarUrl) avatar.src = normalizePic(p.avatarUrl, 200);
-  else avatar.style.display = 'none';
-
-  let badges = '';
-  if (p.level != null) badges += `<span class="account-level">Lv.${p.level}</span>`;
-  if (p.vipType === 11 || p.vipType === 1) badges += `<span class="account-level" style="background:rgba(255,160,160,.16);color:#ff9d9d;">VIP</span>`;
-  $('accountNickname').innerHTML = `${esc(p.nickname || (isQqSource() ? 'QQ 音乐用户' : '网易云用户'))} ${badges}`;
-
-  const sign = $('accountSign');
-  if (p.signature) { sign.textContent = p.signature; sign.style.display = 'block'; }
-  else sign.style.display = 'none';
-
-  const parts = [];
-  if (p.follows != null) parts.push(`${formatNum(p.follows)} 关注`);
-  if (p.followeds != null) parts.push(`${formatNum(p.followeds)} 粉丝`);
-  if (p.eventCount != null) parts.push(`${formatNum(p.eventCount)} 动态`);
-  if (p.gender === 1) parts.push('男');
-  if (p.gender === 2) parts.push('女');
-  $('accountMeta').textContent = parts.join(' · ') || sourceName() + '用户';
 }
 
 function renderAccountPlaylists(playlists) {
   // 「我的歌单」只显示自己创建的歌单；收藏的走下面「收藏的歌单」区块，避免重复
   myPlaylistItems = (playlists || [])
-    .filter(p => p.subscribed !== true && (!p.creator || String(p.creator.userId) === String(myUid)))
+    .filter(p => p.subscribed !== true && (isQqSource() || !p.creator || p.creator.userId == null || String(p.creator.userId) === String(myUid)))
     .map(p => ({
       id: ++uid, nid: p.id, name: p.name,
       artist: `${p.trackCount || 0} 首 · ${formatNum(p.playCount || 0)} 播放`,
@@ -300,7 +510,7 @@ function fillDetailWithSongs(rawSongs, subtitle) {
 }
 
 async function openLikedSongs() {
-  if (!isLoggedIn) { $('loginMask').classList.add('on'); startQrLogin(); return; }
+  if (!isLoggedIn) { if (typeof openLoginFor === 'function') openLoginFor(musicSource); else { $('loginMask').classList.add('on'); startQrLogin(); } return; }
   if (!myUid) {
     try { const { profile } = await API.getAccount(); myUid = profile.userId || null; } catch (e) {}
   }
@@ -322,11 +532,13 @@ async function openLikedSongs() {
 }
 
 async function openDailyRecommend() {
-  openListDetailSkeleton('每日推荐', '根据你的口味为你精选');
+  const isQQ = musicSource === 'qq';
+  const title = isQQ ? '每日30首' : '每日推荐';
+  openListDetailSkeleton(title, isQQ ? 'QQ 音乐为你精选的 30 首' : '根据你的口味为你精选');
   try {
     const songs = await API.getDailyRecommend();
-    if ($('detailName').textContent !== '每日推荐') return;
-    fillDetailWithSongs(songs, '每日更新');
+    if ($('detailName').textContent !== title) return;
+    fillDetailWithSongs(songs, isQQ ? '每天 0 点更新' : '每日更新');
   } catch (e) {
     $('detailSub').textContent = '加载失败';
     $('detailGridList').innerHTML = '<div class="account-loading">加载失败，请返回重试</div>';
@@ -348,27 +560,14 @@ async function openRadarSongs() {
 }
 
 /* 事件绑定（元素缺失时跳过，避免整页脚本中断） */
-var accountLoginBtn = $('accountLoginBtn');
-if (accountLoginBtn) accountLoginBtn.addEventListener('click', () => {
-  $('loginMask').classList.add('on');
-  startQrLogin();
-});
-
-var accountLogoutBtn = $('accountLogoutBtn');
-if (accountLogoutBtn) accountLogoutBtn.addEventListener('click', () => {
-  if (confirm('确定要退出当前' + sourceName() + '账号吗？')) {
-    userCookie = ''; isLoggedIn = false; Store.set('netease_cookie', '');
-    resetAccountState();
-    updateLoginUI(); toast('已退出登录');
-    loadHomeContent(); loadAccountContent();
-  }
-});
+/* 账号卡片事件已在上方以委托方式统一绑定 */
 
 /* 统一快捷入口分发（账号页 + 首页共用） */
 function openShortcut(type) {
-  if (!isLoggedIn) { $('loginMask').classList.add('on'); startQrLogin(); return; }
+  if (!isLoggedIn) { if (typeof openLoginFor === 'function') openLoginFor(musicSource); else { $('loginMask').classList.add('on'); startQrLogin(); } return; }
   if (type === 'liked') openLikedSongs();
   else if (type === 'daily') openDailyRecommend();
+  else if (type === 'guess') { if (typeof openGuessYouLike === 'function') openGuessYouLike(); }
   else if (type === 'radar') openRadarSongs();
 }
 
@@ -380,12 +579,18 @@ function renderHomeQuick() {
   if (!isLoggedIn) { section.style.display = 'none'; return; }
   section.style.display = 'block';
   box.innerHTML = '';
+  const isQQ = musicSource === 'qq';
   const SVG = {
     liked: '<svg viewBox="0 0 24 24"><path d="M12 20.3s-6.9-4.3-9.2-8.6C.9 8.1 2.6 4.4 6 4.4c2 0 3.4 1.1 6 3.5 2.6-2.4 4-3.5 6-3.5 3.4 0 5.1 3.7 3.2 7.3-2.3 4.3-9.2 8.6-9.2 8.6z"/></svg>',
     daily: '<svg viewBox="0 0 24 24"><path d="M12 3.2l1.9 4.9 4.9 1.9-4.9 1.9L12 16.8l-1.9-4.9L5.2 10l4.9-1.9z"/><path d="M18.4 15.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg>',
+    guess: '<svg viewBox="0 0 24 24"><path d="M11 3.5l2 5.2 5.2 2-5.2 2-2 5.2-2-5.2-5.2-2 5.2-2z"/><path d="M18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>',
     radar: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.2"/><path d="M12 12l5.4-5.4"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/></svg>'
   };
-  const items = [
+  const items = isQQ ? [
+    { key: 'daily', icon: SVG.daily, name: '每日30首', sub: '每天 0 点更新' },
+    { key: 'guess', icon: SVG.guess, name: '猜你喜欢', sub: '越听越懂你' },
+    { key: 'liked', icon: SVG.liked, name: '我喜欢的音乐', sub: likedSongCount ? `${likedSongCount} 首` : '点击查看' }
+  ] : [
     { key: 'liked', icon: SVG.liked, name: '我喜欢的音乐', sub: likedSongCount ? `${likedSongCount} 首` : '点击查看' },
     { key: 'daily', icon: SVG.daily, name: '每日推荐', sub: '为你精选' },
     { key: 'radar', icon: SVG.radar, name: '私人雷达', sub: '每日更新' }
@@ -412,3 +617,6 @@ if (accountPlaylistGridEl) accountPlaylistGridEl.addEventListener('click', e => 
   const item = myPlaylistItems[i];
   if (item) loadDetailView(item);
 });
+
+/* 账号卡片首次渲染（实际资料在进入「我的」或登录后刷新） */
+try { renderAccountCards(); } catch (e) { console.warn(e); }

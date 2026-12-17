@@ -113,6 +113,9 @@ fn main() {
             download::download_probe,
             download::download_music_dir,
             download::download_open_music_dir,
+            download::download_music_tracks,
+            download::download_delete_track,
+            download::download_job_snapshot,
             offline::offline_lookup,
             offline::offline_list,
             offline::offline_stats,
@@ -132,6 +135,7 @@ fn main() {
             taskbar::taskbar_lyrics_enabled,
             open_app_window,
             open_main_page,
+            focus_main_window,
             market::market_list,
             market::market_install,
             theme::theme_list,
@@ -437,7 +441,7 @@ fn tray_click(app: tauri::AppHandle, id: String) {
             }
         }
         "settings" => {
-            let _ = open_app_window(app.clone(), "settings".into());
+            let _ = open_app_window(app.clone(), "settings".into(), None);
             focus_main(&app);
         }
         "quit" => {
@@ -595,13 +599,18 @@ fn pick_music_folder(app: tauri::AppHandle) -> Option<String> {
 /// 打开无边框子窗口：设置 / 主题包 / 关于
 #[cfg(desktop)]
 #[tauri::command]
-fn open_app_window(app: tauri::AppHandle, page: String) -> Result<(), String> {
-    use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+fn open_app_window(
+    app: tauri::AppHandle,
+    page: String,
+    tab: Option<String>,
+) -> Result<(), String> {
+    use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
     let (label, title, url, w, h, minw, minh) = match page.as_str() {
         "settings" => ("settings", "设置", "settings.html", 900.0, 660.0, 780.0, 560.0),
         "themes" => ("themes", "主题包", "themes.html", 940.0, 380.0, 780.0, 340.0),
         "about" => ("about", "关于 Milayer", "about.html", 520.0, 560.0, 460.0, 520.0),
+        "downloads" => ("downloads", "下载管理", "downloads.html", 640.0, 720.0, 520.0, 520.0),
         _ => return Err("未知窗口".into()),
     };
 
@@ -609,8 +618,17 @@ fn open_app_window(app: tauri::AppHandle, page: String) -> Result<(), String> {
         let _ = win.show();
         let _ = win.unminimize();
         let _ = win.set_focus();
+        if label == "downloads" {
+            let _ = win.emit("downloads://tab", tab.unwrap_or_default());
+        }
         return Ok(());
     }
+
+    let url = if label == "downloads" && tab.as_deref() == Some("done") {
+        "downloads.html?tab=done"
+    } else {
+        url
+    };
 
     WebviewWindowBuilder::new(&app, label, WebviewUrl::App(url.into()))
         .title(title)
@@ -624,6 +642,13 @@ fn open_app_window(app: tauri::AppHandle, page: String) -> Result<(), String> {
         .build()
         .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+/// 把主窗口带到前台（下载管理里点播放时用）
+#[cfg(desktop)]
+#[tauri::command]
+fn focus_main_window(app: tauri::AppHandle) {
+    focus_main(&app);
 }
 
 /// 子窗口里点「桌面增强」这类只有主窗口才有的页面：聚焦主窗口并翻到对应页

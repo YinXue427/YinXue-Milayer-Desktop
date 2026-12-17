@@ -156,35 +156,39 @@ function renderSidebarLists() {
   applySbCollapsed();
 }
 
-/* ---------- 底部账号 ---------- */
+/* ---------- 底部账号（当前音源） ---------- */
+var sbProfileBySource = { netease: null, qq: null };
+var SB_BRAND_LOGOS = { netease: 'img/brand-netease.png', qq: 'img/brand-qqmusic.png' };
+
 function renderSidebarAccount(profile) {
   const guest = $('sbGuest'), user = $('sbUser');
   if (!guest || !user) return;
+  const activeSrc = isQqSource() ? 'qq' : 'netease';
 
   if (!isLoggedIn) {
     guest.style.display = 'flex';
     user.style.display = 'none';
+    var gb = $('sbGuestBrand'); if (gb) gb.src = SB_BRAND_LOGOS[activeSrc];
     var lb = $('sbLoginBtn');
-    if (lb) lb.textContent = isQqSource() ? '登录 QQ 音乐' : '登录网易云音乐';
+    if (lb) lb.textContent = isQqSource() ? '登录 QQ 音乐' : '登录网易云';
     return;
   }
   guest.style.display = 'none';
   user.style.display = 'flex';
 
-  const p = profile || sbProfileCache || {};
+  const p = profile || sbProfileBySource[activeSrc] || {};
   const avatar = $('sbUserAvatar');
   if (p.avatarUrl) avatar.src = normalizePic(p.avatarUrl, 120);
   else avatar.removeAttribute('src');
+  const brand = $('sbUserBrand'); if (brand) brand.src = SB_BRAND_LOGOS[activeSrc];
   $('sbUserName').textContent = p.nickname || (isQqSource() ? 'QQ 音乐用户' : '网易云用户');
 
   const parts = [];
   if (p.vipType === 11 || p.vipType === 1 || p.vipType === 110) parts.push('VIP');
   if (p.followeds != null) parts.push(`${formatNum(p.followeds)} 粉丝`);
   if (p.follows != null) parts.push(`${formatNum(p.follows)} 关注`);
-  $('sbUserSub').textContent = parts.join(' · ') || sourceName();
+  $('sbUserSub').textContent = (isQqSource() ? 'QQ 音乐' : '网易云') + (parts.length ? ' · ' + parts.join(' · ') : '');
 }
-
-var sbProfileCache = null;
 
 /* ---------- 事件绑定 ---------- */
 (function bindSidebar() {
@@ -238,15 +242,15 @@ var sbProfileCache = null;
 
   const loginBtn = $('sbLoginBtn');
   if (loginBtn) loginBtn.addEventListener('click', () => {
-    if (isQqSource()) { toast('请在「设置 → 音质」里粘贴 QQ 音乐 Cookie'); return; }
-    $('loginMask').classList.add('on');
-    startQrLogin();
+    if (typeof openLoginFor === 'function') openLoginFor(musicSource);
+    else { $('loginMask').classList.add('on'); startQrLogin(); }
   });
 
   const logoutBtn = $('sbLogoutBtn');
   if (logoutBtn) logoutBtn.addEventListener('click', () => {
+    if (typeof logoutSourceAccount === 'function') { logoutSourceAccount(musicSource); return; }
     if (!confirm('确定要退出当前' + sourceName() + '账号吗？')) return;
-    userCookie = ''; isLoggedIn = false; Store.set('netease_cookie', '');
+    userCookie = ''; isLoggedIn = false; Store.set(musicSource === 'qq' ? 'qq_cookie' : 'netease_cookie', '');
     if (typeof resetAccountState === 'function') resetAccountState();
     if (typeof updateLoginUI === 'function') updateLoginUI();
     toast('已退出登录');
@@ -267,11 +271,13 @@ var sbProfileCache = null;
   });
 })();
 
-/* 供其它模块调用：登录态/数据变化后刷新侧边栏 */
+/* 供其它模块调用：登录态/数据变化后刷新侧边栏（按音源缓存资料，互不串号） */
 function refreshSidebar(profile) {
-  if (profile) sbProfileCache = profile;
+  const src = (typeof isQqSource === 'function' && isQqSource()) ? 'qq' : 'netease';
+  if (profile) sbProfileBySource[src] = profile;
+  else if (profile === null) sbProfileBySource[src] = null;
   renderSidebarLists();
-  renderSidebarAccount(profile || sbProfileCache);
+  renderSidebarAccount(sbProfileBySource[src]);
 }
 
 /* 初始渲染（首屏不播动画） */

@@ -131,7 +131,7 @@ function switchTab(index) {
   // 设置 / 关于子页同理，切 tab 视为离开
   if (typeof closeMySubView === 'function' && $('mySubView') && $('mySubView').classList.contains('on')) closeMySubView(true);
   currentTabIndex = index;
-  navTabs.forEach((t, i) => t.classList.toggle('active', i === index));
+  navTabs.forEach(t => t.classList.toggle('active', +t.dataset.index === index));
 
   /* 离屏 tab 跳过布局与绘制：
      宽屏是"叠放 + 交叉淡变"，非活动页本来 opacity:0/visibility:hidden，但仍会参与样式重算与布局；
@@ -162,7 +162,7 @@ function switchTab(index) {
   tabSlider.style.transform = wide
     ? 'none'
     : `translateX(-${index * 100 / Math.max(1, navTabs.length)}%)`;
-  const activeTab = navTabs[index];
+  const activeTab = document.querySelector(`.nav-tab[data-index="${index}"]`);
   if (activeTab) {
     navIndicator.style.width = activeTab.offsetWidth + 'px';
     navIndicator.style.transform = `translateX(${activeTab.offsetLeft}px)`;
@@ -244,7 +244,7 @@ function closeMySubView(instant) {
   closeMySubViewRaw();
 }
 
-navTabs.forEach((tab, i) => tab.addEventListener('click', () => switchTab(i)));
+navTabs.forEach(tab => tab.addEventListener('click', () => switchTab(+tab.dataset.index)));
 if ($('mySubBack')) $('mySubBack').addEventListener('click', closeMySubView);
 
 /* 设置 / 主题包 / 关于：桌面版开独立无边框窗口；浏览器里退回页内子视图，方便预览 */

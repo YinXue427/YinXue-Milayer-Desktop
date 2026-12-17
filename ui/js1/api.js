@@ -122,12 +122,20 @@ var API = {
     return (detailData && (detailData.songs || (detailData.data && detailData.data.songs))) || [];
   },
 
-  // 每日推荐歌曲
+  // 每日推荐歌曲（QQ 走账号专属的每日 30 首）
   async getDailyRecommend() {
-    const res = await this.fetch(`${API_BASE}/recommend/songs`);
+    const path = musicSource === 'qq' ? '/user/daily-songs' : '/recommend/songs';
+    const res = await this.fetch(`${API_BASE}${path}`);
     const data = await res.json();
     const d = data && (data.data || data);
-    return (d && (d.dailySongs || d.songs)) || [];
+    return (d && (d.dailySongs || d.songs)) || (data && data.songs) || [];
+  },
+
+  // QQ 猜你喜欢：每次返回一批个性化歌曲
+  async getGuessYouLike() {
+    const res = await this.fetch(`${API_BASE}/user/guess-you-like`);
+    const data = await res.json();
+    return (data && (data.songs || (data.data && data.data.songs))) || [];
   },
 
   // 私人雷达（固定动态歌单，每日更新）

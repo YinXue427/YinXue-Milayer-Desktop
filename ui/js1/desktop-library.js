@@ -11,6 +11,9 @@ var LocalLib = (function () {
   var scanRequested = false;
   var rootDir = '';
   var tabSongs = [];
+  var tabGroups = [];
+  var tabView = 'songs';      /* songs | artists | albums */
+  var groupFilter = null;     /* { type, key, name, artist, album } */
   var tabQuery = '';
   var tabActive = false;
 
@@ -76,12 +79,50 @@ var LocalLib = (function () {
     });
     var tabGrid = document.getElementById('libraryGrid');
     if (tabGrid) tabGrid.addEventListener('click', function (e) {
+      var gPlay = e.target.closest('[data-group-play]');
+      if (gPlay) {
+        var gi = Number(gPlay.dataset.groupPlay);
+        var g = tabGroups[gi];
+        if (g) playList(g.songs, 0);
+        return;
+      }
+      var gCard = e.target.closest('.lib-group-card');
+      if (gCard) {
+        var g2 = tabGroups[Number(gCard.dataset.group)];
+        if (!g2) return;
+        groupFilter = { type: g2.type, key: g2.key, name: g2.name, artist: g2.artist, album: g2.album };
+        paintLibraryTab();
+        var sc = gCard.closest('.library-scroll,#tabLibrary');
+        if (sc) sc.scrollTop = 0;
+        return;
+      }
       var card = e.target.closest('.card'); if (!card) return;
       var i = Number(card.dataset.i);
       if (!isFinite(i) || !tabSongs[i]) return;
-      songs = tabSongs.slice();
-      playSong(i, true);
-      if (document.getElementById('queueMask') && document.getElementById('queueMask').classList.contains('on')) renderQueue();
+      playList(tabSongs, i);
+    });
+    if (tabGrid) tabGrid.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var gCard = e.target.closest('.lib-group-card');
+      if (gCard) { e.preventDefault(); gCard.click(); }
+    });
+    var viewSeg = document.getElementById('libraryViewSeg');
+    if (viewSeg) viewSeg.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-view]');
+      if (!b || b.dataset.view === tabView) return;
+      tabView = b.dataset.view;
+      groupFilter = null;
+      syncLibraryViewSeg();
+      paintLibraryTab();
+    });
+    var groupBack = document.getElementById('libraryGroupBack');
+    if (groupBack) groupBack.addEventListener('click', function () {
+      groupFilter = null;
+      paintLibraryTab();
+    });
+    var groupPlay = document.getElementById('libraryGroupPlay');
+    if (groupPlay) groupPlay.addEventListener('click', function () {
+      if (tabSongs.length) playList(tabSongs, 0);
     });
     var box = document.getElementById('localFolders');
     if (box) box.addEventListener('click', function (e) {
@@ -192,6 +233,79 @@ var LocalLib = (function () {
     if (ds) ds.scrollTop = 0;
   }
 
+  function playList(list, index) {
+    if (!list || !list.length) return;
+    songs = list.slice();
+    playSong(index || 0, true);
+    if (document.getElementById('queueMask') && document.getElementById('queueMask').classList.contains('on')) renderQueue();
+  }
+
+  function syncLibraryViewSeg() {
+    document.querySelectorAll('#libraryViewSeg button[data-view]').forEach(function (b) {
+      var on = b.dataset.view === tabView;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+
+  function buildGroups(list, type) {
+    var map = {};
+    var order = [];
+    list.forEach(function (s) {
+      var artist = String(s._artists || '').trim() || '未知歌手';
+      var album = String(s._album || '').trim() || '未知专辑';
+      var key = type === 'artists' ? ('a:' + artist) : JSON.stringify([artist, album]);
+      if (!map[key]) {
+        map[key] = {
+          key: key,
+          type: type,
+          name: type === 'artists' ? artist : album,
+          artist: artist,
+          album: album,
+          cover: s.cover || '',
+          songs: []
+        };
+        order.push(key);
+      }
+      var g = map[key];
+      g.songs.push(s);
+      if (!g.cover && s.cover) g.cover = s.cover;
+    });
+    return order.map(function (k) { return map[k]; });
+  }
+
+  function groupCoverHtml(g) {
+    var cls = 'lib-group-cover' + (g.type === 'artists' ? ' artist' : '');
+    var icon = g.type === 'artists'
+      ? '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19.5c.6-3.4 3.1-5.2 6.5-5.2s5.9 1.8 6.5 5.2"/></svg>'
+      : '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.5v5.9M4.6 16.2l5.1-2.9M19.4 16.2l-5.1-2.9"/></svg>';
+    if (g.cover) {
+      return '<div class="' + cls + '"><img src="' + esc(g.cover) + '" alt="" onerror="this.style.display=\'none\';this.parentNode.classList.add(\'fallback\')">' + icon + '</div>';
+    }
+    return '<div class="' + cls + ' fallback">' + icon + '</div>';
+  }
+
+  function paintGroupCards(groups) {
+    var grid = document.getElementById('libraryGrid');
+    if (!grid) return;
+    grid.classList.add('group-mode');
+    grid.innerHTML = groups.map(function (g, i) {
+      var sub = g.type === 'albums'
+        ? g.artist + ' · ' + g.songs.length + ' 首'
+        : g.songs.length + ' 首歌曲';
+      return '<div class="lib-group-card" data-group="' + i + '" role="button" tabindex="0">' +
+        groupCoverHtml(g) +
+        '<div class="lib-group-main">' +
+          '<div class="lib-group-name" title="' + esc(g.name) + '">' + esc(g.name) + '</div>' +
+          '<div class="lib-group-sub">' + esc(sub) + '</div>' +
+        '</div>' +
+        '<button class="lib-group-play" data-group-play="' + i + '" title="播放全部" aria-label="播放 ' + esc(g.name) + '">' +
+          '<svg class="ic" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg>' +
+        '</button>' +
+      '</div>';
+    }).join('');
+  }
+
   /* ---- 音乐库 tab：自动读取根目录 music/ 与手动添加的文件夹 ---- */
   function setRootSub(text) {
     var el = document.getElementById('librarySub');
@@ -219,34 +333,98 @@ var LocalLib = (function () {
 
   var renderDetailTracks = false;
 
-  function paintLibraryTab() {
+  function setLibraryEmpty(show, title, sub) {
     var grid = document.getElementById('libraryGrid');
     var empty = document.getElementById('libraryEmpty');
+    if (!show) { if (empty) empty.style.display = 'none'; return; }
+    if (grid) { grid.innerHTML = ''; grid.classList.remove('group-mode'); }
+    if (empty) {
+      empty.style.display = 'flex';
+      var t = empty.querySelector('.library-empty-title');
+      var s = empty.querySelector('.library-empty-sub');
+      if (t) t.textContent = title || '';
+      if (s) s.textContent = sub || '';
+    }
+  }
+
+  function paintLibraryTab() {
+    var grid = document.getElementById('libraryGrid');
+    var groupBar = document.getElementById('libraryGroupBar');
     var count = document.getElementById('libraryCount');
     if (!grid) return;
+    syncLibraryViewSeg();
     var all = tracks.map(trackToSong);
     var q = tabQuery;
-    tabSongs = q ? all.filter(function (s) {
+    var matched = q ? all.filter(function (s) {
       return (s.name || '').toLowerCase().indexOf(q) !== -1 ||
         (s.artist || '').toLowerCase().indexOf(q) !== -1 ||
         ((s._album || '').toLowerCase().indexOf(q) !== -1);
     }) : all;
-    if (count) count.textContent = all.length ? (q ? tabSongs.length + ' / ' + all.length + ' 首' : all.length + ' 首') : '';
-    if (!tabSongs.length) {
-      grid.innerHTML = '';
-      if (empty) {
-        empty.style.display = 'flex';
-        if (all.length && q) {
-          empty.querySelector('.library-empty-title').textContent = '没有找到匹配的歌曲';
-          empty.querySelector('.library-empty-sub').textContent = '试试其他关键词';
-        } else {
-          empty.querySelector('.library-empty-title').textContent = '音乐库还是空的';
-          empty.querySelector('.library-empty-sub').textContent = '下载的歌曲会自动保存到根目录 music 文件夹，并出现在这里';
-        }
+    var allGroups = tabView === 'songs' ? [] : buildGroups(all, tabView);
+
+    /* 进入某个歌手 / 专辑 */
+    if (groupFilter && tabView !== 'songs' && groupFilter.type === tabView) {
+      tabSongs = matched.filter(function (s) {
+        var artist = String(s._artists || '').trim() || '未知歌手';
+        var album = String(s._album || '').trim() || '未知专辑';
+        return groupFilter.type === 'artists' ? artist === groupFilter.artist : (artist === groupFilter.artist && album === groupFilter.album);
+      });
+      tabGroups = [];
+      grid.classList.remove('group-mode');
+      if (groupBar) groupBar.style.display = 'flex';
+      var gk = document.getElementById('libraryGroupKind');
+      var gn = document.getElementById('libraryGroupName');
+      var gc = document.getElementById('libraryGroupCount');
+      if (gk) gk.textContent = groupFilter.type === 'artists' ? '歌手' : '专辑';
+      if (gn) gn.textContent = groupFilter.name;
+      if (gc) gc.textContent = tabSongs.length + ' 首';
+      if (count) count.textContent = all.length ? (q ? tabSongs.length + ' / ' + all.length + ' 首' : tabSongs.length + ' 首') : '';
+      if (!tabSongs.length) {
+        setLibraryEmpty(true, q ? '这个分类下没有匹配的歌曲' : '这个分类下还没有歌曲', q ? '试试其他关键词' : '');
+        return;
       }
+      setLibraryEmpty(false);
+      renderCards(grid, tabSongs, true);
       return;
     }
-    if (empty) empty.style.display = 'none';
+
+    groupFilter = null;
+    if (groupBar) groupBar.style.display = 'none';
+
+    if (!all.length) {
+      tabSongs = [];
+      tabGroups = [];
+      if (count) count.textContent = '';
+      setLibraryEmpty(true, '音乐库还是空的', '下载的歌曲会自动保存到根目录 music 文件夹，并出现在这里');
+      return;
+    }
+
+    if (tabView === 'artists' || tabView === 'albums') {
+      tabSongs = [];
+      tabGroups = q ? buildGroups(matched, tabView) : allGroups;
+      var unit = tabView === 'artists' ? ' 位歌手' : ' 张专辑';
+      if (count) count.textContent = q
+        ? (tabGroups.length + ' / ' + allGroups.length + unit)
+        : (tabGroups.length + unit);
+      if (!tabGroups.length) {
+        setLibraryEmpty(true, tabView === 'artists' ? '没有找到匹配的歌手' : '没有找到匹配的专辑', '试试其他关键词');
+        return;
+      }
+      setLibraryEmpty(false);
+      paintGroupCards(tabGroups);
+      return;
+    }
+
+    /* 歌曲列表视图 */
+    tabSongs = matched;
+    tabGroups = [];
+    grid.classList.remove('group-mode');
+    if (count) count.textContent = q ? tabSongs.length + ' / ' + all.length + ' 首' : all.length + ' 首';
+    if (!tabSongs.length) {
+      setLibraryEmpty(true, '没有找到匹配的歌曲', '试试其他关键词');
+      return;
+    }
+    setLibraryEmpty(false);
     renderCards(grid, tabSongs, true);
   }
 
@@ -365,6 +543,14 @@ var LocalLib = (function () {
     });
   }
 
+  function playTracks(rawTracks, index) {
+    if (!rawTracks || !rawTracks.length) return;
+    var list = rawTracks.map(trackToSong);
+    var i = Number(index) || 0;
+    if (i < 0 || i >= list.length) i = 0;
+    playList(list, i);
+  }
+
   return {
     boot: boot,
     refresh: refreshFolders,
@@ -373,6 +559,7 @@ var LocalLib = (function () {
     closeTab: closeTab,
     refreshLibraryTab: refreshLibraryTab,
     loadLyric: loadLyric,
+    playTracks: playTracks,
     folders: function () { return folders; },
     isAvailable: function () { return NativeBridge.tauri; }
   };

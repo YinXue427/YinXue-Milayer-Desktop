@@ -55,9 +55,8 @@ function requireLogin(actionName) {
     return false;
   }
   toast(`请先登录网易云账号（${actionName}会同步到云端）`);
-  const mask = $('loginMask');
-  if (mask) mask.classList.add('on');
-  if (typeof startQrLogin === 'function') startQrLogin();
+  if (typeof openLoginFor === 'function') openLoginFor(musicSource);
+  else { const mask = $('loginMask'); if (mask) mask.classList.add('on'); if (typeof startQrLogin === 'function') startQrLogin(); }
   return false;
 }
 

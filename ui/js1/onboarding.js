@@ -9,55 +9,62 @@
   var STEPS = [
     {
       target: null,
+      kicker: '欢迎',
       icon: '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="16.5" cy="16" r="2.6"/></svg>',
       title: '欢迎来到 YinXue Milayer',
-      desc: '一个本地 + 网易云 / QQ 音乐双音源的播放器。先用三步把歌词、账号和外观调成你的样子，再花半分钟看看主界面怎么用。右上角随时可以跳过。'
+      desc: '本地曲库、网易云与 QQ 音乐，一个播放器就够了。先花一分钟，把它调成你喜欢的样子。'
     },
     {
       target: null,
+      kicker: '歌词',
       icon: '<svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h11"/><path d="M4 17h14"/></svg>',
-      title: '先定一套歌词动效',
-      desc: '默认是 Apple Music 那一套：逐字擦除高亮、弹性滚动、非当前行模糊、对唱左右分列。这里先选个基调，之后在设置里随时能改。',
+      title: '选一种歌词动效',
+      desc: '之后在设置里随时能改。',
       extra: 'lyric'
     },
     {
       target: null,
+      kicker: '账号',
       icon: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 12h8M12 9v6"/></svg>',
-      title: '登录网易云（可以跳过）',
-      desc: '扫码之后能同步收藏的歌单、每日推荐和最近播放。不登也能用：榜单、搜索、本地导入这些都不受影响。',
+      title: '登录网易云音乐',
+      desc: '扫码同步歌单、每日推荐和喜欢的歌曲。也可以先跳过，之后在「我的」里登录。',
       extra: 'login'
     },
     {
       target: null,
+      kicker: '外观',
       icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 3.6v16.8"/></svg>',
-      title: '最后调一下手感',
-      desc: '主题色和背景模糊度。整窗都是毛玻璃，模糊调高会更「厚」，调低更透。这两项以后在设置里也能改。',
+      title: '调一下质感',
+      desc: '换主题色，或调整毛玻璃的模糊程度。',
       extra: 'look'
     },
     {
       target: ['#toplistGrid', '#homeGridList', '.grid-list'],
+      kicker: '主界面',
       icon: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
-      title: '首页：榜单与推荐',
-      desc: '上半屏是官方榜单——飙升、新歌、热歌、原创，各自按日或周更新；下面是每日推荐歌单。点任意封面直接开播，不用跳页。左边一列是导航：主页、随心听、搜索、我的，下面还有收藏和自建歌单的快捷入口。'
+      title: '主页与导航',
+      desc: '官方榜单和推荐歌单都在这里。左侧依次是主页、随心听、音乐库、搜索和我的。'
     },
     {
       target: ['.cover-card', '.p-left'],
+      kicker: '播放',
       icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.4l6 3.6-6 3.6z"/></svg>',
       title: '播放页与歌词',
-      desc: '开播后左半屏是封面，点它进全屏；右半屏是歌词，逐字擦除高亮、非当前行模糊，对唱会左右分列。下面的进度条已播段是流动的正弦波。离开播放页后底部留一条迷你播放器，切页面不断歌。',
-      descAlt: '开播后左半屏是封面、点它进全屏，右半屏是逐字歌词；底部进度条已播段会流动。离开播放页后底部会留一条迷你播放器。先点一首歌就能看到。'
+      desc: '左侧封面、右侧逐字歌词，底部是流动的声波进度条。离开播放页后，迷你播放器会接着放。',
+      descAlt: '开播后左侧是封面，右侧是逐字歌词；底部始终保留迷你播放器。先点一首歌就能看到。'
     },
     {
       target: null,
+      kicker: '快捷键',
       icon: '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>',
       title: '几个快捷键',
-      desc: '空格 播放 / 暂停，← → 快退 / 快进 5 秒，↑ ↓ 调音量，Esc 关掉弹窗或退出引导。设置页里还有主题色、背景模式、音质、歌词参数、缓存管理和配置导入导出。到这里就全部讲完了——去点一首歌吧。'
+      desc: '空格 播放 / 暂停 · ← → 快退 / 快进 5 秒 · ↑ ↓ 音量 · Esc 关闭弹窗。'
     }
   ];
 
   if (typeof isQqSource === 'function' && isQqSource()) {
-    STEPS[2].title = '登录 QQ 音乐（可以跳过）';
-    STEPS[2].desc = '在设置里粘贴 y.qq.com 的 Cookie 后，能同步收藏的歌单、喜欢的歌曲和更高音质。不登也能用：榜单、搜索、本地导入这些都不受影响。';
+    STEPS[2].title = '登录 QQ 音乐';
+    STEPS[2].desc = '扫码同步歌单、每日推荐和喜欢的歌曲。也可以先跳过，之后在「我的」里登录。';
   }
 
   var idx = 0, host = null, spot = null, card = null;
@@ -95,23 +102,19 @@
   }
 
   function placeSpot(el, r) {
-    var vw = window.innerWidth, vh = window.innerHeight;
     if (!el) {
-      spot.style.left = '0px'; spot.style.top = '0px';
-      spot.style.width = vw + 'px'; spot.style.height = vh + 'px';
-      spot.style.borderRadius = '0px';
       spot.style.boxShadow = 'none';
-      spot.style.background = 'rgba(0,0,0,.74)';
       return;
     }
+    var vw = window.innerWidth, vh = window.innerHeight;
     r = r || el.getBoundingClientRect();
     var pad = 8;
     var x = Math.max(0, r.left - pad), y = Math.max(0, r.top - pad);
     var w = Math.min(vw - x, r.width + pad * 2), h = Math.min(vh - y, r.height + pad * 2);
     spot.style.left = x + 'px'; spot.style.top = y + 'px';
     spot.style.width = w + 'px'; spot.style.height = h + 'px';
-    spot.style.borderRadius = '14px';
-    spot.style.boxShadow = '0 0 0 9999px rgba(0,0,0,.74)';
+    spot.style.borderRadius = '22px';
+    spot.style.boxShadow = '0 0 0 9999px rgba(4,5,9,.80), 0 0 0 1px rgba(255,255,255,.22) inset';
     spot.style.background = 'transparent';
   }
 
@@ -133,9 +136,9 @@
     var flat = !Store.get('toggle3D', true);
     var pick = cur === 'classic' ? 'classic' : (flat ? 'amll-flat' : 'amll');
     var items = [
-      ['amll', '弹簧逐字', '逐字擦除 + 弹性滚动 + 3D 透视，默认'],
-      ['amll-flat', '逐字 · 平视', '同样的逐字效果，但关掉 3D 倾斜，大字不压扁'],
-      ['classic', '经典滚动', '整行切换，更轻，老设备更稳']
+      ['amll', '弹簧逐字', '逐字擦除 · 3D 透视'],
+      ['amll-flat', '逐字 · 平视', '逐字擦除 · 无倾斜'],
+      ['classic', '经典滚动', '整行切换 · 更轻']
     ];
     var html = '<div class="tour-opts">';
     for (var i = 0; i < items.length; i++) {
@@ -179,8 +182,7 @@
       +   '<div class="qr-status"></div>'
       +   '<button class="qr-refresh">刷新二维码</button>'
       + '</div>'
-      + '<div class="qr-tip">' + (qq ? '用 QQ 音乐 App 扫码' : '用网易云音乐 App 扫码')
-      + '<br><b>也可以跳过</b>，之后在「我的」里登录</div>'
+      + '<div class="qr-tip"><b>登录后自动同步</b>歌单、每日推荐和喜欢的歌曲。<br>也可以稍后再登，在「我的」里随时扫码。</div>'
       + '</div>';
     var scope = box.querySelector('.tour-login');
     var rf = box.querySelector('.qr-refresh');
@@ -227,10 +229,14 @@
     }
   }
 
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
   function render() {
     var st = STEPS[idx];
     if (!document.getElementById('tourStep')) return; /* 引导层已被移除，避免空引用报错 */
-    document.getElementById('tourStep').textContent = (idx + 1) + ' / ' + STEPS.length;
+    document.getElementById('tourStep').textContent = pad2(idx + 1) + ' / ' + pad2(STEPS.length);
+    var kicker = document.getElementById('tourKicker');
+    if (kicker) kicker.textContent = st.kicker || '';
     document.getElementById('tourIcon').innerHTML = st.icon;
     document.getElementById('tourTitle').textContent = st.title;
     var el = pickVisible(st.target);
@@ -241,11 +247,14 @@
     document.getElementById('tourDesc').textContent = (st.descAlt && !onLyricPane) ? st.descAlt : st.desc;
     renderExtra(st);
 
-    document.getElementById('tourNext').textContent = idx === STEPS.length - 1 ? '开始使用' : '下一步';
+    var nextLabel = document.getElementById('tourNextLabel');
+    var nextText = idx === 0 ? '开始设置' : (idx === STEPS.length - 1 ? '开始使用' : '下一步');
+    if (nextLabel) nextLabel.textContent = nextText;
+    else document.getElementById('tourNext').textContent = nextText;
     var pv = document.getElementById('tourPrev');
     if (pv) pv.classList.toggle('hide', idx === 0);
 
-    /* 换步时让标题/描述重播一次淡入上浮动画（先摘掉再强制重排） */
+    /* 换步时让图标 / 标题 / 描述重播一次淡入上浮动画（先摘掉再强制重排） */
     card.classList.remove('switching');
     void card.offsetWidth;
     card.classList.add('switching');
@@ -254,42 +263,44 @@
     dots.innerHTML = '';
     for (var i = 0; i < STEPS.length; i++) {
       var d = document.createElement('i');
-      if (i === idx) d.className = 'on';
+      if (i < idx) d.className = 'done';
+      else if (i === idx) d.className = 'on';
       dots.appendChild(d);
     }
 
+    host.classList.toggle('spot-on', !!el);
     placeSpot(el, rect);
 
-    /* 卡片：贴着目标放，别挡住高亮 */
+    if (!el) {
+      /* 设置类步骤：卡片居中 */
+      card.classList.add('center');
+      card.style.top = ''; card.style.bottom = ''; card.style.left = ''; card.style.transform = '';
+      return;
+    }
+
+    /* 功能导览步骤：贴着目标放，不挡住高亮区域 */
+    card.classList.remove('center');
     var vw = window.innerWidth, vh = window.innerHeight;
     card.style.transform = 'translateX(-50%)';
     card.style.left = '50%';
-
-    if (el && rect) {
-      var r = rect;
-      card.style.bottom = 'auto';
-      /* 侧边栏这类贴左边的目标：卡片放到它右边，而不是跑到屏幕中间 */
-      if (r.right < vw * 0.36 && r.right + 440 < vw) {
-        /* 贴左边的目标（侧栏）：卡片放它右侧 */
-        card.style.transform = 'none';
-        card.style.left = (r.right + 26) + 'px';
-        card.style.top = Math.max(20, Math.min(vh - (card.offsetHeight || 260) - 20, r.top - 10)) + 'px';
-      } else {
-        /* 其他目标：优先放它下面，放不下放上面，都不行就贴底，别压住高亮区 */
-        var cardH = card.offsetHeight || 250;
-        if (vh - r.bottom > cardH + 26) {
-          card.style.top = (r.bottom + 18) + 'px';
-        } else if (r.top > cardH + 26) {
-          card.style.top = 'auto';
-          card.style.bottom = (vh - r.top + 18) + 'px';
-        } else {
-          card.style.top = 'auto';
-          card.style.bottom = '28px';
-        }
-      }
+    card.style.bottom = 'auto';
+    var r = rect;
+    /* 侧边栏这类贴左边的目标：卡片放到它右边，而不是跑到屏幕中间 */
+    if (r.right < vw * 0.36 && r.right + 620 < vw) {
+      card.style.transform = 'none';
+      card.style.left = (r.right + 28) + 'px';
+      card.style.top = Math.max(20, Math.min(vh - (card.offsetHeight || 320) - 20, r.top - 10)) + 'px';
     } else {
-      card.style.top = 'auto';
-      card.style.bottom = 'calc(50% - ' + Math.round((card.offsetHeight || 260) / 2) + 'px)';
+      var cardH = card.offsetHeight || 320;
+      if (vh - r.bottom > cardH + 26) {
+        card.style.top = (r.bottom + 20) + 'px';
+      } else if (r.top > cardH + 26) {
+        card.style.top = 'auto';
+        card.style.bottom = (vh - r.top + 20) + 'px';
+      } else {
+        card.style.top = 'auto';
+        card.style.bottom = '24px';
+      }
     }
   }
 
@@ -351,7 +362,7 @@
 
   function close(markDone) {
     if (!host) return;
-    host.classList.remove('on');
+    host.classList.remove('on', 'spot-on');
     host.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('tour-open');
     if (markDone) Store.set(TOUR_KEY, true);
@@ -385,7 +396,13 @@
     document.addEventListener('keydown', function (e) {
       if (!host || !host.classList.contains('on')) return;
       if (e.key === 'Escape') close(true);
-      if (e.key === 'ArrowRight' || e.key === 'Enter') next();
+      if (e.key === 'ArrowLeft') {
+        if (idx > 0) { idx--; render(); }
+      }
+      if (e.key === 'ArrowRight' || e.key === 'Enter') {
+        if (e.key === 'Enter' && e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT')) return;
+        next();
+      }
     });
 
     /* 首次打开：先播开场动画，结束再进引导 */

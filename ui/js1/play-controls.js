@@ -55,7 +55,7 @@ function syncLikeBtn(){
 
 var likeBtnEl = $('likeBtn');
 if (likeBtnEl) likeBtnEl.addEventListener('click', async () => {
-  if (!isLoggedIn) { toast('请先登录当前音源账号'); $('loginMask').classList.add('on'); startQrLogin(); return; }
+  if (!isLoggedIn) { toast('请先登录当前音源账号'); if (typeof openLoginFor === 'function') openLoginFor(musicSource); else { $('loginMask').classList.add('on'); startQrLogin(); } return; }
   const s = (cur >= 0 && cur < songs.length) ? songs[cur] : null;
   if (!s || s.source !== musicSource || !s.nid) { toast('当前歌曲不支持点赞'); return; }
   const target = !likedNids.has(s.nid);
